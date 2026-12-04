@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#123b35">
-<title>Ideal Clean | مختبر إدارة التصنيع الذكي v20 Commercial Edition (212 تركيبة)</title>
+<title>Ideal Clean | مختبر إدارة التصنيع الذكي v20 Commercial Edition (213 تركيبة)</title>
 <style>
 :root{--bg:#f4f7f6;--card:#fff;--ink:#182c2a;--muted:#6c7d7a;--line:#dce6e3;--green:#176b5b;--green2:#e2f3ed;--gold:#c38b32;--red:#b33b42;--shadow:0 8px 24px #173b3510}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif;line-height:1.6}button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:10px;padding:10px 14px;font-weight:700}button:disabled{opacity:.5;cursor:not-allowed}.primary{background:var(--green);color:white}.soft{background:var(--green2);color:var(--green)}.danger{background:#fff0f0;color:var(--red)}.plain{background:#f0f4f3;color:var(--ink)}header{background:#123b35;color:white;padding:22px max(18px,calc((100% - 1280px)/2));display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap}header h1{font-size:22px;margin:0}header p{margin:4px 0 0;color:#c8ddd7;font-size:13px}.wrap{max-width:1280px;margin:auto;padding:22px 18px}.nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}.nav button{background:#e7eeec;color:#526460}.nav button.active{background:var(--green);color:white}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}.stat,.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:17px;box-shadow:var(--shadow)}.stat small{color:var(--muted)}.stat strong{display:block;font-size:24px;margin-top:5px;overflow-wrap:anywhere}.panel{margin-bottom:16px}.panel h2{font-size:18px;margin:0 0 14px}.panel h3{font-size:15px;margin:18px 0 10px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field{display:flex;flex-direction:column;gap:5px;min-width:0}.field label{font-size:13px;color:#526460;font-weight:700}.field input,.field select,.field textarea,input,select,textarea{width:100%;border:1px solid #cfdcd8;border-radius:9px;padding:10px;background:white;color:var(--ink);min-width:0}.field textarea{min-height:75px;resize:vertical}.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.row>*{flex:0 0 auto}.row .grow{flex:1 1 160px}.hint{font-size:12px;color:var(--muted);margin:8px 0}.notice{padding:12px 14px;border-radius:10px;background:#fff8e9;border:1px solid #f0d9a9;color:#74531c;margin:10px 0;font-size:13px}.message{position:fixed;top:84px;left:50%;transform:translateX(-50%);z-index:99999;min-width:310px;max-width:92vw;text-align:center;box-shadow:0 12px 32px rgba(15,23,42,.24);border:1px solid #cbd5e1;font-weight:700;display:none;padding:12px 18px;border-radius:12px;margin:0}.message.show{display:block}.message.ok{background:#e3f7ed;color:#175e43;border-color:#86efac}.message.err{background:#fff0f0;color:#9a2c34;border-color:#fca5a5}.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:12px}table{border-collapse:collapse;width:100%;min-width:700px;background:white}th,td{padding:11px 12px;border-bottom:1px solid var(--line);text-align:right;vertical-align:middle;font-size:13px}th{background:#f0f6f4;color:#48605a;white-space:nowrap}tbody tr:last-child td{border-bottom:0}.empty{text-align:center;color:var(--muted);padding:28px}.tag{display:inline-block;background:#edf3f1;border-radius:20px;padding:3px 9px;font-size:11px;color:#4c625d}.result{background:#f1f8f5;border:1px solid #d1e8de;border-radius:12px;padding:14px}.result strong{font-size:21px;color:var(--green)}.hidden{display:none!important}.footer{color:var(--muted);font-size:12px;text-align:center;padding:12px}.section-title{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.section-title h2{margin:0 0 12px}.actions{display:flex;gap:6px;flex-wrap:wrap}.small{padding:6px 9px;font-size:12px}.check{display:flex;align-items:center;gap:8px}.check input{width:auto}.pill{font-size:12px;color:var(--muted)}@media(max-width:800px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:1fr}.wrap{padding:14px 10px}header{padding:18px 14px}.stat{padding:13px}.stat strong{font-size:20px}}@media(max-width:420px){.stats{grid-template-columns:1fr 1fr}.nav button{flex:1 1 42%;padding:9px 7px;font-size:13px}.row button{flex:1 1 auto}}
@@ -82,7 +82,7 @@ body.dark-mode .ic-credit-banner{background:#0c4a6e;color:#e0f2fe;border-color:#
 </style>
 </head>
 <body>
-<div id="icDirtyBar" class="ic-dirty-bar" role="status" hidden><span>⚠️ لديك تغييرات لم تُحفظ في نسخة احتياطية — صدّر نسخة قبل إغلاق الصفحة.</span><button class="primary small" onclick="exportData()">⬇ نسخة احتياطية الآن</button><button class="soft small" onclick="icSafeExit()">⏻ خروج آمن</button></div><header><div class="brand"><div class="brand-mark">✦</div><div><h1>Ideal Clean <span style="font-size:13px;background:#087bce;color:#fff;padding:2px 8px;border-radius:8px;vertical-align:middle">v9 Ultimate · 105 تركيبة</span></h1><p>مختبر إدارة التصنيع الذكي · 📞 <span dir="ltr">+961 71 760 896</span></p></div></div><div class="top-search"><span>⌕</span><input id="globalSearch" placeholder="ابحث في المواد والتركيبات والأقسام…" aria-label="بحث عام" onkeydown="if(event.key==='Enter'){const q=this.value.trim();if(q){showTab('materials');document.getElementById('materialSearch').value=q;renderMaterials();}}"><button type="button" class="soft small" onclick="startVoiceSearch()" title="بحث صوتي بدون لمس">🎙️</button></div><div class="top-actions"><span class="local-status"><i></i> يعمل محلياً (PWA)</span><label class="fx-top" title="سعر صرف الدولار بالليرة اللبنانية لهذا اليوم"><span>$ 1 =</span><input id="fxRateTop" type="number" min="1" step="any" aria-label="سعر الصرف اليومي"><span>L.L</span></label><button class="soft small" onclick="toggleDarkMode()" id="darkBtn" title="الوضع الليلي للمستودع">🌙 ليلي</button><button class="soft small" onclick="togglePinLock()" id="pinBtn" title="قفل الأسرار الصناعية والأرباح برقم سري">🔓 قفل PIN</button><button class="soft small" onclick="quickWhatsAppBackup()" title="إرسال ملخص ونسخة احتياطية سريعة عبر واتساب">📲 نسخ للواتساب</button><button id="safeExitBtn" class="primary small" onclick="icSafeExit()" title="ينزّل نسخة احتياطية مؤرخة ثم يقفل الجلسة">⏻ خروج آمن (نسخة احتياطية)</button><button id="langBtn" class="soft small" onclick="toggleLang()">English</button></div></header>
+<div id="icDirtyBar" class="ic-dirty-bar" role="status" hidden><span>⚠️ لديك تغييرات لم تُحفظ في نسخة احتياطية — صدّر نسخة قبل إغلاق الصفحة.</span><button class="primary small" onclick="exportData()">⬇ نسخة احتياطية الآن</button><button class="soft small" onclick="icSafeExit()">⏻ خروج آمن</button></div><header><div class="brand"><div class="brand-mark">✦</div><div><h1>Ideal Clean <span style="font-size:13px;background:#087bce;color:#fff;padding:2px 8px;border-radius:8px;vertical-align:middle">v20 Commercial · <span class="ic-fcount">213</span> تركيبة</span></h1><p>مختبر إدارة التصنيع الذكي · 📞 <span dir="ltr">+961 71 760 896</span></p></div></div><div class="top-search"><span>⌕</span><input id="globalSearch" placeholder="ابحث في المواد والتركيبات والأقسام…" aria-label="بحث عام" onkeydown="if(event.key==='Enter'){const q=this.value.trim();if(q){showTab('materials');document.getElementById('materialSearch').value=q;renderMaterials();}}"><button type="button" class="soft small" onclick="startVoiceSearch()" title="بحث صوتي بدون لمس">🎙️</button></div><div class="top-actions"><span class="local-status"><i></i> يعمل محلياً (PWA)</span><label class="fx-top" title="سعر صرف الدولار بالليرة اللبنانية لهذا اليوم"><span>$ 1 =</span><input id="fxRateTop" type="number" min="1" step="any" aria-label="سعر الصرف اليومي"><span>L.L</span></label><button class="soft small" onclick="toggleDarkMode()" id="darkBtn" title="الوضع الليلي للمستودع">🌙 ليلي</button><button class="soft small" onclick="togglePinLock()" id="pinBtn" title="قفل الأسرار الصناعية والأرباح برقم سري">🔓 قفل PIN</button><button class="soft small" onclick="quickWhatsAppBackup()" title="إرسال ملخص ونسخة احتياطية سريعة عبر واتساب">📲 نسخ للواتساب</button><button id="safeExitBtn" class="primary small" onclick="icSafeExit()" title="ينزّل نسخة احتياطية مؤرخة ثم يقفل الجلسة">⏻ خروج آمن (نسخة احتياطية)</button><button id="langBtn" class="soft small" onclick="toggleLang()">English</button></div></header>
 <main class="wrap">
 <div class="notice" style="margin-bottom:16px"><b>تنبيه تشغيلي:</b> هذه نسخة تعمل محليًا داخل المتصفح/التطبيق وتخزن البيانات على الجهاز. لا توفر مصادقة متعددة المستخدمين أو حماية خادمية، والتصحيحات البرمجية لا تغني عن اختبارات ميدانية ومراجعة كيميائية قبل الإنتاج.</div>
 <div id="message" class="message" role="status" aria-live="polite"></div>
@@ -102,7 +102,7 @@ body.dark-mode .ic-credit-banner{background:#0c4a6e;color:#e0f2fe;border-color:#
   <div class="section-title">
     <h2>🚗 الثلاثي الذهبي للعناية بالسيارات والشاحنات (Ideal Clean Auto Care Series - 5L)</h2>
     <div class="row">
-      <button class="primary" onclick="seedAllMasterFormulas(true)">⚡ تحميل/تحديث كل التركيبات المعتمدة (105 تركيبة)</button>
+      <button class="primary" onclick="seedAllMasterFormulas(true)">⚡ تحميل/تحديث كل التركيبات المعتمدة (<span class="ic-fcount">213</span> تركيبة)</button>
       <span class="tag">📞 للطلب: +961 71 760 896</span>
     </div>
   </div>
@@ -213,7 +213,7 @@ body.dark-mode .ic-credit-banner{background:#0c4a6e;color:#e0f2fe;border-color:#
   </div>
   <div id="qpPreviewBox" class="result hidden" style="margin-top:12px"></div>
 </div>
-<div class="panel"><h2>استيراد منتجات دفعة واحدة</h2><p class="hint">سطر لكل منتج بالصيغة: الاسم | منظفات أو تجميل | حجم الدفعة kg | مادة:نسبة ; مادة:نسبة. تُنشأ المواد غير الموجودة تلقائياً بدون أسعار، وتُرفض الأسطر التي مجموعها ليس 100% أو فيها تعارض كيميائي.</p><div class="field"><textarea id="bulkText" style="min-height:120px" placeholder="منتج تجريبي | منظفات | 100 | مادة أ:30 ; مادة ب:70"></textarea></div><div class="row" style="margin-top:10px"><button class="primary" onclick="bulkImport()">استيراد المنتجات</button></div><div id="bulkResult" class="hint"></div></div><div class="panel"><div class="section-title"><h2>التركيبات المحفوظة (212 تركيبة)</h2><div class="row"><input id="formulaSearchInput" placeholder="🔍 ابحث في الـ 212 تركيبة بالاسم أو المادة أو الكود..." style="width:270px" oninput="renderFormulas()"><select id="formulaTypeFilter" style="width:180px" onchange="renderFormulas()"><option value="">كل التصنيفات</option><option value="منظفات منزلية">منظفات منزلية</option><option value="منظفات صناعية">منظفات صناعية</option><option value="عناية شخصية / تجميل">عناية شخصية / تجميل</option><option value="مطهرات">مطهرات</option><option value="أخرى">أخرى</option></select><select id="formulaTierFilter" style="width:170px" onchange="renderFormulas()"><option value="">كل فئات الجودة</option><option value="top">🌟 فئة ممتازة</option><option value="commercial">📦 فئة تجارية</option><option value="none">غير مصنّف</option></select></div></div><div class="table-wrap"><table><thead><tr><th>المنتج</th><th>النوع</th><th>حجم الدفعة</th><th>مجموع النسب</th><th>تكلفة المواد</th><th>الإجراءات</th></tr></thead><tbody id="formulasBody"></tbody></table></div></div>
+<div class="panel"><h2>استيراد منتجات دفعة واحدة</h2><p class="hint">سطر لكل منتج بالصيغة: الاسم | منظفات أو تجميل | حجم الدفعة kg | مادة:نسبة ; مادة:نسبة. تُنشأ المواد غير الموجودة تلقائياً بدون أسعار، وتُرفض الأسطر التي مجموعها ليس 100% أو فيها تعارض كيميائي.</p><div class="field"><textarea id="bulkText" style="min-height:120px" placeholder="منتج تجريبي | منظفات | 100 | مادة أ:30 ; مادة ب:70"></textarea></div><div class="row" style="margin-top:10px"><button class="primary" onclick="bulkImport()">استيراد المنتجات</button></div><div id="bulkResult" class="hint"></div></div><div class="panel"><div class="section-title"><h2>التركيبات المحفوظة (<span class="ic-fcount">213</span> تركيبة)</h2><div class="row"><input id="formulaSearchInput" placeholder="🔍 ابحث في الـ 213 تركيبة بالاسم أو المادة أو الكود..." style="width:270px" oninput="renderFormulas()"><select id="formulaTypeFilter" style="width:180px" onchange="renderFormulas()"><option value="">كل التصنيفات</option><option value="منظفات منزلية">منظفات منزلية</option><option value="منظفات صناعية">منظفات صناعية</option><option value="عناية شخصية / تجميل">عناية شخصية / تجميل</option><option value="مطهرات">مطهرات</option><option value="أخرى">أخرى</option></select><select id="formulaTierFilter" style="width:170px" onchange="renderFormulas()"><option value="">كل فئات الجودة</option><option value="top">🌟 فئة ممتازة</option><option value="commercial">📦 فئة تجارية</option><option value="none">غير مصنّف</option></select></div></div><div class="table-wrap"><table><thead><tr><th>المنتج</th><th>النوع</th><th>حجم الدفعة</th><th>مجموع النسب</th><th>تكلفة المواد</th><th>الإجراءات</th></tr></thead><tbody id="formulasBody"></tbody></table></div></div>
 </section><section id="book" class="tab hidden"><div class="panel"><h2>مكتبة الكتاب والمعلومات الفنية</h2><p class="notice">تضم المكتبة جميع عناوين التركيبات الـ48 ومكوّناتها المسماة فقط، وفهرس 118 مادة، وملخصات فنية من الكتاب. لا تُعرض مقادير التركيبات أو خطوات تشغيلها؛ ولا تُعامل هذه المراجع كاعتماد إنتاجي.</p><p class="hint">تصنيف المواد تقريبي من الاسم والسياق. راجع SDS وCOA والمواصفة المحلية، ولا تستخدم ادعاءات المنتج أو هذه المعلومات وحدها للإنتاج أو البيع.</p><div class="book-library-tools"><div class="field"><label for="bookSearch">ابحث في الكتاب</label><input id="bookSearch" type="search" oninput="renderBookLibrary()" autocomplete="off" placeholder="اسم تركيبة أو مادة أو موضوع"></div><div class="field"><label for="bookType">نوع المحتوى</label><select id="bookType" onchange="renderBookLibrary()"><option value="recipes">التركيبات المرجعية</option><option value="materials">المواد الخام</option><option value="technical">المعلومات الفنية والعملية</option><option value="all">كل المحتوى</option></select></div></div><div id="bookLibraryCount" class="hint" aria-live="polite"></div><div id="bookLibraryList" class="book-library-grid"></div></div></section>
 <section id="costs" class="tab hidden">
  <div class="panel"><h2>حساب تكلفة وسعر البيع</h2><p class="hint">يعتمد الحساب على آخر أسعار المواد المسجلة. حدّد العملة وسعر الصرف في الإعدادات؛ لا يجلب البرنامج أسعار صرف مباشرة.</p><div class="grid"><div class="field"><label for="costFormula">التركيبة</label><select id="costFormula"></select></div><div class="field"><label for="costBatch">حجم الدفعة (وفق أساس التركيبة)</label><input id="costBatch" type="number" min="0.000001" step="any" value="100"></div><div class="field"><label for="costLabor">تكلفة العمل والتشغيل للدفعة (بعملة العرض)</label><input id="costLabor" type="number" min="0" step="any" value="0"></div><div class="field"><label for="costEnergy">تكلفة الطاقة والمياه للدفعة (بعملة العرض)</label><input id="costEnergy" type="number" min="0" step="any" value="0"></div><div class="field"><label for="costPackaging">تكلفة العبوات والتغليف للدفعة (بعملة العرض)</label><input id="costPackaging" type="number" min="0" step="any" value="0"></div><div class="field"><label for="costOverhead">مصاريف إضافية للدفعة (بعملة العرض)</label><input id="costOverhead" type="number" min="0" step="any" value="0"></div><div class="field"><label for="costWaste">فاقد متوقع % (0–100)</label><input id="costWaste" type="number" min="0" max="100" step="any" value="0"></div><div class="field"><label for="costUnits">عدد العبوات الناتجة</label><input id="costUnits" type="number" min="0.000001" step="any" value="100"></div><div class="field"><label for="costMargin">هامش الربح المستهدف %</label><input id="costMargin" type="number" min="0" max="99.99" step="any" value="30"></div><div class="field"><label for="costFixed">نسبة التشغيل الثابتة % من تكلفة المواد</label><input id="costFixed" type="number" min="0" step="any" value="0"></div><div class="field"><label for="costRetail">زيادة سعر المستهلك % فوق الجملة</label><input id="costRetail" type="number" min="0" step="any" value="25"></div><div class="field"><label for="costBottle">تكلفة العبوة الفارغة للوحدة (بعملة العرض)</label><input id="costBottle" type="number" min="0" step="any" value="0"></div><div class="field"><label for="costCap">تكلفة الغطاء / البخاخ للوحدة</label><input id="costCap" type="number" min="0" step="any" value="0"></div><div class="field"><label for="costLabel">تكلفة الملصق للوحدة</label><input id="costLabel" type="number" min="0" step="any" value="0"></div></div><div class="row" style="margin-top:14px"><button class="primary" onclick="calculateCost()">احسب التكلفة والسعر</button></div><div id="costResult" class="hidden" style="margin-top:15px"></div></div>
@@ -844,7 +844,10 @@ function deleteQC(id){db.qc=db.qc.filter(x=>x.id!==id);saveDB();renderQC();messa
 function icBackupFileName(){const d=new Date(),p=n=>String(n).padStart(2,'0');return 'IdealClean_Backup_'+d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'_'+p(d.getHours())+p(d.getMinutes())+'.json'}
 function icDownloadBackup(){const blob=new Blob([JSON.stringify({app:'Ideal Clean | مختبر',version:2,exportedAt:new Date().toISOString(),data:db},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=icBackupFileName();document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);icMarkClean();return true}
 function exportData(){try{icDownloadBackup();message('تم تجهيز ملف النسخة الاحتياطية.')}catch(e){dbgWarn('export',e);message('تعذر تصدير النسخة الاحتياطية.',false)}}
-function importData(ev){const file=ev.target.files?.[0];if(!file)return;const reader=new FileReader();reader.onload=async()=>{try{const obj=JSON.parse(reader.result),candidate=obj.data||obj;if(!candidate||!Array.isArray(candidate.materials)||!Array.isArray(candidate.formulas)||!Array.isArray(candidate.qc)||!candidate.settings)throw Error('format');const badIds=findUnsafeIds(candidate);if(badIds){message('رُفض الاستيراد: يوجد معرّف (id) غير آمن في القسم «'+badIds+'». لم يتم تغيير أي بيانات.',false);return}if(!(await uiConfirm('سيؤدي الاستيراد إلى استبدال البيانات الحالية. هل تريد المتابعة؟',{danger:true,okText:'استيراد'})))return;db=candidate;migrate();saveDB();renderAll();message('تم استيراد البيانات.')}catch(e){message('ملف النسخة الاحتياطية غير صالح أو غير متوافق.',false)}finally{ev.target.value=''}};reader.onerror=()=>{message('تعذر قراءة الملف.',false);ev.target.value=''};reader.readAsText(file)}
+/* Licence fields belong to this device, never to a backup file: keep the current device's
+   activation and latest-seen date, and drop legacy owner-password fields from older versions. */
+function icSanitizeImportedSettings(next,prev){if(!next||typeof next!=='object')return;delete next.vendorMasterPinHash;delete next.commercialLicense;delete next.licLastSeen;if(prev&&prev.commercialLicense&&typeof prev.commercialLicense.activeKey==='string')next.commercialLicense={activeKey:prev.commercialLicense.activeKey};if(prev&&prev.licLastSeen)next.licLastSeen=prev.licLastSeen}
+function importData(ev){const file=ev.target.files?.[0];if(!file)return;const reader=new FileReader();reader.onload=async()=>{try{const obj=JSON.parse(reader.result),candidate=obj.data||obj;if(!candidate||!Array.isArray(candidate.materials)||!Array.isArray(candidate.formulas)||!Array.isArray(candidate.qc)||!candidate.settings)throw Error('format');const badIds=findUnsafeIds(candidate);if(badIds){message('رُفض الاستيراد: يوجد معرّف (id) غير آمن في القسم «'+badIds+'». لم يتم تغيير أي بيانات.',false);return}if(!(await uiConfirm('سيؤدي الاستيراد إلى استبدال البيانات الحالية. هل تريد المتابعة؟',{danger:true,okText:'استيراد'})))return;icSanitizeImportedSettings(candidate.settings,db&&db.settings);db=candidate;migrate();saveDB();renderAll();if(typeof window.checkCommercialLicenseGate==='function')window.checkCommercialLicenseGate();message('تم استيراد البيانات.')}catch(e){message('ملف النسخة الاحتياطية غير صالح أو غير متوافق.',false)}finally{ev.target.value=''}};reader.onerror=()=>{message('تعذر قراءة الملف.',false);ev.target.value=''};reader.readAsText(file)}
 async function clearData(){if(!(await uiConfirm('تحذير: سيتم حذف جميع المواد والمنتجات والتركيبات والمخزون والتشغيلات والمشتريات والعملاء والمبيعات وسجلات الجودة والإعدادات من هذا المتصفح. صدّر نسخة احتياطية أولاً. هل أنت متأكد؟',{danger:true,okText:'مسح كل البيانات'})))return;db={materials:[],formulas:[],qc:[],batches:[],products:[],customers:[],suppliers:[],pos:[],sales:[],settings:{fxRate:'',displayCurrency:'USD',rates:{}}};migrate();saveDB();resetMaterialForm();resetFormulaForm();renderAll();message('تم مسح البيانات المحلية.')}
 function renderAll(){renderStats();renderStabilitySamples();renderVanDispatches();renderExpenseLedger();renderLoyaltyTracker();renderAiForecast();renderMaintenance();renderPlStatement();renderRoLogs();renderCipStatus();renderLabelsTab();renderBookLibrary();renderProductCatalog();renderAlerts();renderSales();renderMbr();renderBuy();renderRates();renderStock();renderTrialOptions();renderMaterials();renderDraftIngredients();renderFormulas();renderCostOptions();renderQC();document.getElementById('displayCurrency').value=db.settings.displayCurrency||'USD'}
 
@@ -863,6 +866,7 @@ function migrate(){
  db.customerReceipts=db.customerReceipts||[];db.users=db.users||[];db.auditLog=db.auditLog||[];db.ncrs=db.ncrs||[];db.employees=db.employees||[];db.products=db.products||[];db.batches=db.batches||[];db.customers=db.customers||[];db.suppliers=db.suppliers||[];db.pos=db.pos||[];db.sales=db.sales||[];db.roLogs=db.roLogs||[];db.packaging=db.packaging||[];db.stability=db.stability||[];db.vanDispatches=db.vanDispatches||[];db.expensesList=db.expensesList||[];db.cip=db.cip||{pvc_6:{lastProduct:'نظيف (مغسول بماء RO)',polarity:'neutral',washed:true},stainless_digital:{lastProduct:'نظيف (مغسول بماء RO)',polarity:'neutral',washed:true}};
  db.materials.forEach(m=>{if(!m.dataStatus){m.dataStatus='unverified';if(m.active===100)m.active=null}if(m.density===undefined)m.density=null;if(m.dataRef===undefined)m.dataRef=''});
  db.batches.forEach(b=>{b.st=b.st||'released';b.steps=b.steps||[]});
+ delete db.settings.vendorMasterPinHash;if(db.settings.commercialLicense)db.settings.commercialLicense={activeKey:String(db.settings.commercialLicense.activeKey||'')};
  db.settings.rates=db.settings.rates||{};if(!db.settings.rates.LBP&&num(db.settings.fxRate)>0)db.settings.rates.LBP=num(db.settings.fxRate);
  let changed=false;
   let bookFlagged=0;db.formulas.forEach(f=>{if(f&&(f.sourceStatus==='book_unverified'||f.source==='كتاب مشروع المنظفات.pdf')&&!f.referenceOnly&&!f.unverifiedSource){f.unverifiedSource=true;bookFlagged++;changed=true}});if(bookFlagged)db.settings.bookUnverifiedNotice=bookFlagged;
@@ -1663,7 +1667,7 @@ function seedAllMasterFormulas(notify=false,restoreDeleted=false){
   saveDB();
   if(notify){
     renderAll();
-    message(addedF ? `تمت إضافة ${addedF} تركيبة و${addedM} مادة خام بنجاح!` : 'جميع التركيبات الـ 105 والمواد الخام مضافة ومحدثة بالفعل!');
+    message(addedF ? `تمت إضافة ${addedF} تركيبة و${addedM} مادة خام بنجاح!` : `جميع التركيبات الـ ${MASTER_BULK_FORMULAS.length} والمواد الخام مضافة ومحدثة بالفعل!`);
   }
 }
 
@@ -2883,7 +2887,7 @@ loadDB();seedAllMasterFormulas(false);seedDefaultPackaging();renderAll();renderD
 
 // ============================================================================
 // IDEAL CLEAN v9 + v19 ULTIMATE MERGED ENGINE (212 FORMULAS + FULL ERP/LIMS)
-// Zero-Loss Integration: Retains 100% of v9 Ultimate (21 tabs + 105 formulas)
+// Zero-Loss Integration: Retains 100% of v9 Ultimate (21 tabs + original v9 formulas)
 // and adds v19 Enterprise modules + 107 new industrial & innovative formulas
 // ============================================================================
 
@@ -3002,19 +3006,20 @@ const GLOBAL_107_NEW_FORMULAS = [
   {line:"[107] جل ختم المرحاض اللاصق بالمحقن (Adhesive Toilet Gel Stamp) | منظفات منزلية | 1 | ماء منزوع الأيونات:50.3000 ; غليسرين طبي 99.5%:4.0000 ; بروبيلين جليكول:3.0000 ; بولي إيثيلين جليكول سائل PEG-400:1.5000 ; كحول سيتياريلي إيثوكسيلي Ceteareth-25:25.0000 ; ألكيل غلوكوزيد APG 50%:8.0000 ; تكسابون SLES 70%:5.0000 ; صبغة مائية شفافة وحافظة:0.2000 ; عطر حمامات مركز:3.0000", phMin:6.0, phMax:7.5, machine:"stainless_digital", target:7.5, notes:"دفعة 1 كغ = 20 محقن (50غ) | طبخ عند 80°C وتعبئة ساخنة عند 65°C", steps:"تسخين الماء والغليسرين والبروبيلين جليكول وPEG-400 إلى 80°C مع تغطية الوعاء\nإضافة Ceteareth-25 حتى يذوب ثم إضافة الـ APG والتكسابون واللون عند 80°C\nخفض الحرارة إلى 65°C وإضافة العطر والسحب فوراً وهو ساخن في المحاقن"}
 ];
 
-// ضم الـ 107 تركيبة جديدة إلى مصفوفة MASTER_BULK_FORMULAS في v9 ليصبح المجموع 212 تركيبة معتمدة
+// ضم الـ 107 تركيبة جديدة إلى مصفوفة MASTER_BULK_FORMULAS في v9 ليصبح المجموع 213 تركيبة معتمدة (يُحسب العدد تلقائياً من طول المصفوفة)
 GLOBAL_107_NEW_FORMULAS.forEach(item => {
   if (!MASTER_BULK_FORMULAS.some(x => x.line.slice(0, 12) === item.line.slice(0, 12))) {
     MASTER_BULK_FORMULAS.push(item);
   }
 });
 
-// تحديث عنوان الهيدر ليعكس الدمج الكامل (v9 + v19 · 212 تركيبة)
+// تحديث عنوان الهيدر ليعكس الدمج الكامل (العدد يُقرأ من MASTER_BULK_FORMULAS.length)
 try {
   const h1Span = document.querySelector('.brand h1 span');
-  if (h1Span) h1Span.textContent = 'v9+v19 Ultimate · 212 تركيبة';
-  const seedBtn = document.querySelector('button[onclick*="seedAllMasterFormulas"]');
-  if (seedBtn) seedBtn.textContent = '⚡ تحميل/تحديث كل التركيبات المعتمدة (212 تركيبة)';
+  document.querySelectorAll('.ic-fcount').forEach(el => { el.textContent = String(MASTER_BULK_FORMULAS.length); });
+  document.title = document.title.replace(/\(\d+ تركيبة\)/, '(' + MASTER_BULK_FORMULAS.length + ' تركيبة)');
+  const fs = document.getElementById('formulaSearchInput') || document.querySelector('input[placeholder*="تركيبة بالاسم"]');
+  if (fs) fs.placeholder = fs.placeholder.replace(/الـ \d+ تركيبة/, 'الـ ' + MASTER_BULK_FORMULAS.length + ' تركيبة');
 } catch(e){dbgWarn('L2246',e)}
 
 // حقن أقسام v19 الرقابية والإدارية كأقسام إضافية في القائمة الجانبية لـ v9 دون مسح أي قسم قديم
@@ -3286,7 +3291,7 @@ renderAll();
 // IDEAL CLEAN v20 COMMERCIAL & SHOP-FLOOR EDITION — ALL 10 UPGRADES INTEGRATED
 // 1. Live Material Price Editing inside Trial & Production Panels
 // 2. Custom Packaging & Bottle Size Calculator + Auto-Deduction from Packaging Stock
-// 3. Commercial Licensing & 1-Year / Custom Activation Code System + Admin Keygen
+// 3. Commercial Licensing (ECDSA-signed activation keys; keys are generated only by IdealClean-Vendor-Tool.html)
 // 4. Smart Water Splitter (Chronological Beaker SOP: Base Water vs Salt/Acid Water)
 // 5. Shop-Floor Tablet Weighing Mode (Full-Screen Giant Font + Countdown Mixer Timer)
 // 6. Customer Ledger, Partial Debt Receipts & WhatsApp Receipt Generator
@@ -3343,26 +3348,39 @@ renderAll();
     };
   }
 
-  // --- C. COMMERCIAL LICENSING & ACTIVATION CODE ENGINE (FOR SELLING THE SOFTWARE) ---
-  // Master Vendor PIN is protected via Salted Hash (No plaintext password stored in code)
-  const VENDOR_MASTER_PIN_HASH = "SH21-4B414F80-6505C24C";
-  const PIN_HASH_SALT = "IC_SALT_NART_2026_V21";
-  const SECRET_SALT = "IC_NART_LEBANON_2026_V20";
+  // --- C. COMMERCIAL LICENSING — ECDSA P-256 PUBLIC-KEY VERIFICATION (v21) ---
+  // Activation keys are signed OUTSIDE this file with the owner's private key
+  // (IdealClean-Vendor-Tool.html + the private key file that is never distributed).
+  // This page only holds the PUBLIC key, so it can check a key but can never create one.
+  // IC_REQUIRE_LICENSE is false in the owner's master copy; the vendor tool builds client
+  // copies by switching it to true. It is a constant in the file, not a stored setting,
+  // so it cannot be changed from the app's data, a backup file or localStorage.
+  const IC_REQUIRE_LICENSE = false;
+  const IC_LICENSE_PUBKEY = {"kty":"EC","crv":"P-256","x":"PJmdmAfkgCyQFDLraPbfOpIhMI6OZsDALAEUJ1cWoIA","y":"6M22m5nk6X3Xsbai6JafHGK3Rss622etVTztCtpM5I0"};
+  const IC_LIC_PREFIX = 'IC21';
+  const IC_B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  let icLicKeyPromise = null;
 
-  function computeSaltedPinHash(pinStr) {
-    const raw = String(pinStr || '').trim() + '|' + PIN_HASH_SALT;
-    let h1 = 0x811c9dc5, h2 = 0x1505;
-    for (let i = 0; i < raw.length; i++) {
-      const c = raw.charCodeAt(i);
-      h1 ^= c; h1 = Math.imul(h1, 0x01000193) >>> 0;
-      h2 = (((h2 << 5) + h2) ^ c) >>> 0;
+  function icB32Decode(str) {
+    const clean = String(str || '').toUpperCase().replace(/[^A-Z2-7]/g, '');
+    const out = [];
+    let bits = 0, val = 0;
+    for (let i = 0; i < clean.length; i++) {
+      val = (val << 5) | IC_B32.indexOf(clean[i]);
+      bits += 5;
+      if (bits >= 8) { out.push((val >>> (bits - 8)) & 255); bits -= 8; }
     }
-    return 'SH21-' + (h1 >>> 0).toString(16).toUpperCase().padStart(8, '0') + '-' + (h2 >>> 0).toString(16).toUpperCase().padStart(8, '0');
+    return new Uint8Array(out);
   }
 
-  function verifyVendorMasterPin(inputPin) {
-    const targetHash = (db && db.settings && db.settings.vendorMasterPinHash) || VENDOR_MASTER_PIN_HASH;
-    return computeSaltedPinHash(inputPin) === targetHash;
+  function icLicPublicKey() {
+    const subtle = window.crypto && window.crypto.subtle;
+    if (!subtle) return Promise.reject(new Error('no-subtle'));
+    if (!icLicKeyPromise) {
+      icLicKeyPromise = subtle.importKey('jwk', Object.assign({ ext: true, key_ops: ['verify'] }, IC_LICENSE_PUBKEY),
+        { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+    }
+    return icLicKeyPromise;
   }
 
   function getDeviceFingerprint() {
@@ -3381,43 +3399,40 @@ renderAll();
     return devId;
   }
 
-  function signLicensePayload(devId, expYYYYMMDD) {
-    const cleanDev = String(devId).trim().toUpperCase();
-    const raw = cleanDev + '|' + expYYYYMMDD + '|' + SECRET_SALT;
-    let h1 = 0x811c9dc5, h2 = 0x1505;
-    for (let i = 0; i < raw.length; i++) {
-      const c = raw.charCodeAt(i);
-      h1 ^= c; h1 = Math.imul(h1, 0x01000193);
-      h2 = ((h2 << 5) + h2) ^ c;
-    }
-    const sig1 = (h1 >>> 0).toString(36).toUpperCase().slice(0, 4).padStart(4, '0');
-    const sig2 = (h2 >>> 0).toString(36).toUpperCase().slice(0, 4).padStart(4, '0');
-    return `IC20-${expYYYYMMDD}-${sig1}-${sig2}`;
+  // Latest date this copy has seen, so turning the device clock back does not extend a licence.
+  function icLicEffectiveToday() {
+    const t = today();
+    db.settings = db.settings || {};
+    const last = String(db.settings.licLastSeen || '');
+    if (!last || t > last) { db.settings.licLastSeen = t; return t; }
+    return last;
   }
 
-  window.generateClientActivationKey = function(clientDevId, daysValid) {
-    const cleanDev = String(clientDevId || '').trim().toUpperCase();
-    if (!cleanDev) return '';
-    const d = new Date(Date.now() + (Number(daysValid) || 365) * 86400000);
-    const expStr = localISO(d).replace(/-/g, '');
-    return signLicensePayload(cleanDev, expStr);
-  };
-
-  window.verifyClientActivationKey = function(keyStr) {
-    const cleanKey = String(keyStr || '').trim().toUpperCase();
+  // Key format: IC21-YYYYMMDD-<signature in base32, grouped by dashes>
+  // Signed message: "IC21|<DEVICE ID or ALL-DEVICES>|YYYYMMDD"
+  window.verifyClientActivationKey = async function(keyStr) {
+    const cleanKey = String(keyStr || '').trim().toUpperCase().replace(/\s+/g, '');
+    if (!cleanKey) return { valid: false, reason: 'لم يُدخل كود تفعيل بعد.' };
     const parts = cleanKey.split('-');
-    // Format: IC20-YYYYMMDD-SIG1-SIG2 (or UNIVERSAL master key IC20-YYYYMMDD-ALL0-SIG2)
-    if (parts.length !== 4 || parts[0] !== 'IC20') return { valid: false, reason: 'صيغة كود التفعيل غير صحيحة' };
+    if (parts.length < 3 || parts[0] !== IC_LIC_PREFIX) return { valid: false, reason: 'صيغة كود التفعيل غير صحيحة (يجب أن يبدأ بـ IC21-).' };
     const expStr = parts[1];
     if (!/^\d{8}$/.test(expStr)) return { valid: false, reason: 'تاريخ الصلاحية في الكود غير صالح' };
+    const sig = icB32Decode(parts.slice(2).join(''));
+    if (sig.length !== 64) return { valid: false, reason: 'كود التفعيل ناقص أو تالف — انسخه كاملاً.' };
+    let pub;
+    try { pub = await icLicPublicKey(); }
+    catch (e) { dbgWarn('license pubkey', e); return { valid: false, reason: 'هذا المتصفح لا يدعم التحقق المشفّر من الترخيص. افتح البرنامج في Chrome أو Edge أو Safari حديث.' }; }
     const devId = getDeviceFingerprint();
-    const expectedDeviceKey = signLicensePayload(devId, expStr);
-    const expectedUniversalKey = signLicensePayload('ALL-DEVICES', expStr);
-    if (cleanKey !== expectedDeviceKey && cleanKey !== expectedUniversalKey) {
-      return { valid: false, reason: 'كود التفعيل غير مطابق لرقم هذا الجهاز (' + devId + ')' };
+    const enc = new TextEncoder();
+    let ok = false;
+    for (const target of [devId.toUpperCase(), 'ALL-DEVICES']) {
+      try {
+        if (await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, pub, sig, enc.encode(IC_LIC_PREFIX + '|' + target + '|' + expStr))) { ok = true; break; }
+      } catch (e) { dbgWarn('license verify', e); }
     }
+    if (!ok) return { valid: false, reason: 'كود التفعيل غير صالح أو غير مطابق لرقم هذا الجهاز (' + devId + ')' };
     const expFormatted = expStr.slice(0, 4) + '-' + expStr.slice(4, 6) + '-' + expStr.slice(6, 8);
-    const todayStr = today();
+    const todayStr = icLicEffectiveToday();
     if (expFormatted < todayStr) {
       return { valid: false, expired: true, expDate: expFormatted, reason: 'انتهت صلاحية هذا الترخيص بتاريخ ' + expFormatted };
     }
@@ -3425,10 +3440,51 @@ renderAll();
     return { valid: true, expDate: expFormatted, daysLeft, key: cleanKey };
   };
 
-  // Lock screen overlay when Commercial Protection Mode is enabled for a client copy
-  function checkCommercialLicenseGate() {
-    db.settings = db.settings || {};
-    const lic = db.settings.commercialLicense || { enabled: false, activeKey: '', clientName: '' };
+  function icLicSetAppInert(on) {
+    document.querySelectorAll('body > header, main.wrap, #icDirtyBar').forEach(el => {
+      if (on) el.setAttribute('inert', ''); else el.removeAttribute('inert');
+    });
+  }
+
+  function icLicShowOverlay(reasonHtml, checking) {
+    let ov = document.getElementById('v20LicenseLockOverlay');
+    if (!ov) {
+      ov = document.createElement('div');
+      ov.id = 'v20LicenseLockOverlay';
+      ov.style.cssText = 'position:fixed;inset:0;background:linear-gradient(135deg,#0b2341,#0d3972);z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;color:#132c50';
+      document.body.appendChild(ov);
+    }
+    icLicSetAppInert(true);
+    if (checking) {
+      ov.innerHTML = '<div style="background:#fff;border-radius:18px;padding:24px;text-align:center">🔐 جارٍ التحقق من ترخيص البرنامج…</div>';
+      return;
+    }
+    const devId = getDeviceFingerprint();
+    ov.innerHTML = `
+      <div style="background:#fff;max-width:480px;width:100%;border-radius:22px;padding:28px;text-align:center;box-shadow:0 25px 60px rgba(0,0,0,.45)">
+        <div style="width:64px;height:64px;border-radius:18px;background:linear-gradient(135deg,#087bce,#0d3972);color:#fff;font-size:32px;display:grid;place-items:center;margin:0 auto 14px">🔐</div>
+        <h2 style="margin:0 0 6px;color:#0d3972">تفعيل ترخيص نظام Ideal Clean</h2>
+        <p style="font-size:13px;color:#64748b;margin:0 0 16px">${reasonHtml}</p>
+        <div style="background:#f1f5f9;border:1px dashed #94a3b8;padding:12px;border-radius:12px;margin-bottom:14px">
+          <small style="color:#475569;display:block">معرّف جهاز العميل (أرسله لمالك البرنامج للحصول على كود التفعيل):</small>
+          <strong style="font-size:20px;letter-spacing:2px;color:#087bce;font-family:monospace" dir="ltr">${escapeHtml(devId)}</strong>
+        </div>
+        <textarea id="clientUnlockKeyInput" dir="ltr" rows="3" placeholder="IC21-20271105-XXXXXXXX-XXXXXXXX-…" style="width:100%;padding:12px;border:2px solid #cbd5e1;border-radius:10px;text-align:center;font-family:monospace;font-size:13px;margin-bottom:12px;resize:vertical"></textarea>
+        <button class="primary" style="width:100%;padding:12px;font-size:15px" onclick="submitClientActivationKey()">✅ تفعيل البرنامج</button>
+        <div style="margin-top:14px;font-size:12px;color:#64748b">
+          <a href="https://wa.me/96171760896?text=${encodeURIComponent('مرحباً، أرغب بطلب كود تفعيل لبرنامج Ideal Clean. معرف جهازي هو: ' + devId)}" target="_blank" rel="noopener" style="color:#16a34a;font-weight:bold;text-decoration:none">📲 طلب كود التفعيل عبر واتساب</a>
+        </div>
+      </div>
+    `;
+  }
+
+  function icLicHideOverlay() {
+    const ov = document.getElementById('v20LicenseLockOverlay');
+    if (ov) ov.remove();
+    icLicSetAppInert(false);
+  }
+
+  function icLicBadge() {
     let badge = document.getElementById('licHeaderBadge');
     if (!badge) {
       const topAct = document.querySelector('.top-actions');
@@ -3440,81 +3496,56 @@ renderAll();
         topAct.insertBefore(badge, topAct.firstChild);
       }
     }
-    if (!lic.enabled) {
+    return badge;
+  }
+
+  // Lock screen for client copies (IC_REQUIRE_LICENSE === true)
+  async function checkCommercialLicenseGate() {
+    db.settings = db.settings || {};
+    const badge = icLicBadge();
+    if (!IC_REQUIRE_LICENSE) {
       if (badge) {
-        badge.innerHTML = '🔑 ترخيص المالك (مفتوح)';
+        badge.innerHTML = '👑 نسخة المالك';
         badge.style.background = '#dcfce7';
         badge.style.color = '#166534';
       }
-      const ov = document.getElementById('v20LicenseLockOverlay');
-      if (ov) ov.remove();
+      icLicHideOverlay();
       return;
     }
-    const check = verifyClientActivationKey(lic.activeKey);
+    // Fail closed: lock first, unlock only after the signature is verified.
+    if (!document.getElementById('v20LicenseLockOverlay')) icLicShowOverlay('', true);
+    const lic = db.settings.commercialLicense || {};
+    const check = await verifyClientActivationKey(lic.activeKey);
     if (check.valid) {
       if (badge) {
         badge.innerHTML = `⏳ مرخص (${check.daysLeft} يوم متبقٍ)`;
         badge.style.background = check.daysLeft <= 15 ? '#fef3c7' : '#e0f2fe';
         badge.style.color = check.daysLeft <= 15 ? '#92400e' : '#0369a1';
       }
-      const ov = document.getElementById('v20LicenseLockOverlay');
-      if (ov) ov.remove();
+      icLicHideOverlay();
     } else {
-      // Show full-screen activation lock for the buyer
-      let ov = document.getElementById('v20LicenseLockOverlay');
-      if (!ov) {
-        ov = document.createElement('div');
-        ov.id = 'v20LicenseLockOverlay';
-        ov.style.cssText = 'position:fixed;inset:0;background:linear-gradient(135deg,#0b2341,#0d3972);z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;color:#132c50';
-        document.body.appendChild(ov);
+      if (badge) {
+        badge.innerHTML = '🔐 غير مفعّل';
+        badge.style.background = '#fee2e2';
+        badge.style.color = '#991b1b';
       }
-      const devId = getDeviceFingerprint();
-      ov.innerHTML = `
-        <div style="background:#fff;max-width:480px;width:100%;border-radius:22px;padding:28px;text-align:center;box-shadow:0 25px 60px rgba(0,0,0,.45)">
-          <div style="width:64px;height:64px;border-radius:18px;background:linear-gradient(135deg,#087bce,#0d3972);color:#fff;font-size:32px;display:grid;place-items:center;margin:0 auto 14px">🔐</div>
-          <h2 style="margin:0 0 6px;color:#0d3972">تفعيل ترخيص نظام Ideal Clean</h2>
-          <p style="font-size:13px;color:#64748b;margin:0 0 16px">${escapeHtml(check.reason || 'هذه النسخة التجارية تتطلب كود تفعيل صالحاً للعمل.')}</p>
-          <div style="background:#f1f5f9;border:1px dashed #94a3b8;padding:12px;border-radius:12px;margin-bottom:14px">
-            <small style="color:#475569;display:block">معرّف جهاز العميل (أرسله لمالك البرنامج للحصول على كود التفعيل):</small>
-            <strong style="font-size:20px;letter-spacing:2px;color:#087bce;font-family:monospace" dir="ltr">${devId}</strong>
-          </div>
-          <input id="clientUnlockKeyInput" dir="ltr" placeholder="IC20-20271105-XXXX-XXXX" style="width:100%;padding:12px;border:2px solid #cbd5e1;border-radius:10px;text-align:center;font-family:monospace;font-size:15px;margin-bottom:12px">
-          <button class="primary" style="width:100%;padding:12px;font-size:15px" onclick="submitClientActivationKey()">✅ تفعيل البرنامج</button>
-          <div style="margin-top:14px;display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#64748b">
-            <a href="https://wa.me/96171760896?text=${encodeURIComponent('مرحباً، أرغب بطلب كود تفعيل سنوي لبرنامج Ideal Clean. معرف جهازي هو: ' + devId)}" target="_blank" style="color:#16a34a;font-weight:bold;text-decoration:none">📲 طلب كود التفعيل عبر واتساب</a>
-            <button class="plain small" onclick="adminBypassLicenseLock()">⚙️ دخول المالك</button>
-          </div>
-        </div>
-      `;
+      icLicShowOverlay(escapeHtml(lic.activeKey ? check.reason : 'هذه النسخة التجارية تتطلب كود تفعيل صالحاً للعمل.'));
     }
+  }
+  window.checkCommercialLicenseGate = checkCommercialLicenseGate;
+
+  async function icLicApplyKey(k, onDone) {
+    const res = await verifyClientActivationKey(k);
+    if (!res.valid) { uiAlert('❌ ' + res.reason); return; }
+    db.settings.commercialLicense = { activeKey: res.key };
+    saveDB();
+    await checkCommercialLicenseGate();
+    if (onDone) onDone();
+    message(`🎉 تم تفعيل البرنامج بنجاح حتى تاريخ ${res.expDate} (${res.daysLeft} يوم)!`);
   }
 
   window.submitClientActivationKey = function() {
-    const k = document.getElementById('clientUnlockKeyInput')?.value.trim();
-    const res = verifyClientActivationKey(k);
-    if (!res.valid) {
-      uiAlert('❌ ' + res.reason);
-      return;
-    }
-    db.settings.commercialLicense = db.settings.commercialLicense || {};
-    db.settings.commercialLicense.activeKey = res.key;
-    saveDB();
-    checkCommercialLicenseGate();
-    message(`🎉 تم تفعيل البرنامج بنجاح حتى تاريخ ${res.expDate} (${res.daysLeft} يوم)!`);
-  };
-
-  window.adminBypassLicenseLock = function() {
-    uiPrompt('أدخل كلمة سر المالك (المهندس نارت) لإلغاء قفل الترخيص التجاري:', {password:true}).then(pin => {
-      if (pin === null) return;
-      if (verifyVendorMasterPin(pin)) {
-        db.settings.commercialLicense = { enabled: false, activeKey: '' };
-        saveDB();
-        checkCommercialLicenseGate();
-        message('🔓 تم فتح البرنامج بوضع المالك الكامل.');
-      } else {
-        uiAlert('كلمة سر المالك غير صحيحة!');
-      }
-    });
+    return icLicApplyKey(document.getElementById('clientUnlockKeyInput')?.value);
   };
 
   // --- D. UPGRADE 1 & 2 & 4: LIVE PRICE EDITING + PACKAGING SIZE CALCULATOR + SMART WATER SPLITTER IN TRIAL & PRODUCTION ---
@@ -4172,13 +4203,13 @@ renderAll();
     `;
   };
 
-  // --- H. UPGRADE 3 TAB: COMMERCIAL LICENSE & KEYGEN MANAGER TAB (#v20license) ---
+  // --- H. LICENSE STATUS TAB (#v20license) — no key generation inside the app ---
   function injectCommercialLicenseTab() {
     const nav = document.querySelector('nav.nav');
     if (nav && !nav.querySelector('[data-tab="v20license"]')) {
       const btn = document.createElement('button');
       btn.dataset.tab = 'v20license';
-      btn.textContent = '🔑 التراخيص وبيع البرنامج';
+      btn.textContent = '🔑 الترخيص';
       btn.addEventListener('click', () => { showTab('v20license'); renderV20LicenseTab(); });
       nav.appendChild(btn);
     }
@@ -4192,142 +4223,42 @@ renderAll();
     }
   }
 
-  window.renderV20LicenseTab = function() {
+  window.renderV20LicenseTab = async function() {
     const sec = document.getElementById('v20license');
     if (!sec) return;
     const devId = getDeviceFingerprint();
-    const lic = db.settings.commercialLicense || { enabled: false, activeKey: '' };
-    const status = verifyClientActivationKey(lic.activeKey);
-
+    const lic = db.settings.commercialLicense || {};
+    const status = lic.activeKey ? await verifyClientActivationKey(lic.activeKey) : { valid: false };
+    const ownerNote = IC_REQUIRE_LICENSE ? '' : `
+      <div class="panel">
+        <h2>🏭 توليد أكواد التفعيل وبناء نسخ العملاء</h2>
+        <p class="hint">لأسباب أمنية لم يعد البرنامج نفسه يولّد الأكواد: أي شيء داخل هذه الصفحة يستطيع العميل قراءته. استخدم الأداة المنفصلة <b>IdealClean-Vendor-Tool.html</b> مع ملف المفتاح الخاص (<span dir="ltr">IdealClean-license-private-key.json</span>) الذي يبقى عندك وحدك ولا يُرسل لأي عميل.</p>
+        <p class="hint">الأداة نفسها تبني «نسخة العميل» من هذا الملف: نسخة تطلب كود تفعيل مرتبطاً بجهاز المشتري وتتوقف عند انتهاء المدة.</p>
+      </div>`;
     sec.innerHTML = `
       <div class="panel" style="border:2px solid #087bce">
-        <h2>🔑 إدارة الترخيص التجاري وتوليد أكواد التفعيل السنوية (Commercial Licensing & Keygen)</h2>
-        <p class="hint">صُمم هذا القسم خصيصاً لك (المهندس نارت) لتتمكن من <b>بيع البرنامج لأي عميل أو مصنع آخر باشتراك زمني (مثلاً لمدة سنة أو شهر أو 6 أشهر)</b>. عندما تفعّل "وضع نسخة العميل المحمية"، سيطلب البرنامج كود تفعيل مرتبطاً برقم جهاز المشتري ويتوقف تلقائياً فور انتهاء المدة حتى ترسل له كود تجديد!</p>
+        <h2>🔑 حالة الترخيص</h2>
         <div class="result">
           <div class="grid">
-            <div><small>معرّف هذا الجهاز (Device ID)</small><strong dir="ltr" style="font-family:monospace">${devId}</strong></div>
-            <div><small>وضع النسخة الحالية</small><strong>${lic.enabled ? '🔒 نسخة عميل محمية بمدة زمنية' : '👑 نسخة المالك المفتوحة (بدون قفل)'}</strong></div>
-            <div><small>حالة كود التفعيل الحالي</small><strong style="color:${status.valid ? '#16a34a' : '#dc2626'}">${status.valid ? `فعّال حتى ${status.expDate} (${status.daysLeft} يوم)` : 'غير مفعّل'}</strong></div>
+            <div><small>معرّف هذا الجهاز (Device ID)</small><strong dir="ltr" style="font-family:monospace">${escapeHtml(devId)}</strong></div>
+            <div><small>نوع النسخة</small><strong>${IC_REQUIRE_LICENSE ? '🔒 نسخة عميل تتطلب ترخيصاً' : '👑 نسخة المالك (بدون قفل)'}</strong></div>
+            <div><small>كود التفعيل المحفوظ</small><strong style="color:${status.valid ? '#16a34a' : '#dc2626'}">${status.valid ? `فعّال حتى ${status.expDate} (${status.daysLeft} يوم)` : (lic.activeKey ? escapeHtml(status.reason || 'غير صالح') : 'لا يوجد')}</strong></div>
           </div>
         </div>
       </div>
-
       <div class="panel">
-        <h2>🏭 1. مولّد أكواد التفعيل للعملاء (Vendor Keygen — خاص بالمهندس نارت)</h2>
-        <p class="hint">عندما يثبّت المشتري البرنامج على هاتفه أو حاسوبه، سيظهر له <b>معرّف جهازه (مثل IC-A4F2-8812)</b> ويرسله لك عبر واتساب. أدخل معرّف جهازه هنا واختر المدة لتوليد كود التفعيل الخاص به:</p>
-        <div class="grid">
-          <div class="field">
-            <label>معرّف جهاز العميل المشتري (أو اكتب ALL-DEVICES لكود يعمل على أي جهاز)</label>
-            <input id="kgClientDevId" dir="ltr" value="${devId}" placeholder="مثال: IC-A4F2-8812 أو ALL-DEVICES">
-          </div>
-          <div class="field">
-            <label>مدة صلاحية الترخيص المطلوب</label>
-            <select id="kgDurationDays">
-              <option value="365" selected>سنة كاملة (365 يوماً — اشتراك سنوي)</option>
-              <option value="180">6 أشهر (180 يوماً)</option>
-              <option value="90">3 أشهر (90 يوماً)</option>
-              <option value="30">شهر واحد (30 يوماً — تجربة مدفوعة)</option>
-              <option value="7">7 أيام (نسخة تجريبية أسبوعية)</option>
-              <option value="730">سنتان (730 يوماً)</option>
-              <option value="3650">10 سنوات (ترخيص دائم)</option>
-            </select>
-          </div>
-          <div class="field">
-            <label>اسم العميل / المصنع المشتري (للتوثيق)</label>
-            <input id="kgClientName" placeholder="مثال: مصنع الشام للمنظفات">
-          </div>
-          <div class="field">
-            <label>كلمة سر المالك لتوليد الكود (محمية بتجزئة Salted Hash)</label>
-            <input id="kgVendorPin" type="password" placeholder="أدخل كلمة سر المالك">
-          </div>
-        </div>
-        <div class="row" style="margin-top:12px">
-          <button class="primary" onclick="runVendorKeygen()">⚡ توليد كود التفعيل المشفر للعميل</button>
-          <button class="soft" onclick="exportLockedClientCopy()">📦 تصدير ملف HTML مقفل وجاهز للبيع للعميل</button>
-        </div>
-        <div id="kgGeneratedBox" class="result hidden" style="margin-top:12px"></div>
-      </div>
-
-      <div class="panel">
-        <h2>🛡️ 2. اختبار قفل التفعيل على هذا الجهاز</h2>
-        <p class="hint">يمكنك تجربة تفعيل أو إيقاف شاشة القفل التجاري على جهازك لترى كيف ستظهر للمشتري:</p>
+        <h2>${IC_REQUIRE_LICENSE ? '🔄 تجديد / إدخال كود تفعيل' : '🧪 تجربة كود تفعيل على هذا الجهاز'}</h2>
         <div class="row">
-          <input id="testActivateKeyInput" class="grow" dir="ltr" placeholder="ألصق كود التفعيل هنا (IC20-YYYYMMDD-XXXX-XXXX)" value="${escapeHtml(lic.activeKey || '')}">
-          <button class="primary" onclick="applyTestActivationKey()">✅ حفظ وتفعيل الكود</button>
-          <button class="soft" onclick="toggleCommercialProtectionMode(true)">🔒 تفعيل قفل العميل التجاري الآن</button>
-          <button class="plain" onclick="toggleCommercialProtectionMode(false)">🔓 إيقاف القفل (وضع المالك)</button>
+          <textarea id="testActivateKeyInput" class="grow" dir="ltr" rows="2" style="font-family:monospace" placeholder="IC21-YYYYMMDD-XXXXXXXX-…">${escapeHtml(lic.activeKey || '')}</textarea>
+          <button class="primary" onclick="applyTestActivationKey()">✅ التحقق وحفظ الكود</button>
         </div>
       </div>
-    `;
-  };
-
-  window.runVendorKeygen = function() {
-    const pin = document.getElementById('kgVendorPin')?.value;
-    if (!verifyVendorMasterPin(pin)) {
-      message('🛑 كلمة سر المالك غير صحيحة!', false);
-      return;
-    }
-    const cDev = document.getElementById('kgClientDevId')?.value.trim().toUpperCase() || getDeviceFingerprint();
-    const days = Number(document.getElementById('kgDurationDays')?.value) || 365;
-    const cName = document.getElementById('kgClientName')?.value.trim() || 'عميل';
-    const key = generateClientActivationKey(cDev, days);
-    const expDate = localISO(new Date(Date.now() + days * 86400000));
-
-    const box = document.getElementById('kgGeneratedBox');
-    box.classList.remove('hidden');
-    box.innerHTML = `
-      <b>✅ تم توليد كود التفعيل للعميل (${escapeHtml(cName)}) لمدة ${days} يوم (ينتهي في ${expDate}):</b>
-      <div style="background:#0b2341;color:#38bdf8;padding:14px;border-radius:12px;font-family:monospace;font-size:22px;font-weight:bold;text-align:center;margin:10px 0;letter-spacing:2px" dir="ltr">${key}</div>
-      <div class="row">
-        <button class="soft small" data-ev="click" data-act="icCopyText" data-args="${escapeHtml(JSON.stringify([key]))}">📋 نسخ الكود</button>
-        <button class="soft small" data-ev="click" data-act="icFillValue" data-args="${escapeHtml(JSON.stringify(['testActivateKeyInput', key]))}">↙️ نقل لخانة التجربة بالأسفل</button>
-        <a class="primary small" style="text-decoration:none" target="_blank" href="https://wa.me/?text=${encodeURIComponent('مرحباً ' + cName + '،\nكود تفعيل برنامج Ideal Clean الخاص بجهازكم (' + cDev + ') الصالح حتى تاريخ ' + expDate + ' هو:\n\n' + key)}">📲 إرسال الكود للعميل عبر واتساب</a>
-      </div>
+      ${ownerNote}
     `;
   };
 
   window.applyTestActivationKey = function() {
-    const k = document.getElementById('testActivateKeyInput')?.value.trim();
-    const res = verifyClientActivationKey(k);
-    if (!res.valid) {
-      message('❌ ' + res.reason, false);
-      return;
-    }
-    db.settings.commercialLicense = db.settings.commercialLicense || {};
-    db.settings.commercialLicense.activeKey = res.key;
-    saveDB();
-    renderV20LicenseTab();
-    checkCommercialLicenseGate();
-    message(`✅ الكود صالح ومفعّل حتى ${res.expDate} (${res.daysLeft} يوم متبقٍ).`);
-  };
-
-  window.toggleCommercialProtectionMode = function(enable) {
-    const apply = () => {
-      db.settings.commercialLicense = db.settings.commercialLicense || {};
-      db.settings.commercialLicense.enabled = !!enable;
-      saveDB();
-      renderV20LicenseTab();
-      checkCommercialLicenseGate();
-      message(enable ? '🔒 تم تفعيل وضع نسخة العميل المحمية.' : '👑 تم التبديل إلى وضع المالك المفتوح.');
-    };
-    if (!enable) {
-      uiPrompt('أدخل كلمة سر المالك لإلغاء القفل:', {password:true}).then(pin => {
-        if (pin === null) return;
-        if (!verifyVendorMasterPin(pin)) { message('كلمة سر المالك غير صحيحة.', false); return; }
-        apply();
-      });
-      return;
-    }
-    apply();
-  };
-
-  // Export a ready-to-sell HTML copy for a client that starts with Commercial License Lock ENABLED
-  // AND physically strips out VENDOR_MASTER_PIN_HASH, keygen functions, and owner DOM data!
-  window.exportLockedClientCopy = function() {
-    // Disabled in P3: the old in-page exporter produced a script with a syntax error (its regex cut
-    // adminBypassLicenseLock in the middle). The client edition is now built from the master file
-    // by build_client.py and delivered as a separate file (...-P3-Client.html).
-    uiAlert('تصدير نسخة العميل من داخل الصفحة أُوقف لأنه كان ينتج ملفاً معطوباً.\nاستخدم ملف نسخة العميل الجاهز (…-P3-Client.html) أو أعد بناءه من ملف الماستر بسكربت build_client.py.');
+    return icLicApplyKey(document.getElementById('testActivateKeyInput')?.value, () => renderV20LicenseTab());
   };
 
   // Initialize all V20 enhancements
@@ -4342,7 +4273,7 @@ renderAll();
   // Update header badge to v20 Commercial Edition
   try {
     const h1Span = document.querySelector('.brand h1 span');
-    if (h1Span) h1Span.textContent = 'v20 Commercial · 212 تركيبة';
+    if (h1Span) h1Span.innerHTML = 'v20 Commercial · <span class="ic-fcount">' + MASTER_BULK_FORMULAS.length + '</span> تركيبة';
   } catch(e){dbgWarn('L3616',e)}
 })();
 
@@ -4409,7 +4340,7 @@ renderAll();
           if (forceOverwrite || isFirstSync) {
             m.price = item.unitPrice;
             m.priceStatus = 'supplier_verified';
-            m.packQty = 1; // Standardize unit price per 1 kg/L so all 212 formulas calculate directly and accurately
+            m.packQty = 1; // Standardize unit price per 1 kg/L so all master formulas calculate directly and accurately
             m.currency = 'USD';
             m.supplier = m.supplier || 'عرض أسعار شركة المواد الخام';
             m.notes = `الكود: [${item.code}] ${item.tradeName} | العبوة القياسية: ${item.packQty} ${item.unit} ($${(item.packQty * item.unitPrice).toFixed(2)})`;
@@ -4462,11 +4393,11 @@ renderAll();
       <div class="section-title">
         <h2>📋 لوحة التعديل السريع لأسعار المواد الخام (سعر الكيلو والبرميل — 32 مادة من عرض الشركة)</h2>
         <div class="row">
-          <button type="button" class="primary small" onclick="syncAllSupplierPricesNow()">🔄 اعتماد وتحديث أسعار عرض الشركة في كل الـ 212 تركيبة</button>
+          <button type="button" class="primary small" onclick="syncAllSupplierPricesNow()">🔄 اعتماد وتحديث أسعار عرض الشركة في كل الـ ${MASTER_BULK_FORMULAS.length} تركيبة</button>
           <button type="button" class="soft small" onclick="exportSupplierPriceListCSV()">📥 تصدير جدول الأسعار (Excel CSV)</button>
         </div>
       </div>
-      <p class="hint">عدّل <b>"سعر الكيلو الصافي ($)"</b> أو <b>"سعر العبوة/البرميل الكامل ($)"</b> في أي خانة بالأسفل؛ سيقوم البرنامج فوراً بحفظ السعر الجديد وتحديث تكلفة جميع الـ 212 تركيبة وحاسبة التسعير وأرباح المبيعات تلقائياً!</p>
+      <p class="hint">عدّل <b>"سعر الكيلو الصافي ($)"</b> أو <b>"سعر العبوة/البرميل الكامل ($)"</b> في أي خانة بالأسفل؛ سيقوم البرنامج فوراً بحفظ السعر الجديد وتحديث تكلفة جميع الـ ${MASTER_BULK_FORMULAS.length} تركيبة وحاسبة التسعير وأرباح المبيعات تلقائياً!</p>
       <div class="row" style="margin-bottom:10px">
         <input id="v21QuickMatSearch" class="grow" placeholder="🔍 ابحث في الـ 32 مادة بالكود (مثل SCN170، Sulfo) أو الاسم التجاري أو العلمي..." oninput="renderV21SupplierBoard()">
       </div>
@@ -4597,7 +4528,7 @@ renderAll();
     const c = syncSupplierPricesToDatabase(true);
     renderAll();
     renderV21SupplierBoard();
-    message(`✅ تم اعتماد وتحديث أسعار الـ 32 مادة خام من عرض الشركة في قاعدة البيانات (${c} سجل محدّث) وربطها بالـ 212 تركيبة!`);
+    message(`✅ تم اعتماد وتحديث أسعار الـ 32 مادة خام من عرض الشركة في قاعدة البيانات (${c} سجل محدّث) وربطها بالـ ${MASTER_BULK_FORMULAS.length} تركيبة!`);
   };
 
   window.exportSupplierPriceListCSV = function() {

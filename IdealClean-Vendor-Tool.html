@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ideal Clean | أداة المالك: أكواد التفعيل ونسخ العملاء</title>
+<style>
+:root{--bg:#f4f7f6;--card:#fff;--ink:#182c2a;--muted:#6c7d7a;--line:#dce6e3;--green:#176b5b;--green2:#e2f3ed;--red:#b33b42}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif;line-height:1.6}
+header{background:#123b35;color:#fff;padding:18px 20px}header h1{margin:0;font-size:20px}header p{margin:4px 0 0;color:#c8ddd7;font-size:13px}
+.wrap{max-width:900px;margin:auto;padding:20px 16px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px}
+.panel h2{font-size:17px;margin:0 0 12px}
+label{display:block;font-size:13px;font-weight:700;color:#526460;margin:10px 0 4px}
+input,select,textarea{width:100%;border:1px solid #cfdcd8;border-radius:9px;padding:10px;font:inherit;background:#fff}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:10px 14px;font-weight:700;margin-top:10px}
+.primary{background:var(--green);color:#fff}.soft{background:var(--green2);color:var(--green)}.danger{background:#fff0f0;color:var(--red)}
+.hint{font-size:12px;color:var(--muted)}.ok{color:#166534}.err{color:var(--red)}
+.key{background:#0b2341;color:#38bdf8;padding:14px;border-radius:12px;font-family:monospace;font-size:15px;word-break:break-all;margin:10px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}@media(max-width:640px){.grid{grid-template-columns:1fr}}
+table{width:100%;border-collapse:collapse;font-size:12px}td,th{border-bottom:1px solid var(--line);padding:6px;text-align:right;vertical-align:top}
+.mono{font-family:monospace;direction:ltr;unicode-bidi:embed}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<header><h1>🔑 أداة المالك — Ideal Clean</h1><p>توليد أكواد التفعيل وبناء نسخ العملاء. هذا الملف ومفتاحك الخاص لك وحدك: لا ترسلهما لأي عميل.</p></header>
+<main class="wrap">
+
+<section class="panel">
+  <h2>1. المفتاح الخاص</h2>
+  <p id="keyStatus" class="hint">لم يُحمَّل مفتاح بعد.</p>
+  <label for="keyFile">حمّل ملف المفتاح الخاص (IdealClean-license-private-key.json)</label>
+  <input id="keyFile" type="file" accept=".json,application/json">
+  <label><input id="rememberKey" type="checkbox" style="width:auto"> تذكّر المفتاح على هذا الجهاز (فقط إن كان جهازك الشخصي)</label>
+  <button class="danger" id="forgetKey">نسيان المفتاح المحفوظ</button>
+  <details style="margin-top:12px"><summary class="hint" style="cursor:pointer">إنشاء زوج مفاتيح جديد (فقط إذا فقدت المفتاح أو تسرّب)</summary>
+    <p class="hint">المفتاح الجديد يُبطل كل الأكواد السابقة. بعد إنشائه يجب وضع «المفتاح العام» الظاهر أدناه في سطر <span class="mono">IC_LICENSE_PUBKEY</span> داخل ملف البرنامج الرئيسي، ثم بناء نسخ عملاء جديدة.</p>
+    <button class="soft" id="newPair">إنشاء زوج مفاتيح جديد وتنزيل المفتاح الخاص</button>
+    <div id="newPub" class="key hidden"></div>
+  </details>
+</section>
+
+<section class="panel">
+  <h2>2. توليد كود تفعيل لعميل</h2>
+  <div class="grid">
+    <div><label for="devId">معرّف جهاز العميل (أو ALL-DEVICES لكود يعمل على أي جهاز)</label><input id="devId" class="mono" placeholder="IC-A4F2-8812"></div>
+    <div><label for="days">المدة</label><select id="days">
+      <option value="7">7 أيام (تجربة)</option><option value="30">شهر</option><option value="90">3 أشهر</option>
+      <option value="180">6 أشهر</option><option value="365" selected>سنة</option><option value="730">سنتان</option><option value="3650">10 سنوات</option>
+    </select></div>
+    <div><label for="client">اسم العميل / المصنع (للسجل)</label><input id="client" placeholder="مثال: مصنع الشام للمنظفات"></div>
+    <div><label for="phone">رقم واتساب العميل (اختياري)</label><input id="phone" class="mono" placeholder="9617xxxxxxx"></div>
+  </div>
+  <p class="hint">⚠️ كود ALL-DEVICES يعمل على أي جهاز؛ إذا تسرّب يستطيع أي شخص استخدامه حتى انتهاء مدته. استعمله بحذر.</p>
+  <button class="primary" id="gen">⚡ توليد الكود</button>
+  <div id="genOut" class="hidden"></div>
+</section>
+
+<section class="panel">
+  <h2>3. بناء نسخة العميل</h2>
+  <p class="hint">اختر ملف البرنامج الرئيسي (نسخة المالك IdealClean.html). ستُنزَّل نسخة مطابقة لكنها تطلب كود تفعيل عند فتحها.</p>
+  <input id="masterFile" type="file" accept=".html,text/html">
+  <p id="buildOut" class="hint"></p>
+</section>
+
+<section class="panel">
+  <h2>سجل الأكواد الصادرة (محفوظ على هذا الجهاز)</h2>
+  <table><thead><tr><th>التاريخ</th><th>العميل</th><th>الجهاز</th><th>ينتهي</th><th>الكود</th></tr></thead><tbody id="log"></tbody></table>
+  <button class="soft" id="exportLog">⬇ تصدير السجل (CSV)</button>
+</section>
+</main>
+
+<script>
+'use strict';
+const PREFIX='IC21', B32='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567', STORE_KEY='ic_vendor_private_jwk', LOG_KEY='ic_vendor_issued_log';
+const FLAG_OFF='const IC_REQUIRE_LICENSE = false;', FLAG_ON='const IC_REQUIRE_LICENSE = true;';
+const $=id=>document.getElementById(id);
+let priv=null, privJwk=null;
+
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function b32(bytes){let out='',bits=0,val=0;for(const b of bytes){val=(val<<8)|b;bits+=8;while(bits>=5){out+=B32[(val>>>(bits-5))&31];bits-=5}}if(bits>0)out+=B32[(val<<(5-bits))&31];return out}
+function ymd(d){return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')}
+function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+
+async function useJwk(jwk,source){
+  if(!jwk||jwk.kty!=='EC'||jwk.crv!=='P-256'||!jwk.d)throw new Error('ليس مفتاحاً خاصاً من نوع P-256');
+  priv=await crypto.subtle.importKey('jwk',jwk,{name:'ECDSA',namedCurve:'P-256'},false,['sign']);
+  privJwk=jwk;
+  $('keyStatus').innerHTML='<span class="ok">✅ المفتاح جاهز ('+esc(source)+'). بصمة المفتاح العام: <span class="mono">'+esc(jwk.x.slice(0,10))+'…</span></span>';
+}
+function readJsonFile(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{try{res(JSON.parse(r.result))}catch(e){rej(e)}};r.onerror=rej;r.readAsText(file)})}
+
+$('keyFile').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{const obj=await readJsonFile(f);const jwk=obj.jwk||obj;await useJwk(jwk,'من الملف');
+    if($('rememberKey').checked)localStorage.setItem(STORE_KEY,JSON.stringify(jwk));
+  }catch(err){$('keyStatus').innerHTML='<span class="err">❌ تعذر قراءة المفتاح: '+esc(err.message)+'</span>'}
+  e.target.value='';
+});
+$('rememberKey').addEventListener('change',e=>{if(e.target.checked&&privJwk)localStorage.setItem(STORE_KEY,JSON.stringify(privJwk));if(!e.target.checked)localStorage.removeItem(STORE_KEY)});
+$('forgetKey').addEventListener('click',()=>{localStorage.removeItem(STORE_KEY);priv=null;privJwk=null;$('rememberKey').checked=false;$('keyStatus').textContent='تم نسيان المفتاح. حمّل الملف من جديد عند الحاجة.'});
+
+$('newPair').addEventListener('click',async()=>{
+  if(!confirm('سيُبطل المفتاح الجديد كل الأكواد الصادرة سابقاً بعد تحديث البرنامج. متابعة؟'))return;
+  const k=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);
+  const pr=await crypto.subtle.exportKey('jwk',k.privateKey),pu=await crypto.subtle.exportKey('jwk',k.publicKey);
+  download('IdealClean-license-private-key.json',JSON.stringify({type:'IdealClean-license-private-key',created:new Date().toISOString(),jwk:pr},null,2),'application/json');
+  await useJwk(pr,'زوج جديد');
+  const line='  const IC_LICENSE_PUBKEY = '+JSON.stringify({kty:pu.kty,crv:pu.crv,x:pu.x,y:pu.y})+';';
+  $('newPub').classList.remove('hidden');$('newPub').textContent=line;
+});
+
+async function makeKey(devId,days){
+  const d=new Date();d.setDate(d.getDate()+days);const exp=ymd(d);
+  const msg=new TextEncoder().encode(PREFIX+'|'+devId+'|'+exp);
+  const sig=new Uint8Array(await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},priv,msg));
+  const groups=b32(sig).match(/.{1,8}/g).join('-');
+  return {key:PREFIX+'-'+exp+'-'+groups,exp:exp.slice(0,4)+'-'+exp.slice(4,6)+'-'+exp.slice(6)};
+}
+
+$('gen').addEventListener('click',async()=>{
+  const out=$('genOut');out.classList.remove('hidden');
+  if(!priv){out.innerHTML='<p class="err">حمّل المفتاح الخاص أولاً (الخطوة 1).</p>';return}
+  const devId=$('devId').value.trim().toUpperCase();
+  if(!/^(IC-[0-9A-F]{1,4}-\d{4}|ALL-DEVICES)$/.test(devId)){out.innerHTML='<p class="err">معرّف الجهاز غير صحيح. الشكل المتوقع مثل IC-A4F2-8812 أو ALL-DEVICES.</p>';return}
+  const days=Number($('days').value)||365,client=$('client').value.trim()||'عميل';
+  const {key,exp}=await makeKey(devId,days);
+  const text='مرحباً '+client+'،\nكود تفعيل برنامج Ideal Clean لجهازكم ('+devId+') صالح حتى '+exp+':\n\n'+key;
+  const phone=$('phone').value.replace(/\D/g,'');
+  out.innerHTML='<p class="ok">✅ كود '+esc(client)+' — ينتهي '+esc(exp)+'</p><div class="key mono">'+esc(key)+'</div>'+
+    '<button class="soft" id="copyKey">📋 نسخ الكود</button> '+
+    '<a class="primary" style="display:inline-block;margin-top:10px;padding:10px 14px;border-radius:10px;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/'+phone+'?text='+encodeURIComponent(text)+'">📲 إرسال عبر واتساب</a>';
+  $('copyKey').onclick=()=>navigator.clipboard.writeText(key).then(()=>{$('copyKey').textContent='✔ تم النسخ'});
+  const log=JSON.parse(localStorage.getItem(LOG_KEY)||'[]');log.unshift({at:new Date().toISOString().slice(0,10),client,devId,exp,key});
+  localStorage.setItem(LOG_KEY,JSON.stringify(log.slice(0,1000)));renderLog();
+});
+
+$('masterFile').addEventListener('change',e=>{
+  const f=e.target.files[0];if(!f)return;const out=$('buildOut');
+  const r=new FileReader();
+  r.onload=()=>{
+    const src=String(r.result);
+    const n=src.split(FLAG_OFF).length-1;
+    if(n!==1){out.innerHTML='<span class="err">❌ لم أجد سطر <span class="mono">'+esc(FLAG_OFF)+'</span> مرة واحدة في الملف (وجدته '+n+' مرة). هل اخترت نسخة المالك الصحيحة؟</span>';return}
+    const m=src.match(/const IC_LICENSE_PUBKEY = (\{[^}]*\});/);
+    if(!m){out.innerHTML='<span class="err">❌ الملف لا يحتوي على المفتاح العام IC_LICENSE_PUBKEY.</span>';return}
+    let warn='';
+    try{const pub=JSON.parse(m[1]);if(privJwk&&(pub.x!==privJwk.x||pub.y!==privJwk.y))warn='<br><span class="err">⚠️ المفتاح العام في هذا الملف لا يطابق المفتاح الخاص المحمَّل: الأكواد التي تولّدها الآن لن تعمل في هذه النسخة.</span>'}catch(err){}
+    const name=f.name.replace(/\.html?$/i,'')+'-Client.html';
+    download(name,src.replace(FLAG_OFF,FLAG_ON),'text/html');
+    out.innerHTML='<span class="ok">✅ تم تنزيل نسخة العميل: '+esc(name)+'</span>'+warn;
+  };
+  r.readAsText(f);e.target.value='';
+});
+
+function renderLog(){
+  const log=JSON.parse(localStorage.getItem(LOG_KEY)||'[]');
+  $('log').innerHTML=log.map(x=>'<tr><td>'+esc(x.at)+'</td><td>'+esc(x.client)+'</td><td class="mono">'+esc(x.devId)+'</td><td>'+esc(x.exp)+'</td><td class="mono" style="font-size:10px;word-break:break-all">'+esc(x.key)+'</td></tr>').join('')||'<tr><td colspan="5" class="hint">لا توجد أكواد بعد.</td></tr>';
+}
+$('exportLog').addEventListener('click',()=>{
+  const log=JSON.parse(localStorage.getItem(LOG_KEY)||'[]');
+  const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+  download('IdealClean-issued-keys.csv','﻿'+['date,client,device,expires,key',...log.map(x=>[x.at,x.client,x.devId,x.exp,x.key].map(q).join(','))].join('\n'),'text/csv');
+});
+
+(async()=>{
+  renderLog();
+  if(!window.crypto||!crypto.subtle){$('keyStatus').innerHTML='<span class="err">هذا المتصفح لا يدعم التشفير المطلوب. استخدم Chrome أو Edge حديثاً.</span>';return}
+  const saved=localStorage.getItem(STORE_KEY);
+  if(saved){try{await useJwk(JSON.parse(saved),'محفوظ على هذا الجهاز');$('rememberKey').checked=true}catch(e){localStorage.removeItem(STORE_KEY)}}
+})();
+</script>
+</body>
+</html>
