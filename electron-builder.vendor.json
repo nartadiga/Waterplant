@@ -1,0 +1,43 @@
+{
+  "appId": "com.idealclean.vendor",
+  "productName": "Ideal Clean Vendor",
+  "copyright": "Ideal Clean",
+  "extraMetadata": {
+    "name": "ideal-clean-vendor",
+    "productName": "Ideal Clean Vendor"
+  },
+  "directories": {
+    "output": "dist-vendor"
+  },
+  "files": [
+    "electron/**/*",
+    "www-vendor/**/*",
+    "package.json"
+  ],
+  "win": {
+    "target": [
+      {
+        "target": "nsis",
+        "arch": [
+          "x64"
+        ]
+      },
+      {
+        "target": "portable",
+        "arch": [
+          "x64"
+        ]
+      }
+    ]
+  },
+  "nsis": {
+    "oneClick": false,
+    "allowToChangeInstallationDirectory": true,
+    "createDesktopShortcut": true,
+    "shortcutName": "Ideal Clean Vendor",
+    "artifactName": "IdealClean-Vendor-Setup-${version}.exe"
+  },
+  "portable": {
+    "artifactName": "IdealClean-Vendor-Portable-${version}.exe"
+  }
+}

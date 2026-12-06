@@ -1,10 +1,22 @@
-// Copies the single source file IdealClean.html to www/index.html (used by Electron and Capacitor).
+// Usage:
+//   node scripts/prepare-www.js                -> www/index.html        = IdealClean.html (owner copy, for local use)
+//   node scripts/prepare-www.js client [none|all] -> www/index.html     = CUSTOMER copy (license lock ON)
+//   node scripts/prepare-www.js vendor          -> www-vendor/index.html = IdealClean-Vendor-Tool.html
 const fs = require('fs'), path = require('path');
 const root = path.resolve(__dirname, '..');
-const src = path.join(root, 'IdealClean.html'), dir = path.join(root, 'www'), dst = path.join(dir, 'index.html');
-if (!fs.existsSync(src)) { console.error('IdealClean.html not found'); process.exit(1); }
+const kind = process.argv[2] || 'owner', pack = process.argv[3] || 'none';
+let html, dir;
+if (kind === 'vendor') {
+  html = fs.readFileSync(path.join(root, 'IdealClean-Vendor-Tool.html'), 'utf8'); dir = path.join(root, 'www-vendor');
+  if (/"d"\s*:\s*"[A-Za-z0-9_-]{30,}"/.test(html)) { console.error('private key material found in vendor tool'); process.exit(1); }
+} else if (kind === 'client') {
+  const r = require('./build-client').buildClient(pack); html = r.html; dir = path.join(root, 'www');
+  console.log('client copy: formulas kept ' + r.kept + ' / ' + r.total + ' (removed ' + r.removed + ')');
+} else {
+  html = fs.readFileSync(path.join(root, 'IdealClean.html'), 'utf8'); dir = path.join(root, 'www');
+}
+if (!/<html/i.test(html) || html.length < 15000) { console.error('output looks wrong'); process.exit(1); }
+fs.rmSync(dir, { recursive: true, force: true });
 fs.mkdirSync(dir, { recursive: true });
-fs.copyFileSync(src, dst);
-const html = fs.readFileSync(dst, 'utf8');
-if (!/<html/i.test(html) || html.length < 100000) { console.error('www/index.html looks wrong'); process.exit(1); }
-console.log('www/index.html <- IdealClean.html (' + html.length + ' bytes)');
+fs.writeFileSync(path.join(dir, 'index.html'), html);
+console.log(path.basename(dir) + '/index.html <- ' + kind + ' (' + html.length + ' bytes)');

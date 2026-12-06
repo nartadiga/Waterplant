@@ -1,12 +1,35 @@
-name: Build Ideal Clean (Windows EXE + Android APK)
+name: "Build Ideal Clean - customer and vendor apps (Windows EXE + Android APK)"
 
 on:
   push:
   workflow_dispatch:
+    inputs:
+      formula_pack:
+        description: "Formula package inside the CUSTOMER build (none = 2 demo formulas, all = every formula)"
+        type: choice
+        options: [none, all]
+        default: none
+
+env:
+  FORMULA_PACK: ${{ inputs.formula_pack || 'none' }}
 
 jobs:
   build-windows:
     runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: client
+            prepare: client
+            builder: ""
+            out: dist
+            artifact: IdealClean-Windows-EXE
+          - app: vendor
+            prepare: vendor
+            builder: "--config electron-builder.vendor.json"
+            out: dist-vendor
+            artifact: IdealClean-Vendor-Windows-EXE
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -14,19 +37,36 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
-      - run: npm run prepare:www
+      - name: Prepare web bundle (${{ matrix.app }})
+        shell: bash
+        run: node scripts/prepare-www.js ${{ matrix.prepare }} "$FORMULA_PACK"
       - name: Build Windows installer + portable
+        shell: bash
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
-        run: npx electron-builder --win nsis portable --x64 --publish never
+        run: npx electron-builder ${{ matrix.builder }} --win nsis portable --x64 --publish never
       - uses: actions/upload-artifact@v4
         with:
-          name: IdealClean-Windows-EXE
-          path: dist/*.exe
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.out }}/*.exe
           if-no-files-found: error
 
   build-android:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: client
+            prepare: client
+            apk: IdealClean-1.0.2.apk
+            artifact: IdealClean-Android-APK
+          - app: vendor
+            prepare: vendor
+            apk: IdealClean-Vendor-1.0.2.apk
+            artifact: IdealClean-Vendor-Android-APK
+    env:
+      IC_APP: ${{ matrix.app }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -38,7 +78,10 @@ jobs:
           distribution: temurin
           java-version: 17
       - run: npm ci
-      - run: npm run prepare:www
+      - name: Prepare web bundle (${{ matrix.app }})
+        run: node scripts/prepare-www.js ${{ matrix.prepare }} "$FORMULA_PACK"
+      - name: Set app identity (vendor = com.idealclean.vendor)
+        run: node scripts/set-capacitor-app.js ${{ matrix.app }}
       - name: Create Android project
         run: npx cap add android
       - name: Patch permissions and version
@@ -49,6 +92,7 @@ jobs:
           grep -E "compileSdkVersion|targetSdkVersion|minSdkVersion" android/variables.gradle
           grep -q "compileSdkVersion = 34" android/variables.gradle
           grep -q "targetSdkVersion = 34" android/variables.gradle
+          grep -n "applicationId" android/app/build.gradle
       - name: Sync web assets
         run: npx cap sync android
       - name: Prepare signing keystore (secret if provided, otherwise generated with keytool)
@@ -64,10 +108,10 @@ jobs:
           else
             PASS=$(openssl rand -hex 16)
             keytool -genkeypair -v -keystore "$RUNNER_TEMP/ideal.keystore" -alias idealclean \
-              -keyalg RSA -keysize 2048 -validity 10000 -storepass "$PASS" -keypass "$PASS" \
+              -keyalg RSA -keysize 2048 -validity 9125 -storepass "$PASS" -keypass "$PASS" \
               -dname "CN=Ideal Clean, OU=App, O=Ideal Clean, L=Akkar, C=LB"
             echo "KS_PASS=$PASS" >> "$GITHUB_ENV"; echo "KS_ALIAS=idealclean" >> "$GITHUB_ENV"
-            echo "::warning::Generated a temporary keystore. Each build gets a NEW signature, so an APK from another build cannot be installed over this one (uninstall first, back up data!). Add ANDROID_KEYSTORE_B64 / ANDROID_KEYSTORE_PASSWORD / ANDROID_KEY_ALIAS secrets for stable updates."
+            echo "::warning::Generated a temporary keystore (secrets not set): each build gets a NEW signature."
           fi
           echo "KS_FILE=$RUNNER_TEMP/ideal.keystore" >> "$GITHUB_ENV"
       - name: Build release APK
@@ -76,19 +120,19 @@ jobs:
       - name: zipalign + sign (v1/v2/v3) + verify
         run: |
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          echo "build-tools: $BT"
           UNSIGNED=$(ls android/app/build/outputs/apk/release/*.apk | head -1)
           "$BT/zipalign" -p -f 4 "$UNSIGNED" aligned.apk
           "$BT/apksigner" sign --ks "$KS_FILE" --ks-key-alias "$KS_ALIAS" \
             --ks-pass "pass:$KS_PASS" --key-pass "pass:$KS_PASS" \
             --v2-signing-enabled true --v3-signing-enabled true \
-            --out IdealClean-1.0.1.apk aligned.apk
-          "$BT/zipalign" -c -p 4 IdealClean-1.0.1.apk
-          "$BT/apksigner" verify --verbose --print-certs IdealClean-1.0.1.apk | tee verify.txt
+            --out "${{ matrix.apk }}" aligned.apk
+          "$BT/zipalign" -c -p 4 "${{ matrix.apk }}"
+          "$BT/apksigner" verify --verbose --print-certs "${{ matrix.apk }}" | tee verify.txt
           grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" verify.txt
           grep -q "Verified using v3 scheme (APK Signature Scheme v3): true" verify.txt
+          "$BT/aapt2" dump badging "${{ matrix.apk }}" | head -3
       - uses: actions/upload-artifact@v4
         with:
-          name: IdealClean-Android-APK
-          path: IdealClean-1.0.1.apk
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.apk }}
           if-no-files-found: error

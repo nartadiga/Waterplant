@@ -1,6 +1,10 @@
 // Ideal Clean — Electron shell: loads the single offline HTML file in a clean desktop window.
 const { app, BrowserWindow, Menu, session, shell, dialog } = require('electron');
 const path = require('path');
+const fs = require('fs');
+// The packaged app contains exactly one of these bundles (customer app or vendor tool).
+const ENTRY = ['www', 'www-vendor'].map((d) => path.join(__dirname, '..', d, 'index.html')).find((f) => fs.existsSync(f));
+const TITLE = (app.getName && app.getName() === 'ideal-clean-vendor') ? 'Ideal Clean Vendor' : 'Ideal Clean';
 
 if (!app.requestSingleInstanceLock()) { app.quit(); }
 
@@ -9,12 +13,12 @@ function createWindow() {
   Menu.setApplicationMenu(null);
   win = new BrowserWindow({
     width: 1400, height: 900, minWidth: 900, minHeight: 600,
-    title: 'Ideal Clean', autoHideMenuBar: true, backgroundColor: '#f2f6fb',
+    title: TITLE, autoHideMenuBar: true, backgroundColor: '#f2f6fb',
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false }
   });
   win.removeMenu();
-  win.loadFile(path.join(__dirname, '..', 'www', 'index.html'));
-  win.on('page-title-updated', (e) => { e.preventDefault(); win.setTitle('Ideal Clean'); });
+  win.loadFile(ENTRY);
+  win.on('page-title-updated', (e) => { e.preventDefault(); win.setTitle(TITLE); });
   // External links open in the default browser, never inside the app window.
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/i.test(url)) shell.openExternal(url); return { action: 'deny' }; });
   win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('file:')) { e.preventDefault(); if (/^https?:/i.test(url)) shell.openExternal(url); } });
