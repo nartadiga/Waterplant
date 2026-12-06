@@ -3,7 +3,7 @@
 set -u
 cd "$(dirname "$0")/.."
 F="${1:-IdealClean.html}"; rc=0
-for t in regression ui xss import license; do
+for t in regression ui calc xss import license; do
   echo "=== $t ==="
   node "tests/$t.js" "$F" || rc=1
 done

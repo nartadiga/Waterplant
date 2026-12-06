@@ -256,6 +256,19 @@ body.dark-mode *{scrollbar-color:#334155 transparent}body.dark-mode ::-webkit-sc
 button,.nav,header,.ic-kpi,th{-webkit-user-select:none;user-select:none}
 input,textarea,td{-webkit-user-select:text;user-select:text}
 @media(pointer:coarse),(max-width:760px){button,.nav button,select,input:not([type=checkbox]):not([type=radio]){min-height:44px}.top-actions button{min-width:44px;min-height:44px}}
+
+/* ---- v22.1: dark-mode alerts + leftover light surfaces, mobile table/touch fixes ---- */
+body.dark-mode .notice,body.dark-mode .warn-box,body.dark-mode p.notice{background:rgba(245,158,11,.12)!important;border:1px solid rgba(245,158,11,.30)!important;color:#FDE68A!important}
+body.dark-mode .notice b,body.dark-mode .notice strong{color:#FCD34D}
+body.dark-mode .book-tag{background:var(--ic-card)!important;border-color:var(--ic-line)!important;color:var(--ic-ink)!important}
+body.dark-mode label.soft,body.dark-mode button.soft,body.dark-mode .soft.small,body.dark-mode .hero-secondary{background:var(--ic-card)!important;color:var(--ic-ink)!important;border:1px solid var(--ic-line)!important}
+body.dark-mode [style*="background:#f"],body.dark-mode [style*="background: #f"],body.dark-mode [style*="background:#E"],body.dark-mode [style*="background:#e"]{background:rgba(59,130,246,.10)!important;border-color:var(--ic-line)!important;color:var(--ic-ink)!important}
+body.dark-mode [style*="rgba(250,204,21"]{background:rgba(245,158,11,.14)!important;color:#FDE68A!important}
+body.dark-mode .result,body.dark-mode .stat,body.dark-mode .table-wrap,body.dark-mode table{background:var(--ic-card)!important}
+@media(max-width:760px){
+ *:not(.table-wrap)>table{display:block;overflow-x:auto;max-width:100%;min-width:0!important;width:100%}
+ button.small,.actions button,td button,td .small{min-height:44px;min-width:44px}
+}
 </style>
 </head>
 <body>
