@@ -80,6 +80,76 @@ body.dark-mode .ll{color:#94a3b8}
 .ic-credit-banner{background:#e0f2fe;border:1px solid #38bdf8;color:#075985;padding:10px 12px;border-radius:10px;margin-bottom:10px;font-weight:700}
 body.dark-mode .ic-credit-banner{background:#0c4a6e;color:#e0f2fe;border-color:#0284c7}
 </style>
+<style id="icUiV21">
+/* ===== UI v21 phase 1: grouped navigation, KPI strip, command palette ===== */
+.nav{top:var(--ic-header-h,76px)}
+.nav button:has(>svg.ic):before{display:none}
+.nav .ic-grp{display:flex;flex-direction:column;gap:2px;margin-bottom:6px}
+.nav .ic-grp[hidden]{display:none}
+.nav .ic-grp-h{display:flex;align-items:center;gap:8px;width:100%;min-height:42px;padding:9px 12px;border-radius:10px;background:transparent;color:#a9c0da;font-size:13px;font-weight:700;text-align:right}
+.nav .ic-grp-h:before{content:none!important;display:none}
+.nav .ic-grp-h:hover{background:#ffffff12;color:#fff}
+.nav .ic-grp-h.has-active{color:#fff;background:#ffffff0f}
+.nav .ic-grp-h .ic-chev{margin-inline-start:auto;width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
+.nav .ic-grp.open .ic-chev{transform:rotate(180deg)}
+.nav .ic-badge{min-width:20px;padding:0 6px;border-radius:10px;background:#c38b32;color:#0b2341;font-size:11px;font-weight:700;text-align:center;line-height:20px}
+.nav .ic-grp-body{display:none;flex-direction:column;gap:2px;margin-inline-start:12px;padding-inline-start:6px;border-inline-start:1px solid #ffffff22}
+.nav .ic-grp.open .ic-grp-body{display:flex}
+.nav .ic-grp-body button{padding:9px 11px;font-size:13px;min-height:40px}
+.nav .ic-grp-h:focus-visible,.nav button:focus-visible{outline:2px solid #7cc4ff;outline-offset:1px}
+#icNavToggle{display:none;width:44px;height:44px;padding:0;align-items:center;justify-content:center;flex:none}
+#icNavToggle svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.ic-nav-backdrop{position:fixed;inset:0;background:#0b234199;z-index:55}
+.ic-nav-backdrop[hidden]{display:none}
+.brand h1>span{display:inline-block;direction:ltr;unicode-bidi:isolate;white-space:nowrap}
+#icPaletteBtn{white-space:nowrap}
+.nav .ic-grp.single .ic-grp-h{display:none}
+.nav .ic-grp.single .ic-grp-body{display:flex;margin-inline-start:0;padding-inline-start:0;border-inline-start:0}
+#icKpiPanel{margin-bottom:16px}
+.ic-kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:12px}
+.ic-kpi{display:flex;flex-direction:column;gap:2px;text-align:right;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:15px 16px;box-shadow:var(--shadow);font-weight:400}
+.ic-kpi:hover{border-color:#087bce}
+.ic-kpi small{color:var(--muted);font-size:13px}
+.ic-kpi strong{font-size:26px;line-height:1.3;overflow-wrap:anywhere}
+.ic-kpi span{font-size:12px;color:var(--muted)}
+.ic-kpi.warn{border-color:#e7c27a;background:#fff9ec}
+.ic-kpi.warn strong{color:#8a5a12}
+.ic-kpi-row{display:flex;flex-wrap:wrap;gap:12px}
+.ic-todo,.ic-quick{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:15px 16px;box-shadow:var(--shadow);min-width:0}
+.ic-todo{flex:2 1 380px}.ic-quick{flex:1 1 280px}
+.ic-todo h2,.ic-quick h2{font-size:16px;margin:0 0 10px}
+.ic-todo ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.ic-todo li button{width:100%;text-align:right;background:#f4f8fc;color:var(--ink);font-weight:500;font-size:13px;min-height:44px;padding:8px 12px;border-radius:10px}
+.ic-todo li button:hover{background:#e8f1fa}
+.ic-todo li small{color:var(--muted);margin-inline-start:6px}
+.ic-quick kbd{font-family:inherit;font-size:11px;border:1px solid #c5d3e3;border-radius:5px;padding:0 5px;margin-inline-start:4px}
+.ic-pal-ov{position:fixed;inset:0;z-index:100000;background:#0b234173;display:flex;justify-content:center;align-items:flex-start;padding:84px 16px 16px}
+.ic-pal-ov[hidden]{display:none}
+.ic-pal{width:100%;max-width:580px;background:#fff;color:#182c2a;border-radius:16px;box-shadow:0 24px 60px #0000004d;overflow:hidden}
+.ic-pal input{border:0;border-bottom:1px solid #dce6e3;border-radius:0;padding:16px 18px;font-size:16px;outline:0;background:#fff!important;color:#182c2a!important}
+.ic-pal-list{max-height:min(55vh,420px);overflow-y:auto;padding:6px 8px 8px}
+.ic-pal-cat{font-size:12px;font-weight:700;color:#5b6b7a;padding:10px 10px 4px}
+.ic-pal-opt{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;padding:6px 12px;border-radius:10px;cursor:pointer;font-size:14px}
+.ic-pal-opt small{color:#5b6b7a;font-size:12px;flex:none}
+.ic-pal-opt.on{background:#e3f0fb}
+.ic-pal-empty{margin:14px;color:#5b6b7a;font-size:14px}
+.ic-pal-foot{border-top:1px solid #dce6e3;padding:8px 14px;font-size:12px;color:#5b6b7a}
+body.dark-mode .ic-kpi,body.dark-mode .ic-todo,body.dark-mode .ic-quick{background:#131f33;border-color:#243552;color:#e2e8f0}
+body.dark-mode .ic-kpi.warn{background:#3a2a0e;border-color:#7a5a1a}
+body.dark-mode .ic-kpi.warn strong{color:#f2c46b}
+body.dark-mode .ic-todo li button{background:#0f172a;color:#e2e8f0}
+@media(max-width:760px){
+ #icNavToggle{display:inline-flex}
+ body .nav{position:fixed;top:0;bottom:0;right:0;left:auto;width:min(86vw,320px);flex-direction:column;flex-wrap:nowrap;overflow-x:hidden;overflow-y:auto;padding:16px 12px;border-radius:0;border-bottom:0;border-left:1px solid #193b60;transform:translateX(105%);transition:transform .2s;z-index:60;visibility:hidden}
+ [dir=ltr] body .nav{left:0;right:auto;transform:translateX(-105%)}
+ body .nav:before{display:block}
+ body .nav button{width:100%;min-width:0}
+ body.ic-nav-open .nav,[dir=ltr] body.ic-nav-open .nav{transform:none;visibility:visible}
+ .ic-pal-ov{padding-top:56px}
+}
+@media(prefers-reduced-motion:reduce){.nav,.nav .ic-chev{transition:none!important}}
+@media print{#icKpiPanel,.ic-pal-ov,.ic-nav-backdrop{display:none!important}}
+</style>
 </head>
 <body>
 <div id="icDirtyBar" class="ic-dirty-bar" role="status" hidden><span>⚠️ لديك تغييرات لم تُحفظ في نسخة احتياطية — صدّر نسخة قبل إغلاق الصفحة.</span><button class="primary small" onclick="exportData()">⬇ نسخة احتياطية الآن</button><button class="soft small" onclick="icSafeExit()">⏻ خروج آمن</button></div><header><div class="brand"><div class="brand-mark">✦</div><div><h1>Ideal Clean <span style="font-size:13px;background:#087bce;color:#fff;padding:2px 8px;border-radius:8px;vertical-align:middle">v20 Commercial · <span class="ic-fcount">213</span> تركيبة</span></h1><p>مختبر إدارة التصنيع الذكي · 📞 <span dir="ltr">+961 71 760 896</span></p></div></div><div class="top-search"><span>⌕</span><input id="globalSearch" placeholder="ابحث في المواد والتركيبات والأقسام…" aria-label="بحث عام" onkeydown="if(event.key==='Enter'){const q=this.value.trim();if(q){showTab('materials');document.getElementById('materialSearch').value=q;renderMaterials();}}"><button type="button" class="soft small" onclick="startVoiceSearch()" title="بحث صوتي بدون لمس">🎙️</button></div><div class="top-actions"><span class="local-status"><i></i> يعمل محلياً (PWA)</span><label class="fx-top" title="سعر صرف الدولار بالليرة اللبنانية لهذا اليوم"><span>$ 1 =</span><input id="fxRateTop" type="number" min="1" step="any" aria-label="سعر الصرف اليومي"><span>L.L</span></label><button class="soft small" onclick="toggleDarkMode()" id="darkBtn" title="الوضع الليلي للمستودع">🌙 ليلي</button><button class="soft small" onclick="togglePinLock()" id="pinBtn" title="قفل الأسرار الصناعية والأرباح برقم سري">🔓 قفل PIN</button><button class="soft small" onclick="quickWhatsAppBackup()" title="إرسال ملخص ونسخة احتياطية سريعة عبر واتساب">📲 نسخ للواتساب</button><button id="safeExitBtn" class="primary small" onclick="icSafeExit()" title="ينزّل نسخة احتياطية مؤرخة ثم يقفل الجلسة">⏻ خروج آمن (نسخة احتياطية)</button><button id="langBtn" class="soft small" onclick="toggleLang()">English</button></div></header>
@@ -184,7 +254,7 @@ body.dark-mode .ic-credit-banner{background:#0c4a6e;color:#e0f2fe;border-color:#
  <div class="panel" style="border:2px solid #087bce;background:linear-gradient(145deg,#f4faff,#ffffff)">
   <div class="section-title">
     <h2>⚡ الحفظ السريع بالنسخ واللصق الذكي (من الأستاذ أو الدورات مباشرة)</h2>
-    <span class="tag" style="background:#087bce;color:#fff">جديد v9 Ultimate</span>
+    <span class="tag" style="background:#087bce;color:#fff">جديد</span>
   </div>
   <p class="hint">انسخ أي خلطة أو تركيبة من رسائل الأستاذ أو الواتساب أو ملفات الدورات والصقها هنا كما هي (يدعم الأرقام العربية ١٢٣ والإنجليزية 123، وأي وزن للطبخة 100غ أو 500غ أو 1كغ أو 10كغ). سيقوم النظام باستخراج المكونات آلياً وحساب نسبتها المئوية بدقة 100.0000% وحفظها في برنامجك فوراً!</p>
   <div class="grid">
@@ -3208,7 +3278,7 @@ try {
       mHtml += `</tbody></table></div>`;
       $('v19compat').innerHTML = `
         <div class="panel">
-          <h2>⚠️ مصفوفة التوافق الكيميائي الصناعي وفحص صحة النظام (v9 + v19)</h2>
+          <h2>⚠️ مصفوفة التوافق الكيميائي الصناعي وفحص صحة النظام</h2>
           <div class="notice"><b>قاعدة ذهبية:</b> يمنع خلط الأحماض (الفلاش / ALUMAX / الفوسفوريك / الهيدروكلوريك) مع الكلور (هيبوكلوريت الصوديوم) منعاً باتاً لعدم انبعاث غاز الكلور السام! كما يمنع خلط الكاتيوني (BKC / ماء البلسم / الإستر كوات) مع الأنيوني (السلفونيك / التكسابون).</div>
           ${mHtml}
           <div class="result" style="margin-top:14px">
@@ -3216,7 +3286,7 @@ try {
             • إجمالي المواد الخام المسجلة: <b>${db.materials.length} مادة</b><br>
             • إجمالي التركيبات المعتمدة: <b>${db.formulas.filter(f=>!f.referenceOnly).length} تركيبة (موزونة 100.00%)</b><br>
             • مكتبة الكتاب المرجعية: <b>48 تركيبة مرجعية و 118 مادة خام و 13 دليلاً فنياً</b><br>
-            • حالة جميع الأقسام الـ 27 (21 قسم من v9 + 6 أقسام من v19): <b>تعمل بكفاءة 100% دون أي نقص!</b>
+            • عدد الأقسام المتاحة في القائمة: <b>${document.querySelectorAll('nav.nav button[data-tab]').length} قسماً</b>
           </div>
         </div>`;
     } else if (tabId === 'v19audit') {
@@ -5960,5 +6030,278 @@ function icPlExtended(){
   box.insertAdjacentHTML('beforeend',html);return d;
 }
 (function(){const prev=window.renderPlStatement;window.renderPlStatement=function(){const r=prev.apply(this,arguments);icPlExtended();return r}})();
+
+/* ===================== UI v21 — Phase 1: grouped navigation, dashboard KPIs, command palette =====================
+   Additive layer: no existing function, element id, data-tab or section is removed or renamed.
+   The 34 original nav buttons stay inside nav.nav (so every `.nav button` selector keeps working);
+   they are only moved into collapsible groups. */
+(function(){
+'use strict';
+const nav=document.querySelector('nav.nav');
+if(!nav)return;
+const isEn=()=>(typeof LANG!=='undefined'&&LANG==='en');
+const T=(ar,en)=>isEn()?en:ar;
+const SVG_NS='http://www.w3.org/2000/svg';
+function svgIcon(d,cls){const s=document.createElementNS(SVG_NS,'svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');if(cls)s.setAttribute('class',cls);const p=document.createElementNS(SVG_NS,'path');p.setAttribute('d',d);s.appendChild(p);return s}
+
+/* ---------- 1. grouped navigation ---------- */
+const GROUPS=[
+ {id:'home',ar:'الرئيسية',en:'Home',tabs:['dashboard']},
+ {id:'prod',ar:'الإنتاج',en:'Production',tabs:['formulas','prodprice','book','trial','quicktrial','tolling','v19mrp','v19oee','maintenance']},
+ {id:'lab',ar:'المختبر والجودة',en:'Lab & Quality',tabs:['englab','troubleshoot','quality','v19ncr','v19compat','labels','envsafety']},
+ {id:'stock',ar:'المخزون والمشتريات',en:'Inventory & Purchasing',tabs:['materials','invcount','stock','buy','suppliers']},
+ {id:'sales',ar:'المبيعات والعملاء',en:'Sales & Customers',tabs:['sales','invoice','returns','b2bportal','vansales']},
+ {id:'fin',ar:'المالية والتكاليف',en:'Finance & Costing',tabs:['costs','plstatement','v19aging','aiforecast']},
+ {id:'set',ar:'الإعدادات والإدارة',en:'Settings & Admin',tabs:['settings','v19audit','v20license']}
+];
+const OTHER={id:'other',ar:'أقسام أخرى',en:'Other',tabs:[]};
+const LS_OPEN='ic_nav_open_v21';
+const CHEV='M6 9l6 6 6-6';
+let building=false,lastActiveGroup=null;
+function readOpen(){try{const o=JSON.parse(localStorage.getItem(LS_OPEN)||'{}');return (o&&typeof o==='object')?o:{}}catch(e){return {}}}
+function writeOpen(o){try{localStorage.setItem(LS_OPEN,JSON.stringify(o))}catch(e){}}
+function groupIdOf(tab){for(const g of GROUPS)if(g.tabs.indexOf(tab)>-1)return g.id;return 'other'}
+function ensureGroup(g){
+  let w=nav.querySelector('.ic-grp[data-grp="'+g.id+'"]');
+  if(w)return w;
+  w=document.createElement('div');w.className='ic-grp';w.dataset.grp=g.id;
+  const h=document.createElement('button');h.type='button';h.className='ic-grp-h';h.setAttribute('aria-expanded','false');h.id='icGrpH_'+g.id;
+  const title=document.createElement('span');title.className='ic-grp-t';
+  const badge=document.createElement('span');badge.className='ic-badge';badge.hidden=true;
+  h.appendChild(title);h.appendChild(badge);h.appendChild(svgIcon(CHEV,'ic-chev'));
+  const body=document.createElement('div');body.className='ic-grp-body';body.id='icGrpB_'+g.id;body.setAttribute('role','group');body.setAttribute('aria-labelledby',h.id);
+  h.setAttribute('aria-controls',body.id);
+  w.appendChild(h);w.appendChild(body);nav.appendChild(w);
+  return w;
+}
+function buildNav(){
+  if(building)return;building=true;
+  try{
+    GROUPS.forEach(ensureGroup);
+    const btns=Array.prototype.slice.call(nav.querySelectorAll('button[data-tab]'));
+    if(btns.some(b=>groupIdOf(b.dataset.tab)==='other'))ensureGroup(OTHER);
+    GROUPS.concat([OTHER]).forEach(g=>{
+      const w=nav.querySelector('.ic-grp[data-grp="'+g.id+'"]');if(!w)return;
+      const body=w.querySelector('.ic-grp-body');
+      const mine=btns.filter(b=>groupIdOf(b.dataset.tab)===g.id);
+      mine.sort((a,b)=>{const ia=g.tabs.indexOf(a.dataset.tab),ib=g.tabs.indexOf(b.dataset.tab);return (ia<0?999:ia)-(ib<0?999:ib)});
+      mine.forEach(b=>{if(b.parentNode!==body||body.lastElementChild!==b)body.appendChild(b)});
+      w.hidden=mine.length===0;w.classList.toggle('single',g.id==='home'&&mine.length===1);
+    });
+    titles();sync();
+  }finally{building=false}
+}
+function titles(){
+  nav.querySelectorAll('.ic-grp').forEach(w=>{
+    const g=GROUPS.concat([OTHER]).find(x=>x.id===w.dataset.grp);if(!g)return;
+    const t=w.querySelector('.ic-grp-t');if(t)t.textContent=T(g.ar,g.en);
+  });
+}
+function activeTab(){const b=nav.querySelector('button[data-tab].active');return b?b.dataset.tab:'dashboard'}
+function sync(){
+  const act=activeGroupId();
+  const open=readOpen();
+  if(act!==lastActiveGroup){lastActiveGroup=act;if(open[act]!==true){open[act]=true;writeOpen(open)}}
+  nav.querySelectorAll('.ic-grp').forEach(w=>{
+    const id=w.dataset.grp;
+    const eff=(id in open)?!!open[id]:(id===act);
+    w.classList.toggle('open',eff);
+    w.querySelector('.ic-grp-h').classList.toggle('has-active',id===act);
+    w.querySelector('.ic-grp-h').setAttribute('aria-expanded',eff?'true':'false');
+  });
+}
+function activeGroupId(){return groupIdOf(activeTab())}
+nav.addEventListener('click',function(e){
+  const h=e.target.closest&&e.target.closest('.ic-grp-h');
+  if(!h||!nav.contains(h))return;
+  const w=h.parentNode,id=w.dataset.grp,open=readOpen();
+  const eff=(id in open)?!!open[id]:(id===activeGroupId());
+  open[id]=!eff;writeOpen(open);sync();
+});
+/* late-injected tabs (appended straight into nav.nav by other modules) are grouped too */
+try{new MutationObserver(function(){if(!building)buildNav()}).observe(nav,{childList:true})}catch(e){}
+
+/* ---------- 2. mobile drawer ---------- */
+const brand=document.querySelector('header .brand');
+const toggle=document.createElement('button');
+toggle.type='button';toggle.id='icNavToggle';toggle.className='soft';if(!nav.id)nav.id='icNav';toggle.setAttribute('aria-controls',nav.id);toggle.setAttribute('aria-expanded','false');
+toggle.appendChild(svgIcon('M4 6h16M4 12h16M4 18h16'));
+const backdrop=document.createElement('div');backdrop.className='ic-nav-backdrop';backdrop.hidden=true;
+document.body.appendChild(backdrop);
+if(brand)brand.insertBefore(toggle,brand.firstChild);
+function setDrawer(on){document.body.classList.toggle('ic-nav-open',!!on);toggle.setAttribute('aria-expanded',on?'true':'false');backdrop.hidden=!on}
+toggle.addEventListener('click',()=>setDrawer(!document.body.classList.contains('ic-nav-open')));
+backdrop.addEventListener('click',()=>setDrawer(false));
+window.addEventListener('resize',()=>{if(window.innerWidth>760)setDrawer(false)});
+function labelToggle(){toggle.setAttribute('aria-label',T('القائمة','Menu'))}
+
+/* ---------- 3. dashboard KPIs ---------- */
+const kpiPanel=document.createElement('section');kpiPanel.id='icKpiPanel';kpiPanel.setAttribute('aria-label',T('مؤشرات اليوم','Today'));
+const dash=document.getElementById('dashboard');
+if(dash)dash.insertBefore(kpiPanel,dash.firstChild);
+function esc(s){return (typeof escapeHtml==='function')?escapeHtml(String(s)):String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function kpiData(){
+  const d=today(),n30=localISO(new Date(Date.now()+30*864e5)),from=localISO(new Date(Date.now()-30*864e5));
+  let low=0,exp=0,est=0;const items=[];
+  for(const m of (db.materials||[])){
+    const s=num(m.stock)||0;
+    if(num(m.min)>0&&s<=num(m.min)){low++;items.push({kind:'low',id:m.id,m:m,ratio:s/num(m.min),s:s})}
+    for(const l of (m.lots||[]))if(l.qty>1e-9&&l.exp&&l.exp<=n30){exp++;items.push({kind:l.exp<d?'expired':'exp',id:m.id,m:m,l:l,ratio:-1})}
+    if(m.priceStatus==='estimated')est++;
+  }
+  let rev=0,mRev=0,mProfit=0,n=0;
+  for(const s of (db.sales||[])){if(!s||!s.date||s.date<from)continue;const r=num(s.rev)||0;rev+=r;n++;if(typeof s.cost==='number'&&Number.isFinite(s.cost)){mRev+=r;mProfit+=r-s.cost}}
+  items.sort((a,b)=>(a.kind==='expired'?-2:a.kind==='low'?0:-1)-(b.kind==='expired'?-2:b.kind==='low'?0:-1)||a.ratio-b.ratio);
+  return {low,exp,est,rev,sales:n,margin:mRev>0?mProfit/mRev*100:null,items};
+}
+function renderKpis(){
+  if(!db||!db.materials)return;
+  const k=kpiData();
+  const card=(go,label,val,hint,warn)=>'<button type="button" class="ic-kpi'+(warn?' warn':'')+'" data-go="'+go+'"><small>'+esc(label)+'</small><strong>'+esc(val)+'</strong><span>'+esc(hint)+'</span></button>';
+  const list=k.items.slice(0,6).map(it=>{
+    const name=esc(it.m.name);
+    if(it.kind==='low')return '<li><button type="button" data-mat="'+esc(it.id)+'"><span class="tag low">'+esc(T('مخزون منخفض','Low stock'))+'</span> '+name+' <small>'+esc(fmt(it.s,3)+' '+unitLabel(it.m.unit)+' / '+T('الحد','min')+' '+fmt(num(it.m.min),3))+'</small></button></li>';
+    return '<li><button type="button" data-mat="'+esc(it.id)+'"><span class="tag '+(it.kind==='expired'?'out':'low')+'">'+esc(it.kind==='expired'?T('منتهي الصلاحية','Expired'):T('قارب الانتهاء','Expiring'))+'</span> '+name+' <small>'+esc((it.l.lot||'')+' · '+it.l.exp)+'</small></button></li>';
+  }).join('');
+  const acts=[['formulas',T('تركيبة جديدة','New formula')],['materials',T('مادة خام جديدة','New material')],['invoice',T('فاتورة مبيعات','Sales invoice')],['invcount',T('جرد وتأكيد أسعار','Stock count')]]
+    .map(a=>'<button type="button" class="soft" data-go="'+a[0]+'">'+esc(a[1])+'</button>').join('')
+    +'<button type="button" class="soft" data-fn="exportData">⬇ '+esc(T('نسخة احتياطية','Backup'))+'</button>'
+    +'<button type="button" class="plain" data-fn="icOpenPalette">'+esc(T('بحث وأوامر','Search & commands'))+' <kbd>Ctrl K</kbd></button>';
+  kpiPanel.innerHTML=
+    '<div class="ic-kpi-grid">'
+    +card('stock',T('مواد تحت حدّ الطلب','Below reorder level'),k.low,k.low?T('افتح المخزون','Open inventory'):T('لا شيء ناقص','All stocked'),k.low>0)
+    +card('stock',T('دفعات قاربت الانتهاء أو منتهية','Lots expiring / expired'),k.exp,k.exp?T('راجع الصلاحيات','Review lots'):T('لا يوجد','None'),k.exp>0)
+    +card('invcount',T('أسعار تحتاج تأكيداً','Prices to confirm'),k.est,k.est?T('افتح الجرد وتأكيد الأسعار','Open stock count'):T('كلها مؤكدة','All confirmed'),k.est>0)
+    +card('sales',T('مبيعات آخر 30 يوماً','Sales, last 30 days'),k.sales?money(k.rev):'—',k.sales?(k.sales+' '+T('عملية','records')):T('لا مبيعات مسجلة','No sales yet'),false)
+    +card('sales',T('هامش المبيعات (30 يوماً)','Sales margin (30 days)'),k.margin===null?'—':fmt(k.margin,1)+'%',k.margin===null?T('يحتاج تكلفة مسجلة','Needs recorded cost'):T('من المبيعات ذات التكلفة','Where cost is known'),false)
+    +'</div>'
+    +'<div class="ic-kpi-row"><div class="ic-todo"><h2>'+esc(T('يحتاج إجراءً منك','Needs your attention'))+'</h2>'
+    +(list?'<ul>'+list+'</ul>':'<p class="hint">'+esc(T('لا توجد تنبيهات مخزون أو صلاحية الآن.','No stock or expiry alerts right now.'))+'</p>')
+    +'</div><div class="ic-quick"><h2>'+esc(T('إجراءات سريعة','Quick actions'))+'</h2><div class="row">'+acts+'</div></div></div>';
+  const badge=nav.querySelector('.ic-grp[data-grp="stock"] .ic-badge');
+  if(badge){const n=k.low+k.exp;badge.textContent=String(n);badge.hidden=!n}
+}
+kpiPanel.addEventListener('click',function(e){
+  const t=e.target.closest&&e.target.closest('button');if(!t)return;
+  if(t.dataset.go){showTab(t.dataset.go);return}
+  if(t.dataset.fn){const f=window[t.dataset.fn];if(t.dataset.fn==='exportData'||t.dataset.fn==='icOpenPalette')if(typeof f==='function')f();return}
+  if(t.dataset.mat){showTab('materials');if(typeof editMaterial==='function')editMaterial(t.dataset.mat)}
+});
+
+/* ---------- 4. command palette (Ctrl/Cmd+K) ---------- */
+function norm(s){return String(s==null?'':s).toLowerCase()
+  .replace(/[ً-ٰٟـ]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')
+  .replace(/[٠-٩]/g,d=>String(d.charCodeAt(0)-1632)).replace(/[۰-۹]/g,d=>String(d.charCodeAt(0)-1776)).trim()}
+const ACTIONS=[
+ {fn:'exportData',ar:'نسخة احتياطية الآن',en:'Backup now'},
+ {fn:'toggleDarkMode',ar:'تبديل الوضع الليلي',en:'Toggle dark mode'},
+ {fn:'togglePinLock',ar:'قفل / فتح الأسرار الصناعية (PIN)',en:'Lock / unlock industrial secrets (PIN)'},
+ {fn:'toggleLang',ar:'تبديل اللغة (عربي / English)',en:'Switch language (Arabic / English)'},
+ {fn:'icSafeExit',ar:'خروج آمن',en:'Safe exit'}
+];
+let pal=null,palItems=[],palIdx=0,palPrev=null;
+function tabLabel(b){return b.textContent.replace(/\s+/g,' ').trim()}
+function buildIndex(q){
+  const nq=norm(q),out=[];
+  const match=(label)=>{if(!nq)return 1;const n=norm(label);if(n.startsWith(nq))return 3;if(n.split(/[\s\-_/()]+/).some(w=>w.startsWith(nq)))return 2;return n.indexOf(nq)>-1?1:0};
+  const push=(cat,arr,cap)=>{arr.sort((a,b)=>b.score-a.score);arr.slice(0,cap).forEach(x=>out.push(Object.assign({cat:cat},x)))};
+  const tabs=[];nav.querySelectorAll('button[data-tab]').forEach(b=>{const l=tabLabel(b),s=match(l);if(s)tabs.push({label:l,score:s,run:()=>showTab(b.dataset.tab),hint:T('قسم','Section')})});
+  push(T('الأقسام','Sections'),tabs,nq?8:34);
+  const acts=[];ACTIONS.forEach(a=>{if(typeof window[a.fn]!=='function')return;const l=T(a.ar,a.en),s=match(l);if(s)acts.push({label:l,score:s,run:()=>window[a.fn](),hint:T('إجراء','Action')})});
+  push(T('الإجراءات','Actions'),acts,5);
+  if(nq){
+    const mats=[];(db.materials||[]).forEach(m=>{const s=match(m.name+' '+(m.category||''));if(s)mats.push({label:m.name,score:s,run:()=>{showTab('materials');if(typeof editMaterial==='function')editMaterial(m.id)},hint:m.category||T('مادة خام','Material')})});
+    push(T('المواد الخام','Materials'),mats,8);
+    const locked=(typeof pinLocked!=='undefined'&&pinLocked&&!window.__icPinPass);
+    if(!locked){
+      const fs=[];(db.formulas||[]).forEach(f=>{if(f.referenceOnly)return;const s=match(f.name);if(s)fs.push({label:f.name,score:s,run:()=>{showTab('formulas');const sec=document.getElementById('formulas');if(sec&&!sec.classList.contains('hidden')&&typeof editFormula==='function')editFormula(f.id)},hint:T('تركيبة','Formula')})});
+      push(T('التركيبات','Formulas'),fs,8);
+    }
+  }
+  return out;
+}
+function palBuild(){
+  const ov=document.createElement('div');ov.id='icPalette';ov.className='ic-pal-ov';ov.hidden=true;
+  const box=document.createElement('div');box.className='ic-pal';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');
+  const input=document.createElement('input');input.type='text';input.id='icPaletteInput';input.setAttribute('role','combobox');input.setAttribute('aria-expanded','true');input.setAttribute('aria-controls','icPaletteList');input.setAttribute('autocomplete','off');
+  const list=document.createElement('div');list.id='icPaletteList';list.className='ic-pal-list';list.setAttribute('role','listbox');
+  const foot=document.createElement('div');foot.className='ic-pal-foot';
+  box.appendChild(input);box.appendChild(list);box.appendChild(foot);ov.appendChild(box);document.body.appendChild(ov);
+  ov.addEventListener('mousedown',e=>{if(e.target===ov)palClose()});
+  input.addEventListener('input',()=>palRender());
+  input.addEventListener('keydown',e=>{
+    if(e.key==='ArrowDown'){e.preventDefault();palMove(1)}
+    else if(e.key==='ArrowUp'){e.preventDefault();palMove(-1)}
+    else if(e.key==='Enter'){e.preventDefault();palRun(palIdx)}
+    else if(e.key==='Escape'){e.preventDefault();palClose()}
+    else if(e.key==='Tab'){e.preventDefault()}
+  });
+  list.addEventListener('click',e=>{const o=e.target.closest&&e.target.closest('[role=option]');if(o)palRun(Number(o.dataset.i))});
+  pal={ov:ov,box:box,input:input,list:list,foot:foot};
+}
+function palRender(){
+  palItems=buildIndex(pal.input.value);palIdx=0;
+  pal.list.textContent='';
+  if(!palItems.length){const p=document.createElement('p');p.className='ic-pal-empty';p.textContent=T('لا نتائج مطابقة.','No matches.');pal.list.appendChild(p);pal.input.removeAttribute('aria-activedescendant');return}
+  let cat=null;
+  palItems.forEach((it,i)=>{
+    if(it.cat!==cat){cat=it.cat;const h=document.createElement('div');h.className='ic-pal-cat';h.setAttribute('role','presentation');h.textContent=cat;pal.list.appendChild(h)}
+    const o=document.createElement('div');o.id='icPalOpt'+i;o.className='ic-pal-opt';o.setAttribute('role','option');o.dataset.i=String(i);
+    const a=document.createElement('span');a.textContent=it.label;const b=document.createElement('small');b.textContent=it.hint||'';
+    o.appendChild(a);o.appendChild(b);pal.list.appendChild(o);
+  });
+  palMark();
+}
+function palMark(){
+  pal.list.querySelectorAll('[role=option]').forEach(o=>{const on=Number(o.dataset.i)===palIdx;o.classList.toggle('on',on);o.setAttribute('aria-selected',on?'true':'false');if(on){pal.input.setAttribute('aria-activedescendant',o.id);o.scrollIntoView({block:'nearest'})}});
+}
+function palMove(d){if(!palItems.length)return;palIdx=(palIdx+d+palItems.length)%palItems.length;palMark()}
+function palRun(i){const it=palItems[i];if(!it)return;palClose(true);try{it.run()}catch(e){if(typeof dbgWarn==='function')dbgWarn('palette',e)}}
+function palOpen(){
+  if(!pal)palBuild();
+  palPrev=document.activeElement;
+  pal.input.placeholder=T('ابحث عن قسم أو مادة أو تركيبة أو أمر…','Search sections, materials, formulas or commands…');
+  pal.box.setAttribute('aria-label',T('البحث والأوامر','Search and commands'));
+  pal.foot.textContent=T('↑↓ للتنقل · Enter للفتح · Esc للإغلاق','↑↓ move · Enter open · Esc close');
+  pal.input.value='';pal.ov.hidden=false;palRender();pal.input.focus();
+}
+function palClose(skipRestore){
+  if(!pal||pal.ov.hidden)return;pal.ov.hidden=true;
+  if(!skipRestore&&palPrev&&palPrev.focus)try{palPrev.focus()}catch(e){}
+}
+window.icOpenPalette=palOpen;
+document.addEventListener('keydown',function(e){
+  if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&(e.code==='KeyK'||e.key==='k'||e.key==='K')){e.preventDefault();if(pal&&!pal.ov.hidden)palClose();else palOpen()}
+  else if(e.key==='Escape'&&document.body.classList.contains('ic-nav-open')){setDrawer(false)}
+});
+(function addTopButton(){
+  const box=document.querySelector('.top-search');if(!box||document.getElementById('icPaletteBtn'))return;
+  const b=document.createElement('button');b.type='button';b.id='icPaletteBtn';b.className='soft small';b.title='Ctrl+K';b.textContent='Ctrl K';
+  const mic=box.querySelector('button');box.insertBefore(b,mic||null);
+  b.addEventListener('click',palOpen);
+})();
+
+/* ---------- 5. hooks: keep new UI in step with existing functions ---------- */
+(function(){
+  const prev=window.showTab;
+  if(typeof prev==='function')window.showTab=function(id){
+    const r=prev.apply(this,arguments);
+    try{sync();setDrawer(false);if(id==='dashboard')renderKpis()}catch(e){if(typeof dbgWarn==='function')dbgWarn('ui sync',e)}
+    return r;
+  };
+  const pa=window.renderAlerts;
+  if(typeof pa==='function')window.renderAlerts=function(){const r=pa.apply(this,arguments);try{renderKpis()}catch(e){if(typeof dbgWarn==='function')dbgWarn('kpis',e)}return r};
+  const pl=window.toggleLang;
+  if(typeof pl==='function')window.toggleLang=function(){const r=pl.apply(this,arguments);try{titles();labelToggle();renderKpis();if(pal)pal.input.placeholder=T('ابحث عن قسم أو مادة أو تركيبة أو أمر…','Search sections, materials, formulas or commands…')}catch(e){}return r};
+})();
+/* the sticky header wraps onto two rows on many screens: keep the fixed sidebar below its real height */
+(function(){
+  const hdr=document.querySelector('body>header');if(!hdr)return;
+  const set=function(){document.documentElement.style.setProperty('--ic-header-h',hdr.offsetHeight+'px')};
+  set();window.addEventListener('resize',set);
+  try{new ResizeObserver(set).observe(hdr)}catch(e){}
+})();
+buildNav();labelToggle();renderKpis();
+})();
 </script>
 </body></html>

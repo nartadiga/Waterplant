@@ -1,0 +1,13 @@
+const FILE=require('path').resolve(process.argv[2]||require('path').join(__dirname,'..','IdealClean.html'));
+const {chromium}=require('playwright');const fs=require('fs');
+(async()=>{const b=await chromium.launch();const pg=await b.newPage();const e=[];pg.on('pageerror',x=>e.push(x.message));
+await pg.goto('file://'+FILE);await pg.waitForTimeout(1200);
+await pg.evaluate(()=>{db.settings.commercialLicense={activeKey:'MINE'};db.settings.licLastSeen='2026-12-01';saveDB()});
+const bk=await pg.evaluate(()=>{const x=JSON.parse(JSON.stringify(db));x.settings.marker='IMPORTED';x.settings.vendorMasterPinHash='SH21-0-0';x.settings.commercialLicense={enabled:true,activeKey:'THEIRS'};x.settings.licLastSeen='2000-01-01';return JSON.stringify({data:x})});
+fs.writeFileSync(''+require('os').tmpdir()+'/ic-bk.json',bk);
+await (await pg.$('input[type=file][onchange*="importData"]')).setInputFiles(''+require('os').tmpdir()+'/ic-bk.json');await pg.waitForTimeout(400);
+const btns=await pg.$$eval('button',x=>x.filter(b=>b.offsetParent&&/استيراد/.test(b.textContent)).map(b=>b.outerHTML.slice(0,120)));console.log(btns);
+await pg.click('button:has-text("استيراد") >> visible=true');await pg.waitForTimeout(500);
+const r=await pg.evaluate(()=>({m:db.settings.marker,vh:db.settings.vendorMasterPinHash,cl:db.settings.commercialLicense,seen:db.settings.licLastSeen}));
+const good=r.m==='IMPORTED'&&r.vh===undefined&&r.cl&&r.cl.activeKey==='MINE'&&r.cl.enabled===undefined&&r.seen==='2026-12-01'&&e.length===0;
+console.log(good?'  ok  import keeps data, ignores licence/owner-password fields from the file':'FAIL  import sanitising',JSON.stringify(r),e);await b.close();process.exit(good?0:1)})();

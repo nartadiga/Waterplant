@@ -20,3 +20,29 @@ To sell a copy:
 Limits: everything runs in the browser, so a technically skilled person can still edit the
 HTML file itself. The signature stops forged keys, edited expiry dates, licence flags in
 localStorage and licence fields in backup files; it does not stop someone editing the program.
+
+## UI v21 — phase 1
+
+Additive layer at the end of `IdealClean.html` (no function, element id, tab or section was removed):
+- The 34 section buttons are grouped into 7 collapsible groups inside the same `nav.nav` (state is remembered; a group with an active section opens by itself; a badge on *Inventory* counts low-stock + expiring lots).
+- Dashboard: KPI cards (below reorder level, expiring lots, unconfirmed prices, 30-day sales and margin — all computed from the program's own data), a "needs attention" list and quick actions.
+- `Ctrl/Cmd + K` command palette: sections, actions, materials and formulas (formulas are hidden while the PIN lock is on).
+- Mobile (≤760px): the sidebar becomes a drawer opened from a menu button.
+- The fixed sidebar now follows the real header height (it used to sit under the wrapped header).
+- Old "v9 / v19" labels removed from the interface; the false "27 sections, 100%" health-check line now shows the real section count.
+
+## Tests
+
+Needs Node and Playwright (`npm i playwright`, or the preinstalled one).
+
+```
+bash tests/run-all.sh            # everything
+node tests/regression.js         # nothing lost vs tests/baseline.json (functions, element ids, tabs, 213 formulas = 100%)
+node tests/ui.js                 # grouped nav, KPIs, palette, language, mobile drawer
+node tests/xss.js                # stored names cannot inject HTML
+node tests/import.js             # backup import cannot carry licence / owner-password fields
+node tests/license.js            # signed licence keys (skipped if private/ key file is absent)
+```
+
+`tests/baseline.json` was captured from the program as it was before this phase; regenerate it with
+`node tests/snapshot.js IdealClean.html tests/baseline.json` only when you intentionally remove something.

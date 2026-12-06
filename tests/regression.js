@@ -1,0 +1,18 @@
+// Verifies nothing was lost versus tests/baseline.json (captured from the version before UI v21):
+// every global function, every static element id, the same 34 tabs/sections, 213 formulas summing to 100%.
+const {execFileSync}=require('child_process');const fs=require('fs');const path=require('path');const os=require('os');
+const FILE=path.resolve(process.argv[2]||path.join(__dirname,'..','IdealClean.html'));
+const out=path.join(os.tmpdir(),'ic-current-snapshot.json');
+execFileSync('node',[path.join(__dirname,'snapshot.js'),FILE,out],{stdio:'inherit'});
+const base=JSON.parse(fs.readFileSync(path.join(__dirname,'baseline.json'))),cur=JSON.parse(fs.readFileSync(out));
+const lost=(a,b)=>a.filter(x=>!b.includes(x));let fail=0;const chk=(c,m)=>{console.log((c?'  ok  ':'FAIL  ')+m);if(!c)fail++};
+const lf=lost(base.fns,cur.fns),li=lost(base.ids,cur.ids);
+chk(lf.length===0,'no global function removed'+(lf.length?': '+lf.join(', '):''));
+chk(li.length===0,'no element id removed'+(li.length?': '+li.join(', '):''));
+chk(JSON.stringify(base.navBtns)===JSON.stringify(cur.navBtns),'same 34 tabs (data-tab)');
+chk(JSON.stringify(base.sections)===JSON.stringify(cur.sections),'same sections');
+chk(cur.formulas===213&&cur.badFormulas===0,'213 formulas, all sum to 100%');
+chk(cur.materials===base.materials,'same seeded material count ('+cur.materials+')');
+chk(cur.errors.length===0,'no console/page errors on load');
+console.log('added functions:',lost(cur.fns,base.fns).join(', ')||'-');
+process.exit(fail?1:0);
