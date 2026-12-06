@@ -58,8 +58,19 @@ table{width:100%;border-collapse:collapse;font-size:12px}td,th{border-bottom:1px
 
 <section class="panel">
   <h2>3. بناء نسخة العميل</h2>
-  <p class="hint">اختر ملف البرنامج الرئيسي (نسخة المالك IdealClean.html). ستُنزَّل نسخة مطابقة لكنها تطلب كود تفعيل عند فتحها.</p>
+  <p class="hint">اختر باقة التركيبات التي تدخل نسخة العميل. التركيبات غير المختارة <b>تُحذف فعلياً من كود الملف</b> (لا تظهر في عرض المصدر ولا في F12). ملف المالك لا يتغيّر أبداً.</p>
+  <label style="font-weight:400"><input type="radio" name="fpack" value="none" checked style="width:auto"> <b>بدون تركيبات</b> (الافتراضي): تُحذف الـ 213 ويبقى تركيبتان تجريبيتان فقط</label>
+  <label style="font-weight:400"><input type="radio" name="fpack" value="selected" style="width:auto"> <b>تركيبات محددة</b>: أختار فئات أو تركيبات بعينها وتُحذف البقية</label>
+  <label style="font-weight:400"><input type="radio" name="fpack" value="all" style="width:auto"> <b>كامل التركيبات</b>: تضمين الكل</label>
+  <label for="masterFile">ملف البرنامج الرئيسي (نسخة المالك IdealClean.html)</label>
   <input id="masterFile" type="file" accept=".html,text/html">
+  <div id="packPicker" class="hidden" style="margin-top:12px">
+    <p class="hint" id="packCount"></p>
+    <div id="packCats"></div>
+    <input id="packSearch" placeholder="ابحث في التركيبات…" style="margin-top:8px">
+    <div id="packList" style="max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px;margin-top:8px;font-size:13px"></div>
+  </div>
+  <button class="primary hidden" id="buildClient">⬇ بناء وتنزيل نسخة العميل</button>
   <p id="buildOut" class="hint"></p>
 </section>
 
@@ -135,23 +146,63 @@ $('gen').addEventListener('click',async()=>{
   localStorage.setItem(LOG_KEY,JSON.stringify(log.slice(0,1000)));renderLog();
 });
 
+/* ---- باقات التركيبات: الحذف الفعلي من كود نسخة العميل ---- */
+const DEMO_KEEP=2;
+function normType(t){return /تجميل/i.test(t)?'عناية شخصية / تجميل':/مطهر/i.test(t)?'مطهرات':/صناعي/i.test(t)?'منظفات صناعية':'منظفات منزلية'}
+function parseFormulaLines(src){
+  const lines=src.split('\n'),ents=[];
+  lines.forEach((l,i)=>{if(l.startsWith('  {line:"')){const p=l.slice(9).split('|').map(x=>x.trim());ents.push({i,name:p[0],cat:normType(p[1]||'')})}});
+  return {lines,ents};
+}
+/* mode: none | selected | all ; sel: {cats:[...], names:[...]} */
+function filterFormulas(src,mode,sel){
+  const {lines,ents}=parseFormulaLines(src);
+  if(mode==='all')return {src,kept:ents.length,removed:0,total:ents.length};
+  let keep=new Set();
+  if(mode==='none')ents.slice(0,DEMO_KEEP).forEach(e=>keep.add(e.i));
+  else{const c=new Set((sel&&sel.cats)||[]),n=new Set((sel&&sel.names)||[]);ents.forEach(e=>{if(c.has(e.cat)||n.has(e.name))keep.add(e.i)})}
+  const drop=new Set(ents.filter(e=>!keep.has(e.i)).map(e=>e.i));
+  const out=lines.filter((l,i)=>!drop.has(i)&&l.trim()!==',').join('\n'); // السطر ',' الشاردة تصنع فجوة في المصفوفة
+  return {src:out,kept:ents.length-drop.size,removed:drop.size,total:ents.length};
+}
+let masterSrc=null,masterName='';
+const packMode=()=>document.querySelector('input[name="fpack"]:checked').value;
+function renderPicker(){
+  const {ents}=parseFormulaLines(masterSrc),cats=[...new Set(ents.map(e=>e.cat))];
+  $('packCats').innerHTML='<b class="hint">الفئات:</b> '+cats.map(c=>'<label style="display:inline-block;margin:4px 12px 4px 0;font-weight:400"><input type="checkbox" class="pcat" value="'+esc(c)+'" style="width:auto"> '+esc(c)+' ('+ents.filter(e=>e.cat===c).length+')</label>').join('');
+  $('packList').innerHTML=ents.map(e=>'<label class="prow" data-cat="'+esc(e.cat)+'" style="margin:2px 0;font-weight:400"><input type="checkbox" class="pname" value="'+esc(e.name)+'" style="width:auto"> '+esc(e.name)+'</label>').join('');
+  $('packPicker').classList.remove('hidden');updPackCount();
+}
+function pickedSel(){return {cats:[...document.querySelectorAll('.pcat:checked')].map(x=>x.value),names:[...document.querySelectorAll('.pname:checked')].map(x=>x.value)}}
+function updPackCount(){if(!masterSrc)return;const r=filterFormulas(masterSrc,'selected',pickedSel());$('packCount').textContent='سيدخل نسخة العميل '+r.kept+' من '+r.total+' تركيبة.'}
+function doBuild(){
+  const out=$('buildOut');if(!masterSrc)return;
+  const src=masterSrc,n=src.split(FLAG_OFF).length-1;
+  if(n!==1){out.innerHTML='<span class="err">❌ لم أجد سطر <span class="mono">'+esc(FLAG_OFF)+'</span> مرة واحدة في الملف (وجدته '+n+' مرة). هل اخترت نسخة المالك الصحيحة؟</span>';return}
+  const m=src.match(/const IC_LICENSE_PUBKEY = (\{[^}]*\});/);
+  if(!m){out.innerHTML='<span class="err">❌ الملف لا يحتوي على المفتاح العام IC_LICENSE_PUBKEY.</span>';return}
+  const mode=packMode(),sel=pickedSel();
+  if(mode==='selected'&&!sel.cats.length&&!sel.names.length){out.innerHTML='<span class="err">❌ اختر فئة أو تركيبة واحدة على الأقل، أو غيّر الباقة إلى «بدون تركيبات».</span>';return}
+  let warn='';
+  try{const pub=JSON.parse(m[1]);if(privJwk&&(pub.x!==privJwk.x||pub.y!==privJwk.y))warn='<br><span class="err">⚠️ المفتاح العام في هذا الملف لا يطابق المفتاح الخاص المحمَّل: الأكواد التي تولّدها الآن لن تعمل في هذه النسخة.</span>'}catch(err){}
+  const r=filterFormulas(src.replace(FLAG_OFF,FLAG_ON),mode,sel);
+  const name=masterName.replace(/\.html?$/i,'')+'-Client.html';
+  download(name,r.src,'text/html');
+  out.innerHTML='<span class="ok">✅ تم تنزيل نسخة العميل: '+esc(name)+' — التركيبات: '+r.kept+' مُضمَّنة، '+r.removed+' محذوفة فعلياً من الكود.</span>'+warn;
+}
 $('masterFile').addEventListener('change',e=>{
-  const f=e.target.files[0];if(!f)return;const out=$('buildOut');
+  const f=e.target.files[0];if(!f)return;
   const r=new FileReader();
-  r.onload=()=>{
-    const src=String(r.result);
-    const n=src.split(FLAG_OFF).length-1;
-    if(n!==1){out.innerHTML='<span class="err">❌ لم أجد سطر <span class="mono">'+esc(FLAG_OFF)+'</span> مرة واحدة في الملف (وجدته '+n+' مرة). هل اخترت نسخة المالك الصحيحة؟</span>';return}
-    const m=src.match(/const IC_LICENSE_PUBKEY = (\{[^}]*\});/);
-    if(!m){out.innerHTML='<span class="err">❌ الملف لا يحتوي على المفتاح العام IC_LICENSE_PUBKEY.</span>';return}
-    let warn='';
-    try{const pub=JSON.parse(m[1]);if(privJwk&&(pub.x!==privJwk.x||pub.y!==privJwk.y))warn='<br><span class="err">⚠️ المفتاح العام في هذا الملف لا يطابق المفتاح الخاص المحمَّل: الأكواد التي تولّدها الآن لن تعمل في هذه النسخة.</span>'}catch(err){}
-    const name=f.name.replace(/\.html?$/i,'')+'-Client.html';
-    download(name,src.replace(FLAG_OFF,FLAG_ON),'text/html');
-    out.innerHTML='<span class="ok">✅ تم تنزيل نسخة العميل: '+esc(name)+'</span>'+warn;
-  };
+  r.onload=()=>{masterSrc=String(r.result);masterName=f.name;$('buildClient').classList.remove('hidden');
+    if(packMode()==='selected'){renderPicker();$('buildOut').textContent='اختر الفئات/التركيبات ثم اضغط «بناء وتنزيل».'}
+    else doBuild()};
   r.readAsText(f);e.target.value='';
 });
+$('buildClient').addEventListener('click',doBuild);
+document.querySelectorAll('input[name="fpack"]').forEach(r=>r.addEventListener('change',()=>{if(masterSrc&&packMode()==='selected')renderPicker();else $('packPicker').classList.add('hidden')}));
+$('packCats').addEventListener('change',e=>{if(e.target.classList.contains('pcat')){document.querySelectorAll('.prow').forEach(r=>{if(r.dataset.cat===e.target.value)r.querySelector('input').checked=e.target.checked})}updPackCount()});
+$('packList').addEventListener('change',updPackCount);
+$('packSearch').addEventListener('input',e=>{const q=e.target.value.trim().toLowerCase();document.querySelectorAll('.prow').forEach(r=>{r.style.display=r.textContent.toLowerCase().includes(q)?'':'none'})});
 
 function renderLog(){
   const log=JSON.parse(localStorage.getItem(LOG_KEY)||'[]');
