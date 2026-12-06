@@ -37,7 +37,7 @@ let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  '+m)}else{fai
  ok((await (await p.$('#icGrpH_prod')).getAttribute('aria-expanded'))!==before,'group open/closed state persists after reload');
 
  console.log('Dashboard KPIs');
- await p.evaluate(()=>{const m=db.materials[0];m.min=100;m.stock=1;m.lots=[{lot:'L1',qty:5,exp:'2000-01-01'}];saveDB();renderAll()});
+ await p.evaluate(()=>{const m=db.materials.find(x=>!icIsWaterRO(x)&&!x.alwaysAvail);m.min=100;m.stock=1;m.lots=[{lot:'L1',qty:5,exp:'2000-01-01'}];saveDB();renderAll()});
  const k=await p.evaluate(()=>({low:document.querySelectorAll('#icKpiPanel .ic-kpi')[0].querySelector('strong').textContent,exp:document.querySelectorAll('#icKpiPanel .ic-kpi')[1].querySelector('strong').textContent,items:document.querySelectorAll('#icKpiPanel .ic-todo li').length,badge:document.querySelector('.ic-grp[data-grp="stock"] .ic-badge').textContent}));
  ok(+k.low>=1&&+k.exp>=1&&k.items>=2,'KPIs reflect low stock + expired lot ('+JSON.stringify(k)+')');
  ok(k.badge==String(+k.low+ +k.exp),'inventory group badge = low + expiring');
