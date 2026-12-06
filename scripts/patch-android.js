@@ -11,6 +11,6 @@ perm('android.permission.MODIFY_AUDIO_SETTINGS');
 if (!x.includes('android:allowBackup')) x = x.replace('<application', '<application android:allowBackup="true"');
 fs.writeFileSync(man, x);
 let g = fs.readFileSync(gradle, 'utf8');
-g = g.replace(/versionCode\s+\d+/, 'versionCode 1').replace(/versionName\s+"[^"]*"/, 'versionName "1.0.0"');
+g = g.replace(/versionCode\s+\d+/, 'versionCode 2').replace(/versionName\s+"[^"]*"/, 'versionName "1.0.1"');
 fs.writeFileSync(gradle, g);
 console.log('AndroidManifest + build.gradle patched');

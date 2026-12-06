@@ -43,15 +43,52 @@ jobs:
         run: npx cap add android
       - name: Patch permissions and version
         run: node scripts/patch-android.js
+      - name: Force compileSdk and targetSdk 34
+        run: |
+          sed -i -E 's/compileSdkVersion = [0-9]+/compileSdkVersion = 34/; s/targetSdkVersion = [0-9]+/targetSdkVersion = 34/' android/variables.gradle
+          grep -E "compileSdkVersion|targetSdkVersion|minSdkVersion" android/variables.gradle
+          grep -q "compileSdkVersion = 34" android/variables.gradle
+          grep -q "targetSdkVersion = 34" android/variables.gradle
       - name: Sync web assets
         run: npx cap sync android
-      - name: Build debug APK
+      - name: Prepare signing keystore (secret if provided, otherwise generated with keytool)
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          if [ -n "$KS_B64" ] && [ -n "$KS_PASS" ] && [ -n "$KS_ALIAS" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/ideal.keystore"
+            echo "KS_PASS=$KS_PASS" >> "$GITHUB_ENV"; echo "KS_ALIAS=$KS_ALIAS" >> "$GITHUB_ENV"
+            echo "Using keystore from repository secrets (stable updates)."
+          else
+            PASS=$(openssl rand -hex 16)
+            keytool -genkeypair -v -keystore "$RUNNER_TEMP/ideal.keystore" -alias idealclean \
+              -keyalg RSA -keysize 2048 -validity 10000 -storepass "$PASS" -keypass "$PASS" \
+              -dname "CN=Ideal Clean, OU=App, O=Ideal Clean, L=Akkar, C=LB"
+            echo "KS_PASS=$PASS" >> "$GITHUB_ENV"; echo "KS_ALIAS=idealclean" >> "$GITHUB_ENV"
+            echo "::warning::Generated a temporary keystore. Each build gets a NEW signature, so an APK from another build cannot be installed over this one (uninstall first, back up data!). Add ANDROID_KEYSTORE_B64 / ANDROID_KEYSTORE_PASSWORD / ANDROID_KEY_ALIAS secrets for stable updates."
+          fi
+          echo "KS_FILE=$RUNNER_TEMP/ideal.keystore" >> "$GITHUB_ENV"
+      - name: Build release APK
         working-directory: android
-        run: ./gradlew assembleDebug --no-daemon
-      - name: Rename APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk IdealClean-1.0.0.apk
+        run: ./gradlew assembleRelease --no-daemon
+      - name: zipalign + sign (v1/v2/v3) + verify
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          echo "build-tools: $BT"
+          UNSIGNED=$(ls android/app/build/outputs/apk/release/*.apk | head -1)
+          "$BT/zipalign" -p -f 4 "$UNSIGNED" aligned.apk
+          "$BT/apksigner" sign --ks "$KS_FILE" --ks-key-alias "$KS_ALIAS" \
+            --ks-pass "pass:$KS_PASS" --key-pass "pass:$KS_PASS" \
+            --v2-signing-enabled true --v3-signing-enabled true \
+            --out IdealClean-1.0.1.apk aligned.apk
+          "$BT/zipalign" -c -p 4 IdealClean-1.0.1.apk
+          "$BT/apksigner" verify --verbose --print-certs IdealClean-1.0.1.apk | tee verify.txt
+          grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" verify.txt
+          grep -q "Verified using v3 scheme (APK Signature Scheme v3): true" verify.txt
       - uses: actions/upload-artifact@v4
         with:
           name: IdealClean-Android-APK
-          path: IdealClean-1.0.0.apk
+          path: IdealClean-1.0.1.apk
           if-no-files-found: error
