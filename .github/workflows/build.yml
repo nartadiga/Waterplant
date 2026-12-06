@@ -1,0 +1,57 @@
+name: Build Ideal Clean (Windows EXE + Android APK)
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run prepare:www
+      - name: Build Windows installer + portable
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: npx electron-builder --win nsis portable --x64 --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: IdealClean-Windows-EXE
+          path: dist/*.exe
+          if-no-files-found: error
+
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: npm ci
+      - run: npm run prepare:www
+      - name: Create Android project
+        run: npx cap add android
+      - name: Patch permissions and version
+        run: node scripts/patch-android.js
+      - name: Sync web assets
+        run: npx cap sync android
+      - name: Build debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+      - name: Rename APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk IdealClean-1.0.0.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: IdealClean-Android-APK
+          path: IdealClean-1.0.0.apk
+          if-no-files-found: error

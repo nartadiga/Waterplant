@@ -1,2 +1,6 @@
 private/
 *private-key*.json
+node_modules/
+www/
+dist/
+android/

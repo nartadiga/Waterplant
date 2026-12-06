@@ -1,0 +1,7 @@
+{
+  "appId": "com.idealclean.app",
+  "appName": "Ideal Clean",
+  "webDir": "www",
+  "server": { "androidScheme": "https" },
+  "android": { "allowMixedContent": false }
+}
