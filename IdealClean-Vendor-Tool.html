@@ -165,6 +165,24 @@ function filterFormulas(src,mode,sel){
   const out=lines.filter((l,i)=>!drop.has(i)&&l.trim()!==',').join('\n'); // السطر ',' الشاردة تصنع فجوة في المصفوفة
   return {src:out,kept:ents.length-drop.size,removed:drop.size,total:ents.length};
 }
+/* هوية العميل: إزالة اسم المعمل/الهاتف/المنطقة الخاصة بالمالك من نسخة العميل (قيم الإعدادات الافتراضية تصبح فارغة) */
+function stripBrand(src){
+  const PH='+961 71 760 896';
+  let out=src.split('\n').map(l=>{
+    if(!l.startsWith('  {line:"'))return l;
+    l=l.split(' | 📞 '+PH).join('').split('📞 '+PH).join('');
+    return l.replace(/^(  \{line:")([^|]*)/,(m,a,n)=>a+n.replace(/\s*[—-]?\s*Ideal Clean/g,'').trim()+' ');
+  }).join('\n');
+  out=out.split('مخزون Ideal Clean').join('مخزون افتراضي')
+    .replace(/📞\s*(?:للطلب:\s*)?(?:<span dir="ltr">)?\+961 71 760 896(?:<\/span>)?/g,'')
+    .split('placeholder="مثال: عكار - عبودية"').join('placeholder="مثال: اسم البلدة"')
+    .split("|| 'عكار / الشمال'").join("|| 'منطقتك'")
+    .split('(عكار، طرابلس، الضنية، الكورة، المنية)').join('(حسب مناطق توزيعك)')
+    .replace(/<select id="vanRoute">.*?<\/select>/s,'<select id="vanRoute"><option value="خط 1">خط 1</option><option value="خط 2">خط 2</option><option value="خط 3">خط 3</option><option value="خط 4">خط 4</option></select>')
+    .split('IDEAL CLEAN — نظافة تثق بها').join('').split('عكار / شمال لبنان').join('').split('عكار - شمال لبنان').join('').split('عكار - لبنان').join('')
+    .split(PH).join('');
+  return out;
+}
 let masterSrc=null,masterName='';
 const packMode=()=>document.querySelector('input[name="fpack"]:checked').value;
 function renderPicker(){
@@ -185,7 +203,7 @@ function doBuild(){
   if(mode==='selected'&&!sel.cats.length&&!sel.names.length){out.innerHTML='<span class="err">❌ اختر فئة أو تركيبة واحدة على الأقل، أو غيّر الباقة إلى «بدون تركيبات».</span>';return}
   let warn='';
   try{const pub=JSON.parse(m[1]);if(privJwk&&(pub.x!==privJwk.x||pub.y!==privJwk.y))warn='<br><span class="err">⚠️ المفتاح العام في هذا الملف لا يطابق المفتاح الخاص المحمَّل: الأكواد التي تولّدها الآن لن تعمل في هذه النسخة.</span>'}catch(err){}
-  const r=filterFormulas(src.replace(FLAG_OFF,FLAG_ON),mode,sel);
+  const r=filterFormulas(src.replace(FLAG_OFF,FLAG_ON),mode,sel);r.src=stripBrand(r.src);
   const name=masterName.replace(/\.html?$/i,'')+'-Client.html';
   download(name,r.src,'text/html');
   out.innerHTML='<span class="ok">✅ تم تنزيل نسخة العميل: '+esc(name)+' — التركيبات: '+r.kept+' مُضمَّنة، '+r.removed+' محذوفة فعلياً من الكود.</span>'+warn;

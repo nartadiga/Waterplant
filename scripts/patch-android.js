@@ -10,6 +10,6 @@ if (process.env.IC_APP !== 'vendor') { perm('android.permission.RECORD_AUDIO'); 
 if (!x.includes('android:allowBackup')) x = x.replace('<application', '<application android:allowBackup="true"');
 fs.writeFileSync(man, x);
 let g = fs.readFileSync(gradle, 'utf8');
-g = g.replace(/versionCode\s+\d+/, 'versionCode 3').replace(/versionName\s+"[^"]*"/, 'versionName "1.0.2"');
+g = g.replace(/versionCode\s+\d+/, 'versionCode 4').replace(/versionName\s+"[^"]*"/, 'versionName "1.0.3"');
 fs.writeFileSync(gradle, g);
 console.log('AndroidManifest + build.gradle patched');

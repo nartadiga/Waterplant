@@ -59,11 +59,11 @@ jobs:
         include:
           - app: client
             prepare: client
-            apk: IdealClean-1.0.2.apk
+            apk: IdealClean-1.0.3.apk
             artifact: IdealClean-Android-APK
           - app: vendor
             prepare: vendor
-            apk: IdealClean-Vendor-1.0.2.apk
+            apk: IdealClean-Vendor-1.0.3.apk
             artifact: IdealClean-Vendor-Android-APK
     env:
       IC_APP: ${{ matrix.app }}

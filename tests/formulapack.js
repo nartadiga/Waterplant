@@ -30,13 +30,13 @@ const entries=t=>t.split('\n').filter(l=>l.startsWith('  {line:"')).map(l=>l.sli
   chk(errs.length===0,'none: no page errors ('+errs.join(';')+')');await c.close()}
  // 2) all
  const a=await build('all');
- chk(entries(a.text).length===213&&a.text===owner.replace('const IC_REQUIRE_LICENSE = false;','const IC_REQUIRE_LICENSE = true;'),'all: 213 kept, file identical to owner except the licence flag');
+ chk(entries(a.text).length===213&&/const IC_REQUIRE_LICENSE = true;/.test(a.text)&&!/const IC_REQUIRE_LICENSE = false;/.test(a.text),'all: 213 kept, licence flag on (brand text stripped separately, see brand.js)');
  // 3) selected: whole category + one named formula
  const cat='مطهرات',cats=owner.split('\n').filter(l=>l.startsWith('  {line:"')).map(l=>l.slice(9).split('|').map(x=>x.trim()));
  const catNames=cats.filter(p=>/مطهر/.test(p[1])&&!/تجميل|صناعي/.test(p[1])).map(p=>p[0]),one=cats.find(p=>/صناعي/.test(p[1]))[0];
  const s=await build('selected',async p=>{await p.check('.pcat[value="'+cat+'"]');await p.check('.pname[value="'+one.replace(/"/g,'\\"')+'"]')});
  const ks=entries(s.text);
- chk(ks.length===catNames.length+1&&catNames.every(x=>ks.includes(x))&&ks.includes(one),'selected: category ('+catNames.length+') + 1 named formula kept, got '+ks.length);
+ chk(ks.length===catNames.length+1&&catNames.every(x=>ks.some(k=>k.replace(/Ideal Clean/gi,'').trim()===x.replace(/Ideal Clean/gi,'').trim()))&&ks.some(k=>k.replace(/Ideal Clean/gi,'').trim()===one.replace(/Ideal Clean/gi,'').trim()),'selected: category ('+catNames.length+') + 1 named formula kept, got '+ks.length);
  chk(all.filter(x=>!ks.includes(x)).every(x=>!s.text.includes(x)),'selected: every non-selected formula physically absent');
  chk(sha(MASTER)===h0,'owner file IdealClean.html unchanged');
  await b.close();process.exit(fail?1:0);

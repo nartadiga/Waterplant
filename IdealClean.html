@@ -876,6 +876,7 @@ body.dark-mode .result,body.dark-mode .stat,body.dark-mode .table-wrap,body.dark
 </section>
 <section id="settings" class="tab hidden">
  <div class="panel"><h2>العملات وأسعار الصرف</h2><div class="field" style="max-width:420px"><label for="displayCurrency">عملة العرض (التكاليف والأسعار ومدخلات العمالة والتغليف)</label><select id="displayCurrency" onchange="saveSettings()"></select></div><h3>سعر عملة مقابل 1 دولار</h3><div class="row"><div class="field grow"><label for="rateCur">العملة</label><select id="rateCur"></select></div><div class="field grow"><label for="rateVal">كم وحدة منها تساوي 1 USD</label><input id="rateVal" type="number" min="0" step="any"></div><button class="primary" onclick="saveRate()">حفظ السعر</button></div><div class="table-wrap" style="margin-top:12px"><table style="min-width:0"><thead><tr><th>العملة</th><th>لكل 1 USD</th><th></th></tr></thead><tbody id="ratesBody"></tbody></table></div><p class="hint">كل عملات العالم متاحة. التطبيق يعمل دون إنترنت، لذا تُدخل أسعار الصرف التي تعتمدها بنفسك. العملة دون سعر صرف لا تدخل في الحساب.</p></div>
+ <div class="panel" id="companyPanel"><h2>بيانات المعمل / الشركة (تظهر على الفواتير والملصقات)</h2><div class="grid"><div class="field"><label for="icCoName">اسم المعمل / الشركة</label><input id="icCoName" maxlength="80"></div><div class="field"><label for="icCoPhone">رقم الهاتف</label><input id="icCoPhone" maxlength="40" dir="ltr"></div><div class="field"><label for="icCoAddr">العنوان</label><input id="icCoAddr" maxlength="120"></div></div><div class="row" style="margin-top:10px"><button class="primary" onclick="icCompanySave()">حفظ بيانات المعمل</button></div></div>
  <div class="panel" id="mergePanel"><h2>دمج الأسعار والأصناف (القائمة الرسمية + FlexiBills)</h2><p class="hint">الأولوية: 1) قائمة الأسعار الرسمية (32 مادة) تغلب أي سعر قديم وتُثبَّت «مؤكد» مع كود المورد وسعر العبوة الكاملة. 2) أسعار وأصناف FlexiBills للمواد والعطور والصبغات والعبوات غير الموجودة بها (تُعلَّم «سعر FlexiBills» ولا تُستبدل أسعار أكّدتها يدوياً). 3) ما عدا ذلك تبقى أسعاره التقديرية الحالية. لا يُحذف أي صنف، وتُنزَّل نسخة احتياطية قبل التطبيق.</p><div class="row"><button class="soft" onclick="icMergePreview()">👁️ معاينة الدمج</button><button class="primary" onclick="icMergeApply()">✔ تطبيق الدمج</button></div><div id="mergePreview" style="margin-top:12px"></div></div>
 <div class="panel" id="quoteSettingsPanel"><h2>ثوابت عرض السعر (قائمة الأسعار)</h2><p class="hint">سعر البيع = (تكلفة المادة + تكلفة التعبئة) ÷ معامل الهامش. مثال: 0.70 يعني أن الربح 30% من سعر البيع.</p><div class="row"><div class="field grow"><label for="qsMargin">معامل الهامش (0.05 – 0.99)</label><input id="qsMargin" type="number" min="0.05" max="0.99" step="0.01"></div><div class="field grow"><label for="qsPack1">تكلفة تعبئة 1 لتر (USD)</label><input id="qsPack1" type="number" min="0" step="0.01"></div><div class="field grow"><label for="qsPack5">تكلفة تعبئة 5 لتر (USD)</label><input id="qsPack5" type="number" min="0" step="0.01"></div></div><div class="row" style="margin-top:10px"><button class="primary" onclick="saveQuoteSettings()">حفظ</button><button class="soft" onclick="resetQuoteSettings()">استعادة الافتراضي</button></div></div>
  <div class="panel"><h2>النسخ الاحتياطي ونقل البيانات</h2><p class="hint">صدّر نسخة JSON للاحتفاظ بنسخة احتياطية. يمكنك استيراد ملف سابق؛ الاستيراد يستبدل بيانات التطبيق الحالية.</p><div class="row"><button class="primary" onclick="exportData()">تصدير نسخة احتياطية</button><button class="soft" onclick="restoreDeletedMasterFormulas()" title="يعيد التركيبات الأساسية التي حذفتها سابقاً">↩ استعادة التركيبات الأساسية المحذوفة</button><label class="soft" style="padding:10px 14px;border-radius:10px;cursor:pointer;font-weight:700">استيراد نسخة JSON<input id="importFile" type="file" accept=".json,application/json" hidden onchange="importData(event)"></label><button class="danger" onclick="clearData()">مسح كل البيانات</button></div><div class="notice">البيانات محفوظة في مساحة التخزين المحلية للتطبيق على هذا الجهاز. مسح بيانات التطبيق أو تغيير الجهاز قد يفقدك البيانات؛ احتفظ بنسخة احتياطية. لا توجد مزامنة سحابية أو حسابات مستخدمين.</div></div>
@@ -2125,8 +2126,8 @@ function generateProductLabel(){
     <div id="printableLabelCard" style="max-width:540px;margin:auto;border-radius:22px;padding:22px;background:${colors[theme]||colors.blue};color:#fff;box-shadow:0 16px 35px rgba(0,0,0,.35);border:2px solid rgba(255,255,255,.25)">
       <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid rgba(255,255,255,.3);padding-bottom:10px;margin-bottom:12px">
         <div>
-          <strong style="font-size:24px;letter-spacing:2px;display:block">IDEAL CLEAN</strong>
-          <span style="font-size:11px;color:#38bdf8;letter-spacing:2px">INDUSTRIAL & AUTO CARE LAB · LEBANON</span>
+          <strong style="font-size:24px;letter-spacing:2px;display:block">${escapeHtml(icBrand().labelName)}</strong>
+          <span style="font-size:11px;color:#38bdf8;letter-spacing:2px">${escapeHtml(icBrand().labelSub)}</span>
         </div>
         <div style="text-align:left;font-weight:900;font-size:22px;background:rgba(0,0,0,.35);padding:6px 14px;border-radius:12px" dir="ltr">${escapeHtml(size)}</div>
       </div>
@@ -2141,13 +2142,9 @@ function generateProductLabel(){
         <div style="font-size:12px;line-height:1.6">
           <div><b>🔖 رقم التشغيلة:</b> <span dir="ltr">${escapeHtml(lot)}</span></div>
           <div><b>📅 تاريخ الإنتاج:</b> ${today()} | <b>الصلاحية:</b> سنتان</div>
-          <div style="color:#4ade80;font-weight:bold;font-size:14px" dir="ltr">📞 WhatsApp / Order: +961 71 760 896</div>
+          ${icLabelContactHtml()}
         </div>
-        <div style="background:#fff;color:#000;padding:8px;border-radius:8px;text-align:center;min-width:88px;font-size:10px;font-weight:bold">
-          <div style="font-size:24px;line-height:1">▣</div>
-          <div>SCAN QR</div>
-          <div dir="ltr">wa.me/96171760896</div>
-        </div>
+${icLabelQrHtml()}
       </div>
       ${icLabelBarcodeBlock(f)}
     </div>
@@ -2157,7 +2154,7 @@ function printGeneratedLabel(){
   if($('labelPreviewArea').classList.contains('hidden')) generateProductLabel();
   const card = $('printableLabelCard');
   if(!card) return;
-  printDoc('ملصق عبوة تجاري — Ideal Clean', 'مقاس طباعة فينيل مقاوم للماء والأحماض (PP Waterproof UV Sticker)', card.outerHTML);
+  printDoc('ملصق عبوة تجاري'+icBrandSfx(), 'مقاس طباعة فينيل مقاوم للماء والأحماض (PP Waterproof UV Sticker)', card.outerHTML);
 }
 function generateAutoSDS(){
   const f = db.formulas.find(x=>x.id===$('lblFormula').value);
@@ -2236,7 +2233,7 @@ function quickWhatsAppBackup(){
   const totalSales = (db.sales||[]).reduce((s,x)=>s+x.rev,0);
   const totalDebt = (db.sales||[]).reduce((s,x)=>s+Math.max(0,x.rev-(x.paid??x.rev)),0);
   const lastRo = (db.roLogs||[]).slice(-1)[0];
-  const summary = `*تقرير النسخ السريع — مصنع IDEAL CLEAN v5*\\n📅 التاريخ: ${today()}\\n📞 الخط الرسمي: +961 71 760 896\\n━━━━━━━━━━━━━━\\n🧪 التركيبات المعتمدة: ${db.formulas.filter(f=>!f.referenceOnly).length}\\n⬡ المواد الخام المسجلة: ${db.materials.length}\\n▣ التشغيلات المنفذة: ${db.batches.length}\\n💰 إجمالي المبيعات: ${money(totalSales,'USD')}\\n📌 الذمم المتبقية: ${money(totalDebt,'USD')}\\n💧 آخر فحص لمحطة الـ RO: ${lastRo ? lastRo.tds+' ppm (pH '+lastRo.ph+')' : 'لم يسجل اليوم'}`;
+  const summary = icBrandText(`*تقرير النسخ السريع — مصنع IDEAL CLEAN v5*\\n📅 التاريخ: ${today()}\\n📞 الخط الرسمي: +961 71 760 896\\n━━━━━━━━━━━━━━\\n🧪 التركيبات المعتمدة: ${db.formulas.filter(f=>!f.referenceOnly).length}\\n⬡ المواد الخام المسجلة: ${db.materials.length}\\n▣ التشغيلات المنفذة: ${db.batches.length}\\n💰 إجمالي المبيعات: ${money(totalSales,'USD')}\\n📌 الذمم المتبقية: ${money(totalDebt,'USD')}\\n💧 آخر فحص لمحطة الـ RO: ${lastRo ? lastRo.tds+' ppm (pH '+lastRo.ph+')' : 'لم يسجل اليوم'}`,true);
   exportData();
   window.open(`https://wa.me/96171760896?text=${encodeURIComponent(summary)}`, '_blank');
 }
@@ -2399,7 +2396,7 @@ function generateB2bPortalLink(){
   const area = $('b2bClientArea').value.trim() || 'عكار / الشمال';
   
   const catalogText = db.formulas.filter(f=>!f.referenceOnly).map(f=>`• *${f.name}* (عبوة 5L)`).join('\\n');
-  const msg = `مرحباً بك يا أستاذ *${clientName}* (${area})! 👋\\nتفضل بطلب منتجات مصنع *IDEAL CLEAN* الاحترافية (عناية بالسيارات ومنظفات فندقية):\\n\\n${catalogText}\\n\\n📞 للطلب السريع والاستفسار: +961 71 760 896\\nنشكر ثقتكم بمنتجاتنا!`;
+  const msg = icBrandText(`مرحباً بك يا أستاذ *${clientName}* (${area})! 👋\\nتفضل بطلب منتجات مصنع *IDEAL CLEAN* الاحترافية (عناية بالسيارات ومنظفات فندقية):\\n\\n${catalogText}\\n\\n📞 للطلب السريع والاستفسار: +961 71 760 896\\nنشكر ثقتكم بمنتجاتنا!`,true);
   
   const cleanPhone = phone.replace(/[^0-9]/g,'');
   const url = cleanPhone ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
@@ -2842,7 +2839,7 @@ async function printOfficialQuotation(){
   const body = `
     <div style="border:2px solid #0d3972;padding:16px;border-radius:12px">
       <div style="display:flex;justify-content:space-between;border-bottom:2px solid #0d3972;padding-bottom:10px;margin-bottom:14px">
-        <div><h2 style="margin:0;color:#0d3972">مصنع IDEAL CLEAN للمنظفات الصناعية والعناية بالسيارات</h2><p style="margin:4px 0">عكار - شمال لبنان · هاتف وواتساب رسمي: <b dir="ltr">+961 71 760 896</b></p></div>
+        <div><h2 style="margin:0;color:#0d3972">مصنع IDEAL CLEAN للمنظفات الصناعية والعناية بالسيارات</h2><p style="margin:4px 0">${icBrandQuoteContact()}</p></div>
         <div style="text-align:left"><b>عرض سعر رسمي (Official Quotation)</b><br>التاريخ: ${today()}<br>الصلاحية: ${escapeHtml(valid)}</div>
       </div>
       <p><b>حضرة السادة:</b> ${escapeHtml(client)}</p>
@@ -3562,6 +3559,7 @@ renderAll();
   // copies by switching it to true. It is a constant in the file, not a stored setting,
   // so it cannot be changed from the app's data, a backup file or localStorage.
   const IC_REQUIRE_LICENSE = false;
+  window.__IC_CLIENT = IC_REQUIRE_LICENSE;
   const IC_LICENSE_PUBKEY = {"kty":"EC","crv":"P-256","x":"PJmdmAfkgCyQFDLraPbfOpIhMI6OZsDALAEUJ1cWoIA","y":"6M22m5nk6X3Xsbai6JafHGK3Rss622etVTztCtpM5I0"};
   const IC_LIC_PREFIX = 'IC21';
   const IC_B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
@@ -5882,7 +5880,7 @@ function icWaStatementText(cid){
   const inv=all.rows.filter(function(x){return x.debit>0&&/فاتورة|بيع/.test(x.desc)}).slice(-5).map(function(x){return '• '+x.date+' — '+x.desc+': $'+fmt(x.debit,2)}).join('\n');
   const pay=all.rows.filter(function(x){return x.credit>0}).slice(-5).map(function(x){return '• '+x.date+' — '+x.desc+': $'+fmt(x.credit,2)}).join('\n');
   const dep=icDepositBalance(cid),depLine=dep.rows.filter(function(x){return x.held>0}).map(function(x){return x.item+': '+x.held}).join('، ');
-  return '*كشف حساب — Ideal Clean*\nالسيد/ة: '+c.name+' المحترم/ة\nالتاريخ: '+today()+' · سعر الصرف: 1$ = '+fmt(r,0)+' L.L\n---------------------------\nالرصيد السابق ('+from+'): '+icDual(st.opening,r)+'\n'+(inv?'آخر الفواتير:\n'+inv+'\n':'')+(pay?'الدفعات:\n'+pay+'\n':'')+'---------------------------\n*الرصيد النهائي: '+icDual(Math.abs(st.closing),r)+(st.closing<-0.005?' (دائن لكم)':(st.closing>0.005?' (مستحق)':' (مسوّى)'))+'*\n'+(depLine?'عبوات أمانة لديكم: '+depLine+'\n':'')+'شكراً لتعاملكم معنا · 📞 +961 71 760 896';
+  return '*كشف حساب'+icBrandSfx()+'*\nالسيد/ة: '+c.name+' المحترم/ة\nالتاريخ: '+today()+' · سعر الصرف: 1$ = '+fmt(r,0)+' L.L\n---------------------------\nالرصيد السابق ('+from+'): '+icDual(st.opening,r)+'\n'+(inv?'آخر الفواتير:\n'+inv+'\n':'')+(pay?'الدفعات:\n'+pay+'\n':'')+'---------------------------\n*الرصيد النهائي: '+icDual(Math.abs(st.closing),r)+(st.closing<-0.005?' (دائن لكم)':(st.closing>0.005?' (مستحق)':' (مسوّى)'))+'*\n'+(depLine?'عبوات أمانة لديكم: '+depLine+'\n':'')+'شكراً لتعاملكم معنا · 📞 +961 71 760 896';
 }
 function icWaStatement(cid){const t=icWaStatementText(cid);if(!t){message('اختر العميل.',false);return null}icClaimShow('customer',cid,t);return t}
 IC_ACTS.add('icWaStatement');
@@ -6044,7 +6042,8 @@ function icGhs(f){
   if(pol==='acid')P.push('لا تخلط بالكلور أو القلويات.');if(pol==='alkali')P.push('لا تخلط بالأحماض؛ لا يُستعمل على الألمنيوم والأسطح الحسّاسة.');
   return {pol:pol,signal:corr?'خطر / DANGER':'تحذير / WARNING',pict:pict,H:H,P:P,corr:corr};
 }
-function icFactory(){const st=db.settings||{};return {name:st.factoryName||st.companyName||'Ideal Clean',phone:st.factoryPhone||'+961 71 760 896',addr:st.factoryAddr||'Lebanon'}}
+function icFactory(){const b=icBrand();return {name:b.name,phone:b.phone,addr:window.__IC_CLIENT?b.addr:((db.settings&&db.settings.company&&db.settings.company.address)||'Lebanon')}}
+function icFactoryLine(fa){return [fa.name,fa.addr].filter(Boolean).map(escapeHtml).join(' — ')+(fa.phone?' · <span dir="ltr">'+escapeHtml(fa.phone)+'</span>':'')}
 function icStdLabelHtml(b,f,pack){
   const g=icGhs(f),fa=icFactory(),esc=escapeHtml;pack=pack||'1L';
   const lot=b?b.lot:'—',mfg=b?b.date:today(),exp=b&&b.exp?b.exp:icAddMonths(mfg,num(f.shelfMonths)>0?num(f.shelfMonths):24);
@@ -6059,7 +6058,7 @@ function icStdLabelHtml(b,f,pack){
    '<div><b>نطاق pH:</b> '+esc(String(f.phMin||'—'))+' – '+esc(String(f.phMax||'—'))+' · <b>المادة الفعّالة:</b> '+fmt(activeMatter(f.items||[])||0,2)+'%</div>'+
    '<div><b>الاستعمال / Directions:</b> يُستعمل وفق نسب التخفيف الموصى بها ويُشطف جيداً. للاستعمال الخارجي فقط.</div>'+
    '<div style="display:flex;justify-content:space-between;border-top:1px solid #111;margin-top:6px;padding-top:4px"><span><b>رقم التشغيلة / LOT:</b> <span dir="ltr">'+esc(lot)+'</span></span><span><b>إنتاج / MFG:</b> <span dir="ltr">'+esc(mfg)+'</span></span><span><b>انتهاء / EXP:</b> <span dir="ltr">'+esc(exp)+'</span></span></div>'+
-   icLabelBarcodeBlock(f)+'<div><b>الصانع / Manufacturer:</b> '+esc(fa.name)+' — '+esc(fa.addr)+' · <span dir="ltr">'+esc(fa.phone)+'</span> · صُنع في لبنان / Made in Lebanon</div>'+
+   icLabelBarcodeBlock(f)+'<div><b>الصانع / Manufacturer:</b> '+icFactoryLine(fa)+(window.__IC_CLIENT?'':' · صُنع في لبنان / Made in Lebanon')+'</div>'+
    '<div style="font-size:9px;color:#555">قالب وسم يتضمّن العناصر المطلوبة في المواصفات اللبنانية والسعودية والأردنية (LIBNOR / SASMO / JSMO)؛ يلزم التحقق من الاعتماد والتسجيل لدى الجهة المختصة قبل الطرح.</div></div>';
 }
 function icSdsHtml(b,f){
@@ -6068,7 +6067,7 @@ function icSdsHtml(b,f){
   const row=function(k,v){return '<tr><td style="width:30%"><b>'+k+'</b></td><td>'+v+'</td></tr>'};
   const first=g.corr?'العين: اشطف بالماء 15 دقيقة وراجع الطبيب. الجلد: اخلع الملابس الملوثة واغسل بالماء الكثير. الابتلاع: لا تُحدث قيئاً، اشرب ماءً وراجع الطبيب.':'العين: اشطف بالماء. الجلد: اغسل بالماء والصابون. الابتلاع: اشرب ماءً وراجع الطبيب عند ظهور أعراض.';
   return '<div id="sdsDoc" style="font-family:Tahoma,Arial;direction:rtl;font-size:12px"><h2>بطاقة بيانات السلامة (SDS) — ملخص</h2><table>'+
-   row('1. التعريف','المنتج: '+esc(f.name)+(b?' · التشغيلة '+esc(b.lot):'')+'<br>الصانع: '+esc(fa.name)+' — '+esc(fa.addr)+' · '+esc(fa.phone)+'<br>رقم الطوارئ: '+esc(fa.phone))+
+   row('1. التعريف','المنتج: '+esc(f.name)+(b?' · التشغيلة '+esc(b.lot):'')+'<br>الصانع: '+icFactoryLine(fa)+(fa.phone?'<br>رقم الطوارئ: '+esc(fa.phone):''))+
    row('2. تحديد الأخطار','الكلمة التنبيهية: '+g.signal+'<br>'+g.H.map(esc).join('<br>')+'<br>الرموز: '+g.pict.map(function(p){return p.c+' ('+p.ar+')'}).join('، '))+
    row('3. التركيب','مكوّنات (بدون الماء): '+(comps.map(function(c){return esc(c.n)+' '+fmt(c.p,2)+'%'}).join('، ')||'—'))+
    row('4. الإسعافات الأولية',first)+
@@ -6251,6 +6250,68 @@ function icCheckNewerIdb(){
 }
 setTimeout(icCheckNewerIdb,0);
 
+/* ===== v1.0.3: company identity (customer copy has NO built-in name/phone/address) ===== */
+const IC_OWNER_BRAND={name:'Ideal Clean',labelName:'IDEAL CLEAN',labelSub:'INDUSTRIAL & AUTO CARE LAB · LEBANON',slogan:'IDEAL CLEAN — نظافة تثق بها',phone:'+961 71 760 896',addr:'عكار / شمال لبنان'};
+function icBrand(){
+  const c=(db.settings&&db.settings.company)||{},n=String(c.name||'').trim(),p=String(c.phone||'').trim(),a=String(c.address||'').trim();
+  if(window.__IC_CLIENT)return {name:n,labelName:n,labelSub:a,slogan:'',phone:p,addr:a};
+  return {name:n||IC_OWNER_BRAND.name,labelName:n||IC_OWNER_BRAND.labelName,labelSub:n?(a||''):IC_OWNER_BRAND.labelSub,slogan:n?'':IC_OWNER_BRAND.slogan,phone:p||IC_OWNER_BRAND.phone,addr:a||IC_OWNER_BRAND.addr};
+}
+function icBrandSfx(){const n=icBrand().name;return n?' — '+n:''}
+function icBrandHead(is80){
+  const b=icBrand(),E=escapeHtml;let h='<div style="text-align:center;border-bottom:2px solid #000;padding-bottom:6px">';
+  if(b.name)h+='<div style="font-size:'+(is80?'16':'24')+'px;font-weight:900;letter-spacing:1px">'+E(b.name)+'</div>';
+  if(b.slogan)h+='<div style="font-size:'+(is80?'11':'14')+'px;font-weight:700">'+E(b.slogan)+'</div>';
+  const parts=[];if(b.phone)parts.push('الهاتف: <span dir="ltr">'+E(b.phone)+'</span>');if(b.addr)parts.push('الموقع: '+E(b.addr));
+  if(parts.length)h+='<div>'+parts.join(' · ')+'</div>';
+  return h+'</div>';
+}
+function icBrandQuoteContact(){const b=icBrand(),E=escapeHtml;if(!window.__IC_CLIENT&&b.addr===IC_OWNER_BRAND.addr)return 'عكار - شمال لبنان · هاتف وواتساب رسمي: <b dir="ltr">'+E(b.phone)+'</b>';return [b.addr?E(b.addr):'',b.phone?'هاتف وواتساب: <b dir="ltr">'+E(b.phone)+'</b>':''].filter(Boolean).join(' · ')}
+function icLabelContactHtml(){const b=icBrand();return b.phone?'<div style="color:#4ade80;font-weight:bold;font-size:14px" dir="ltr">📞 WhatsApp / Order: '+escapeHtml(b.phone)+'</div>':''}
+function icLabelQrHtml(){const b=icBrand(),d=String(b.phone||'').replace(/\D/g,'');if(!d)return '';return '<div style="background:#fff;color:#000;padding:8px;border-radius:8px;text-align:center;min-width:88px;font-size:10px;font-weight:bold"><div style="font-size:24px;line-height:1">▣</div><div>SCAN QR</div><div dir="ltr">wa.me/'+d+'</div></div>'}
+function icCompanyLoad(){
+  const c=(db.settings&&db.settings.company)||{},o=window.__IC_CLIENT?{}:{n:IC_OWNER_BRAND.name,p:IC_OWNER_BRAND.phone,a:IC_OWNER_BRAND.addr};
+  [['icCoName',c.name,'أدخل اسم معملك من الإعدادات',o.n],['icCoPhone',c.phone,'أدخل رقم هاتف معملك',o.p],['icCoAddr',c.address,'أدخل عنوان معملك',o.a]].forEach(function(r){const e=$(r[0]);if(!e)return;e.value=r[1]||'';e.placeholder=r[3]||r[2]});
+}
+function icCompanySave(){
+  const g=function(i){return String(($(i)||{}).value||'').trim()};
+  db.settings=db.settings||{};const c={name:g('icCoName'),phone:g('icCoPhone'),address:g('icCoAddr')};
+  if(c.phone&&!/^[+0-9()\s-]{5,30}$/.test(c.phone)){message('رقم الهاتف غير صالح.',false);return null}
+  if(c.name||c.phone||c.address)db.settings.company=c;else delete db.settings.company;
+  if(!saveDB())return null;message('تم حفظ بيانات المعمل.');return db.settings.company||{};
+}
+{const ps=showTab;showTab=function(id){const r=ps.apply(this,arguments);if(id==='settings')icCompanyLoad();return r}}
+/* customer copy: any leftover owner identity in generated output is replaced by the customer's own (or removed) */
+function icBrandText(s,plain){
+  s=String(s==null?'':s);if(!window.__IC_CLIENT)return s;
+  const b=icBrand(),nm=plain?b.name:escapeHtml(b.name),ad=plain?b.addr:escapeHtml(b.addr),ph=plain?b.phone:escapeHtml(b.phone),dg=String(b.phone||'').replace(/\D/g,'');
+  return s.replace(/IDEAL CLEAN\s*[—-]\s*نظافة تثق بها/g,nm).replace(/\s*[—-]?\s*نظافة تثق بها/g,'')
+    .replace(/https:\/\/wa\.me\/96171760896/g,dg?'https://wa.me/'+dg:'https://wa.me/')
+    .replace(/\+?961\s*71\s*760\s*896|96171760896|71\s*760\s*896/g,ph)
+    .replace(/عكار\s*[\/\-–—]\s*(?:شمال\s*)?لبنان|عكار\s*\/\s*الشمال/g,ad)
+    .replace(/Ideal Clean|IDEAL CLEAN/gi,nm);
+}
+{const pd=printDoc;printDoc=function(t,m,h){return pd.call(this,icBrandText(t),icBrandText(m),icBrandText(h))}}
+['icClaimText','icWaStatementText'].forEach(function(n){const f=window[n];if(typeof f==='function')window[n]=function(){return icBrandText(f.apply(this,arguments),true)}});
+{const pp=icInvPrint;icInvPrint=function(id,mode){if(window.__IC_CLIENT&&!icBrand().name)message('ℹ️ أدخل اسم معملك ورقمك من الإعدادات ليظهرا على الفاتورة.',false);return pp.apply(this,arguments)};IC_ACTS.add('icInvPrint')}
+(function(){
+  if(!window.__IC_CLIENT||typeof MutationObserver==='undefined')return;
+  const FULL='#v20LicenseLockOverlay,#v20license',CHROME='header,.footer,.nav,#icDirtyBar,title';
+  const fix=function(str,keepName){let t=icBrandText(str,true);if(keepName&&/Ideal Clean|IDEAL CLEAN/i.test(str)){/* chrome keeps the product name; only phone/address/slogan are replaced */t=str.replace(/\s*[—-]?\s*نظافة تثق بها/g,'').replace(/\+?961\s*71\s*760\s*896|71\s*760\s*896/g,icBrand().phone).replace(/عكار\s*[\/\-–—]\s*(?:شمال\s*)?لبنان/g,icBrand().addr)}return t};
+  const scrub=function(root){
+    if(!root||root.nodeType===8)return;
+    const el=root.nodeType===1?root:root.parentElement;if(!el||(el.closest&&el.closest(FULL)))return;
+    if(root.nodeType===3){const p=root.parentElement;if(!p||/^(SCRIPT|STYLE|TEXTAREA)$/.test(p.tagName))return;const v=root.nodeValue;if(/Ideal Clean|IDEAL CLEAN|760\s*896|760896|عكار|نظافة تثق/i.test(v)){const n=fix(v,!!p.closest(CHROME));if(n!==v)root.nodeValue=n}return}
+    const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);const list=[];let n;while((n=w.nextNode()))list.push(n);list.forEach(scrub);
+    const els=root.querySelectorAll?[root].concat(Array.from(root.querySelectorAll('[placeholder],[title],[aria-label],a[href*="wa.me"]'))):[root];
+    els.forEach(function(e){if(e.closest&&e.closest(FULL))return;['placeholder','title','aria-label','href'].forEach(function(a){const v=e.getAttribute&&e.getAttribute(a);if(v&&/Ideal Clean|IDEAL CLEAN|760\s*896|96171760896|عكار|نظافة تثق/i.test(v)){const nv=a==='href'?v.replace(/96171760896/g,String(icBrand().phone||'').replace(/\D/g,'')):fix(v,!!e.closest(CHROME));if(nv!==v)e.setAttribute(a,nv)}})});
+  };
+  window.icScrubDom=scrub;
+  const obs=new MutationObserver(function(recs){recs.forEach(function(r){if(r.type==='characterData')scrub(r.target);else r.addedNodes.forEach(scrub)})});
+  const start=function(){scrub(document.body);obs.observe(document.body,{childList:true,subtree:true,characterData:true})};
+  if(document.body)start();else document.addEventListener('DOMContentLoaded',start);
+})();
+
 async function icQuickCustomer(){
   const name=await uiPrompt('اسم الزبون الجديد:');if(name===null||!String(name).trim())return null;
   const phone=await uiPrompt('هاتف الزبون (اختياري):');
@@ -6331,7 +6392,7 @@ function icInvoiceHtml(inv,mode){
   const E=escapeHtml,cust=db.customers.find(function(c){return c.id===inv.cid});
   const uname=function(l){return l.unit==='psc'?'قطعة':(l.unit==='box'?'صندوق':(l.basis==='L'?'لتر':'كغ'))};
   const is80=mode==='80',fs=is80?'11px':'12.5px';
-  const head='<div style="text-align:center;border-bottom:2px solid #000;padding-bottom:6px"><div style="font-size:'+(is80?'16':'24')+'px;font-weight:900;letter-spacing:1px">Ideal Clean</div><div style="font-size:'+(is80?'11':'14')+'px;font-weight:700">IDEAL CLEAN — نظافة تثق بها</div><div>الهاتف: <span dir="ltr">+961 71 760 896</span> · الموقع: عكار / شمال لبنان</div></div>';
+  const head=icBrandHead(is80);
   const meta='<table style="width:100%;border-collapse:collapse;margin:8px 0;font-size:'+fs+'"><tr><td>رقم الفاتورة: <b>'+E(inv.no)+'</b></td><td>التاريخ: <b>'+E(inv.date)+'</b></td></tr><tr><td>العميل: <b>'+E(inv.cn)+'</b></td><td>الهاتف: <b dir="ltr">'+E(cust&&cust.phone?cust.phone:'—')+'</b></td></tr><tr><td colspan="2">سعر الصرف: 1$ = '+fmt(r,0)+' L.L</td></tr></table>';
   const row=function(k,v,b){return '<tr><td style="padding:3px 6px;border:1px solid #000">'+(b?'<b>'+k+'</b>':k)+'</td><td style="padding:3px 6px;border:1px solid #000;text-align:left" dir="ltr">'+(b?'<b>'+v+'</b>':v)+'</td></tr>'};
   const tot='<table style="width:'+(is80?'100%':'55%')+';border-collapse:collapse;margin-top:8px;margin-inline-start:auto;font-size:'+fs+'">'+row('الإجمالي',usd(inv.gross)+' · '+ll(inv.gross))+(inv.discountUSD>0?row('الخصم'+(inv.discountType==='pct'?' ('+fmt(inv.discountValue,1)+'%)':''),'− '+usd(inv.discountUSD)+' · '+ll(inv.discountUSD)):'')+(inv.shipUSD>0?row('الشحن',usd(inv.shipUSD)+' · '+ll(inv.shipUSD)):'')+row('الصافي بالدولار (USD)',usd(inv.netUSD),true)+row('الصافي بالليرة (LBP)',ll(inv.netUSD),true)+row('المدفوع',usd(inv.paidUSD)+' · '+ll(inv.paidUSD))+row('الرصيد المتبقي',usd(inv.remainingUSD)+' · '+ll(inv.remainingUSD),true)+'</table>';
@@ -6342,7 +6403,7 @@ function icInvoiceHtml(inv,mode){
   }
   const th='style="border:1px solid #000;padding:5px;background:#e8e8e8;font-weight:900"',td='style="border:1px solid #000;padding:5px;vertical-align:top"';
   const rows=inv.lines.map(function(l,i){return '<tr style="page-break-inside:avoid"><td '+td+'>'+(i+1)+'</td><td '+td+'>'+E(l.name)+(l.bonus?'<br><b>🎁 بونص مجاني</b>':'')+'</td><td '+td+' dir="ltr">'+E(l.lot||'—')+'</td><td '+td+'>'+fmt(l.qty,2)+'</td><td '+td+'>'+uname(l)+'</td><td '+td+'>'+(l.bonus?'0.00':usd(l.priceUSD))+'<br><small>'+(l.bonus?'':ll(l.priceUSD))+'</small></td><td '+td+'>'+(l.bonus?'0.00':usd(l.lineGross))+'<br><small>'+(l.bonus?'':ll(l.lineGross))+'</small></td></tr>'}).join('');
-  return '<div class="ic-pa4" dir="rtl" style="font-family:Tahoma,Arial;color:#000;font-size:12.5px;line-height:1.5;-webkit-print-color-adjust:exact;print-color-adjust:exact">'+head+meta+'<table style="width:100%;border-collapse:collapse;table-layout:auto"><thead style="display:table-header-group"><tr><th '+th+'>#</th><th '+th+'>اسم المنتج</th><th '+th+'>رقم التشغيلة (Lot)</th><th '+th+'>الكمية</th><th '+th+'>الوحدة</th><th '+th+'>سعر الوحدة</th><th '+th+'>الإجمالي</th></tr></thead><tbody>'+rows+'</tbody></table>'+tot+note+'<div style="display:flex;justify-content:space-between;margin-top:46px;page-break-inside:avoid"><span>توقيع المستلم: ____________________</span><span>الختم والتوقيع: ____________________</span></div><p style="text-align:center;margin-top:14px;border-top:1px solid #000;padding-top:6px">شكراً لتعاملكم معنا — Ideal Clean</p></div>';
+  return '<div class="ic-pa4" dir="rtl" style="font-family:Tahoma,Arial;color:#000;font-size:12.5px;line-height:1.5;-webkit-print-color-adjust:exact;print-color-adjust:exact">'+head+meta+'<table style="width:100%;border-collapse:collapse;table-layout:auto"><thead style="display:table-header-group"><tr><th '+th+'>#</th><th '+th+'>اسم المنتج</th><th '+th+'>رقم التشغيلة (Lot)</th><th '+th+'>الكمية</th><th '+th+'>الوحدة</th><th '+th+'>سعر الوحدة</th><th '+th+'>الإجمالي</th></tr></thead><tbody>'+rows+'</tbody></table>'+tot+note+'<div style="display:flex;justify-content:space-between;margin-top:46px;page-break-inside:avoid"><span>توقيع المستلم: ____________________</span><span>الختم والتوقيع: ____________________</span></div><p style="text-align:center;margin-top:14px;border-top:1px solid #000;padding-top:6px">شكراً لتعاملكم معنا'+escapeHtml(icBrandSfx())+'</p></div>';
 }
 function icInvPrint(id,mode){const inv=(db.invoices||[]).find(function(v){return v.id===id});if(!inv){message('الفاتورة غير موجودة.',false);return}icApplyPrintPage(mode==='a4'?'a4':'80');document.getElementById('printArea').innerHTML=icInvoiceHtml(inv,mode==='a4'?'a4':'80');window.print()}
 IC_ACTS.add('icInvPrint');
@@ -6509,7 +6570,7 @@ function icSupVoucher(kind,sid,amountUSD,meta){
 function icVoucherHtml(rec,kind){
   const r=rec.rate>0?rec.rate:icRateLL();const titles={custReceipt:'سند قبض من زبون',custPayout:'سند دفع للزبون',supPay:'سند دفع للمورد',supReceipt:'سند قبض من المورد'};
   const who=rec.cn||rec.sn||'';
-  return '<div class="ic-p80" dir="rtl" style="width:72mm;font-size:12px;font-family:Tahoma,Arial;color:#000"><div style="text-align:center"><b style="font-size:14px">Ideal Clean</b><br>'+titles[kind]+'</div><hr><p>رقم السند: <b>'+escapeHtml(rec.voucherNo)+'</b><br>التاريخ: '+escapeHtml(rec.date)+'<br>الطرف: <b>'+escapeHtml(who)+'</b></p><p style="font-size:15px"><b>$'+fmt(rec.amountUSD,2)+'</b><br>'+fmt(Math.round(rec.amountUSD*r),0)+' L.L<br><small>سعر الصرف 1$ = '+fmt(r,0)+' L.L</small></p>'+(rec.note?'<p>'+escapeHtml(rec.note)+'</p>':'')+'<div style="display:flex;justify-content:space-between;margin-top:24px"><span>المستلم: ______</span><span>المحاسب: ______</span></div></div>';
+  return '<div class="ic-p80" dir="rtl" style="width:72mm;font-size:12px;font-family:Tahoma,Arial;color:#000"><div style="text-align:center"><b style="font-size:14px">'+escapeHtml(icBrand().name)+'</b><br>'+titles[kind]+'</div><hr><p>رقم السند: <b>'+escapeHtml(rec.voucherNo)+'</b><br>التاريخ: '+escapeHtml(rec.date)+'<br>الطرف: <b>'+escapeHtml(who)+'</b></p><p style="font-size:15px"><b>$'+fmt(rec.amountUSD,2)+'</b><br>'+fmt(Math.round(rec.amountUSD*r),0)+' L.L<br><small>سعر الصرف 1$ = '+fmt(r,0)+' L.L</small></p>'+(rec.note?'<p>'+escapeHtml(rec.note)+'</p>':'')+'<div style="display:flex;justify-content:space-between;margin-top:24px"><span>المستلم: ______</span><span>المحاسب: ______</span></div></div>';
 }
 function icVoucherPrint(rec,kind){icApplyPrintPage('80');document.getElementById('printArea').innerHTML=icVoucherHtml(rec,kind);window.print()}
 const IC_VOUCHER_KINDS={
@@ -6594,7 +6655,7 @@ function icStmtPrint(type,id){
   const from=(document.getElementById('stmtFrom_'+type)||{}).value||'',to=(document.getElementById('stmtTo_'+type)||{}).value||'';
   const st=icStatement(type,id,from,to);
   icApplyPrintPage('a4');
-  document.getElementById('printArea').innerHTML='<div class="ic-pa4" dir="rtl" style="font-family:Tahoma,Arial;color:#000"><div style="text-align:center"><b style="font-size:20px">Ideal Clean</b><br>كشف حساب '+(type==='customer'?'زبون':'مورد')+'<br><span dir="ltr">+961 71 760 896</span></div><hr><p>الاسم: <b>'+escapeHtml(st.name)+'</b>'+(st.phone?' · '+escapeHtml(st.phone):'')+'<br>التاريخ: '+today()+(st.from||st.to?'<br>الفترة: '+escapeHtml(st.from||'…')+' → '+escapeHtml(st.to||'…'):'')+'<br>سعر الصرف: 1$ = '+fmt(icRateLL(),0)+' L.L</p>'+icStatementHtml(st,'print')+'<div style="display:flex;justify-content:space-between;margin-top:36px"><span>توقيع المحاسب: ____________</span><span>توقيع الطرف الآخر: ____________</span></div></div>';
+  document.getElementById('printArea').innerHTML='<div class="ic-pa4" dir="rtl" style="font-family:Tahoma,Arial;color:#000"><div style="text-align:center"><b style="font-size:20px">'+escapeHtml(icBrand().name)+'</b><br>كشف حساب '+(type==='customer'?'زبون':'مورد')+'<br><span dir="ltr">'+escapeHtml(icBrand().phone)+'</span></div><hr><p>الاسم: <b>'+escapeHtml(st.name)+'</b>'+(st.phone?' · '+escapeHtml(st.phone):'')+'<br>التاريخ: '+today()+(st.from||st.to?'<br>الفترة: '+escapeHtml(st.from||'…')+' → '+escapeHtml(st.to||'…'):'')+'<br>سعر الصرف: 1$ = '+fmt(icRateLL(),0)+' L.L</p>'+icStatementHtml(st,'print')+'<div style="display:flex;justify-content:space-between;margin-top:36px"><span>توقيع المحاسب: ____________</span><span>توقيع الطرف الآخر: ____________</span></div></div>';
   window.print();return st;
 }
 IC_ACTS.add('icStmtShow');IC_ACTS.add('icStmtPrint');
@@ -6613,7 +6674,7 @@ function icClaimText(type,id){
   if(Math.abs(st.closing)<0.005)body='حسابكم مُسوّى بالكامل، لا مبالغ مستحقة.';
   else if(type==='customer')body=st.closing>0?'*المبلغ المستحق عليكم: '+amtLine+'*\nنرجو التكرم بتسوية المبلغ في أقرب وقت.':'رصيدكم الدائن لدينا: *'+amtLine+'* (مستحق لكم، يُخصم من مشترياتكم القادمة أو يُسدَّد نقداً).';
   else body=st.closing>0?'*الرصيد المستحق لكم لدينا: '+amtLine+'*':'لدينا رصيد دائن لديكم: *'+amtLine+'*';
-  return '*'+(type==='customer'&&st.closing>0.005?'مطالبة مالية':'كشف حساب')+' — Ideal Clean*\nالسيد/ة: '+name+' المحترم/ة\nالتاريخ: '+today()+'\nسعر الصرف: 1$ = '+fmt(r,0)+' L.L\n---------------------------\n'+body+'\n---------------------------\n'+(last?'آخر الحركات:\n'+last+'\n---------------------------\n':'')+'شكراً لتعاملكم معنا · 📞 +961 71 760 896';
+  return '*'+(type==='customer'&&st.closing>0.005?'مطالبة مالية':'كشف حساب')+icBrandSfx()+'*\nالسيد/ة: '+name+' المحترم/ة\nالتاريخ: '+today()+'\nسعر الصرف: 1$ = '+fmt(r,0)+' L.L\n---------------------------\n'+body+'\n---------------------------\n'+(last?'آخر الحركات:\n'+last+'\n---------------------------\n':'')+'شكراً لتعاملكم معنا · 📞 +961 71 760 896';
 }
 function icClaimShow(type,id,custom){
   const text=(typeof custom==='string'&&custom)?custom:icClaimText(type,id),phone=icWaPhone(icPartyPhone(type,id));
