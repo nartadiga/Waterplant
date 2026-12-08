@@ -3,7 +3,7 @@
 set -u
 cd "$(dirname "$0")/.."
 F="${1:-IdealClean.html}"; rc=0
-for t in regression ui calc xss import license formulapack salesfast ledger quality pos storage client brand; do
+for t in regression ui calc xss import license formulapack salesfast ledger quality pos storage client brand roles sync electron-close sql; do
   echo "=== $t ==="
   node "tests/$t.js" "$F" || rc=1
 done

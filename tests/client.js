@@ -31,6 +31,10 @@ let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  '+m)}else{fai
  // vendor bundle safe
  ok(!/"d"\s*:\s*"[A-Za-z0-9_-]{30,}"/.test(fs.readFileSync(path.join(ROOT,'IdealClean-Vendor-Tool.html'),'utf8')),'vendor tool contains no private key');
  const pk=JSON.parse(fs.readFileSync(path.join(ROOT,'capacitor.config.json'),'utf8'));ok(pk.appId==='com.idealclean.app','main app id com.idealclean.app (vendor id is set only inside its CI job)');
+ // v1.1.0: roles + sync ship in the customer copy, but with no Supabase project, key or owner account baked in
+ ok(/id="icV110js"/.test(none.html)&&!/[a-z0-9]{12,}\.supabase\.co|eyJhbGci|service_role/i.test(none.html),'customer copy contains the sync/roles module but no Supabase URL, key or token');
+ const v11=await p.evaluate(()=>({role:typeof icCurrentRole==='function'&&icCurrentRole(),sync:typeof icSyncState==='function'&&icSyncState().active,cfg:localStorage.getItem('ic_sync_cfg')}));
+ ok(v11.role==='owner'&&v11.sync===false&&v11.cfg===null,'customer copy starts with sync off and no user system (opt-in from settings)');
  ok(errs.length===0,'no page errors '+errs.join('|'));
  console.log(`client: ${pass} passed, ${fail} failed`);await b.close();process.exit(fail?1:0);
 })();

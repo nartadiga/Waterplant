@@ -2,6 +2,7 @@
 const { app, BrowserWindow, Menu, session, shell, dialog } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const { attachCloseGuard } = require('./close-guard');
 // The packaged app contains exactly one of these bundles (customer app or vendor tool).
 const ENTRY = ['www', 'www-vendor'].map((d) => path.join(__dirname, '..', d, 'index.html')).find((f) => fs.existsSync(f));
 const TITLE = (app.getName && app.getName() === 'ideal-clean-vendor') ? 'Ideal Clean Vendor' : 'Ideal Clean';
@@ -28,6 +29,8 @@ function createWindow() {
       if (state === 'completed' && win) dialog.showMessageBox(win, { type: 'info', message: 'تم حفظ الملف', detail: item.getSavePath(), buttons: ['OK'] });
     });
   });
+  // Ask before closing so an invoice being typed is not lost by a stray click on X.
+  attachCloseGuard(win, dialog);
   win.on('closed', () => { win = null; });
 }
 
