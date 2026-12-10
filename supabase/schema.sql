@@ -32,6 +32,8 @@ create table if not exists public.workspace_members (
   primary key (workspace_id, user_id)
 );
 create index if not exists workspace_members_user_idx on public.workspace_members(user_id);
+-- v1.1.1: e-mail shown in the owner's member list (copied from auth.users at join time)
+alter table public.workspace_members add column if not exists email text;
 
 create table if not exists public.workspace_invites (
   code         text primary key default encode(gen_random_bytes(12),'hex'),
@@ -346,8 +348,8 @@ declare ws uuid;
 begin
   if auth.uid() is null then raise exception 'not signed in' using errcode = '42501'; end if;
   insert into public.workspaces(name, created_by) values (p_name, auth.uid()) returning id into ws;
-  insert into public.workspace_members(workspace_id, user_id, role, display_name)
-    values (ws, auth.uid(), 'owner', p_display_name);
+  insert into public.workspace_members(workspace_id, user_id, role, display_name, email)
+    values (ws, auth.uid(), 'owner', p_display_name, (select u.email from auth.users u where u.id = auth.uid()));
   return ws;
 end $$;
 
@@ -371,8 +373,8 @@ begin
   select * into inv from public.workspace_invites
    where code = p_code and used_at is null and expires_at > now() for update;
   if not found then raise exception 'invalid or expired invite' using errcode = '22023'; end if;
-  insert into public.workspace_members(workspace_id, user_id, role, display_name)
-    values (inv.workspace_id, auth.uid(), inv.role, p_display_name)
+  insert into public.workspace_members(workspace_id, user_id, role, display_name, email)
+    values (inv.workspace_id, auth.uid(), inv.role, p_display_name, (select u.email from auth.users u where u.id = auth.uid()))
     on conflict (workspace_id, user_id) do nothing;
   update public.workspace_invites set used_by = auth.uid(), used_at = now() where code = p_code;
   return inv.workspace_id;
@@ -402,9 +404,44 @@ language sql stable security invoker set search_path = public as $$
   limit least(greatest(p_limit, 1), 5000)
 $$;
 
+-- v1.1.1: member management (owner only; an owner can never remove or demote themselves,
+-- so every workspace always keeps at least one owner)
+create or replace function public.remove_member(p_ws uuid, p_user uuid)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_owner(p_ws) then raise exception 'owner only' using errcode = '42501'; end if;
+  if p_user = auth.uid() then raise exception 'you cannot remove yourself' using errcode = '22023'; end if;
+  delete from public.workspace_members where workspace_id = p_ws and user_id = p_user;
+  if not found then raise exception 'not a member' using errcode = '22023'; end if;
+end $$;
+
+create or replace function public.set_member_role(p_ws uuid, p_user uuid, p_role text)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_owner(p_ws) then raise exception 'owner only' using errcode = '42501'; end if;
+  if p_role not in ('owner','employee') then raise exception 'invalid role' using errcode = '22023'; end if;
+  if p_user = auth.uid() then raise exception 'you cannot change your own role' using errcode = '22023'; end if;
+  update public.workspace_members set role = p_role where workspace_id = p_ws and user_id = p_user;
+  if not found then raise exception 'not a member' using errcode = '22023'; end if;
+end $$;
+
+create or replace function public.revoke_invite(p_code text)
+returns void language plpgsql security definer set search_path = public as $$
+declare ws uuid;
+begin
+  select workspace_id into ws from public.workspace_invites where code = p_code;
+  if ws is null or not public.is_owner(ws) then raise exception 'owner only' using errcode = '42501'; end if;
+  delete from public.workspace_invites where code = p_code and used_at is null;
+end $$;
+
 grant execute on function public.create_workspace(text, text)      to authenticated;
 grant execute on function public.create_invite(uuid, text)         to authenticated;
 grant execute on function public.join_workspace(text, text)        to authenticated;
 grant execute on function public.pull_changes(uuid, timestamptz, text, int) to authenticated;
+grant execute on function public.remove_member(uuid, uuid)          to authenticated;
+grant execute on function public.set_member_role(uuid, uuid, text)  to authenticated;
+grant execute on function public.revoke_invite(text)                to authenticated;
+revoke execute on function public.remove_member(uuid, uuid), public.set_member_role(uuid, uuid, text),
+  public.revoke_invite(text) from anon, public;
 revoke execute on function public.create_workspace(text, text), public.create_invite(uuid, text),
-  public.join_workspace(text, text), public.pull_changes(uuid, timestamptz, text, int) from anon;
+  public.join_workspace(text, text), public.pull_changes(uuid, timestamptz, text, int) from anon, public;

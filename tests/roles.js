@@ -45,10 +45,10 @@ const vis=(p,sel)=>p.evaluate(s=>{const e=document.querySelector(s);if(!e)return
  ok(await p.evaluate(()=>['formulas','plstatement','settings','v20license','costs'].every(t=>document.getElementById(t).classList.contains('hidden'))),'opening a hidden section directly (showTab) is refused');
  // blocked actions
  const blocked=await p.evaluate(async()=>{let dl=0;const o=URL.createObjectURL;URL.createObjectURL=function(){dl++;return o.apply(this,arguments)};
-  const n0=db.customers.length,b0=db.batches.length;exportData();icDownloadBackup();delCust('c1');await cancelBatch('b1');togglePinLock();URL.createObjectURL=o;
+  const n0=db.customers.length,b0=db.batches.length;exportData();icDownloadBackup();delCust('c1');await cancelBatch('b1');togglePinLock();await clearData();URL.createObjectURL=o;
   return {dl,cust:db.customers.length===n0,bat:db.batches.length===b0}});
  ok(blocked.dl===0,'employee cannot export / download a full backup');
- ok(blocked.cust&&blocked.bat,'employee cannot delete customers or cancel batches');
+ ok(blocked.cust&&blocked.bat,'employee cannot delete customers, cancel batches or wipe all data');
  // secrets masked in allowed sections
  await p.evaluate(()=>showTab('sales'));await p.waitForTimeout(300);
  const m=await p.evaluate(()=>{const vis=e=>e&&e.getClientRects().length>0&&getComputedStyle(e).display!=='none';
@@ -77,6 +77,17 @@ const vis=(p,sel)=>p.evaluate(s=>{const e=document.querySelector(s);if(!e)return
  await p.evaluate(()=>showTab('sales'));await p.waitForTimeout(300);
  ok(await p.evaluate(()=>[...document.querySelectorAll('#sales th')].every(t=>getComputedStyle(t).display!=='none')&&/الربح/.test(document.getElementById('salesSum').innerText)),'owner sees every column and the profit line');
  ok(await p.evaluate(()=>{recordAuditV19('اختبار2','x','');const l=db.auditLog;return l[l.length-1].role==='owner'}),'audit entries after switching carry role owner');
+ // v1.1.1: dark mode contrast of the sync status chip and the settings cards
+ const contrast=await p.evaluate(async()=>{
+  if(!document.body.classList.contains('dark-mode'))toggleDarkMode();showTab('settings');await new Promise(r=>setTimeout(r,200));
+  const lum=c=>{const m=c.match(/[\d.]+/g).map(Number);const f=v=>{v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4)};return 0.2126*f(m[0])+0.7152*f(m[1])+0.0722*f(m[2])};
+  const bg=e=>{while(e){const c=getComputedStyle(e).backgroundColor;const m=c.match(/[\d.]+/g);if(m&&(m.length<4||Number(m[3])>0.5))return c;e=e.parentElement}return 'rgb(255,255,255)'};
+  const ratio=e=>{const a=lum(getComputedStyle(e).color),b=lum(bg(e));return (Math.max(a,b)+0.05)/(Math.min(a,b)+0.05)};
+  const st=document.getElementById('icSyncStatusLine');const r={status:ratio(st),text:st.textContent};
+  r.hint=ratio(document.querySelector('#icSyncPanel .hint'));r.h2=ratio(document.querySelector('#icSyncPanel h2'));
+  toggleDarkMode();return r});
+ ok(/غير مفعّلة/.test(contrast.text)&&contrast.status>=4.5,'dark mode: «المزامنة غير مفعّلة على هذا الجهاز» is readable (contrast '+contrast.status.toFixed(1)+':1 ≥ 4.5)');
+ ok(contrast.hint>=4.5&&contrast.h2>=3,'dark mode: sync card text readable (hint '+contrast.hint.toFixed(1)+', title '+contrast.h2.toFixed(1)+')');
  // idle auto-lock setting exists, disable roles
  await p.evaluate(()=>{window.uiConfirm=async()=>true;showTab('settings')});await p.waitForTimeout(200);
  await p.evaluate(()=>[...document.querySelectorAll('#icRolesPanel button')].find(x=>/إيقاف نظام المستخدمين/.test(x.textContent)).click());await p.waitForTimeout(300);

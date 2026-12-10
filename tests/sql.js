@@ -10,7 +10,7 @@ function pgBin(){
   return null;
 }
 const BIN=pgBin();
-if(!BIN){console.log('SKIP  PostgreSQL not installed (set PG_BIN to run this suite)');process.exit(0)}
+if(!BIN){console.log('SKIP  PostgreSQL not installed (set PG_BIN to run this suite)');process.exit(process.env.IC_REQUIRE_PG?1:0)}
 const asRoot=process.getuid&&process.getuid()===0;
 function run(cmd,args,opt){
   if(asRoot){const q=s=>"'"+String(s).replace(/'/g,"'\\''")+"'";return spawnSync('su',['postgres','-s','/bin/sh','-c',[cmd].concat(args).map(q).join(' ')],Object.assign({encoding:'utf8',cwd:'/'},opt||{}))}
@@ -20,7 +20,7 @@ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'icpg-'));fs.chmodSync(dir,0o777)
 const data=path.join(dir,'data'),port=String(54000+Math.floor(Math.random()*900));
 const schema=fs.readFileSync(path.join(__dirname,'..','supabase','schema.sql'),'utf8');
 fs.writeFileSync(path.join(dir,'schema.sql'),schema);
-fs.writeFileSync(path.join(dir,'stub.sql'),`create schema auth; create table auth.users(id uuid primary key);
+fs.writeFileSync(path.join(dir,'stub.sql'),`create schema auth; create table auth.users(id uuid primary key, email text);
 create role anon; create role authenticated;
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
 grant usage on schema public, auth to authenticated, anon; grant execute on function auth.uid() to authenticated;`);
@@ -31,7 +31,7 @@ fs.writeFileSync(path.join(dir,'checks.sql'),`
 \\pset tuples_only on
 \\pset format unaligned
 grant select,insert,update,delete on all tables in schema public to authenticated;
-insert into auth.users values (${A}),(${B}),(${C});
+insert into auth.users values (${A},'owner@x.test'),(${B},'emp@x.test'),(${C},'other@x.test');
 set role authenticated;
 ${as(A)}
 select set_config('t.ws', create_workspace('Ideal')::text, false);
@@ -68,20 +68,42 @@ select 'audit_role|'||role from audit_log where id='a1';
 select 'invoice_alive|'||count(*) from records where id='i1' and not deleted;
 select 'ledger_rows|'||count(*) from ledger;
 select 'owner_pull|'||count(*) from pull_changes(${W}, null);
-update records set deleted=true, updated_at='2026-12-06' where id='i1';
-select 'owner_delete|'||deleted from records where id='i1';
 ${as(B)}
 select 'emp_pull|'||count(*) from pull_changes(${W}, null);
+${as(A)}
+update records set deleted=true, updated_at='2026-12-06' where id='i1';
+select 'owner_delete|'||deleted from records where id='i1';
+select 'emails|'||string_agg(email,',' order by email) from workspace_members where workspace_id=${W};
+select set_config('t.code2', create_invite(${W},'employee'), false);
+select 'open_invites|'||count(*) from workspace_invites where workspace_id=${W} and used_at is null;
+${as(B)}
+do $$ begin perform remove_member(current_setting('t.ws')::uuid,'00000000-0000-0000-0000-00000000000a'); raise notice 'RES|emp_remove|allowed'; exception when others then raise notice 'RES|emp_remove|refused'; end $$;
+do $$ begin perform revoke_invite(current_setting('t.code2')); raise notice 'RES|emp_revoke_inv|allowed'; exception when others then raise notice 'RES|emp_revoke_inv|refused'; end $$;
+${as(A)}
+do $$ begin perform remove_member(current_setting('t.ws')::uuid,'00000000-0000-0000-0000-00000000000a'); raise notice 'RES|self_remove|allowed'; exception when others then raise notice 'RES|self_remove|refused'; end $$;
+do $$ begin perform set_member_role(current_setting('t.ws')::uuid,'00000000-0000-0000-0000-00000000000a','employee'); raise notice 'RES|self_demote|allowed'; exception when others then raise notice 'RES|self_demote|refused'; end $$;
+select revoke_invite(current_setting('t.code2'));
+select 'invites_after_revoke|'||count(*) from workspace_invites where workspace_id=${W} and used_at is null;
+select set_member_role(${W},${B},'owner');
+${as(B)}
+select 'promoted_secrets|'||count(*) from record_secrets;
+${as(A)}
+select set_member_role(${W},${B},'employee');
+select remove_member(${W},${B});
+${as(B)}
+select 'removed_sees|'||((select count(*) from records)+(select count(*) from record_secrets)+(select count(*) from workspace_members));
+do $$ begin insert into records(workspace_id,collection,id,data,updated_at) values (current_setting('t.ws')::uuid,'customers','y','{}',now()); raise notice 'RES|removed_write|allowed'; exception when others then raise notice 'RES|removed_write|refused'; end $$;
 reset role;
 set role anon;
 do $$ begin perform count(*) from records; raise notice 'RES|anon_read|allowed'; exception when others then raise notice 'RES|anon_read|refused'; end $$;
+do $$ begin perform remove_member(gen_random_uuid(),gen_random_uuid()); raise notice 'RES|anon_rpc|allowed'; exception when insufficient_privilege then raise notice 'RES|anon_rpc|refused'; when others then raise notice 'RES|anon_rpc|other'; end $$;
 `);
 let started=false;
 try{
   let r=run(path.join(BIN,'initdb'),['-D',data,'-A','trust','-U','postgres']);
-  if(r.status!==0){console.log('SKIP  initdb failed: '+(r.stderr||'').split('\n')[0]);process.exit(0)}
+  if(r.status!==0){console.log('SKIP  initdb failed: '+(r.stderr||'').split('\n')[0]);process.exit(process.env.IC_REQUIRE_PG?1:0)}
   r=run(path.join(BIN,'pg_ctl'),['-D',data,'-o','-k '+dir+' -p '+port+' -c listen_addresses=','-l',path.join(dir,'log'),'-w','start']);
-  if(r.status!==0){console.log('SKIP  postgres did not start');process.exit(0)}
+  if(r.status!==0){console.log('SKIP  postgres did not start');process.exit(process.env.IC_REQUIRE_PG?1:0)}
   started=true;
   const psql=(f)=>run(path.join(BIN,'psql'),['-h',dir,'-p',port,'-U','postgres','-v','ON_ERROR_STOP=1','-q','-f',path.join(dir,f)]);
   ok(psql('stub.sql').status===0,'Supabase auth stand-in created');
@@ -106,6 +128,13 @@ try{
   ok(out.owner_pull==='3'&&out.emp_pull==='2','pull_changes: owner gets records + secrets, employee only records');
   ok(out.owner_delete==='true','the owner can delete (soft) an invoice');
   ok(out.anon_read==='refused','the anonymous key alone reads nothing');
+  ok(out.emails==='emp@x.test,owner@x.test','member e-mails are recorded for the owner\'s member list');
+  ok(out.open_invites==='1'&&out.invites_after_revoke==='0','owner sees unused invites and can revoke one');
+  ok(out.emp_remove==='refused'&&out.emp_revoke_inv==='refused','an employee cannot remove members or revoke invites');
+  ok(out.self_remove==='refused'&&out.self_demote==='refused','an owner cannot remove or demote themselves (a workspace always keeps an owner)');
+  ok(out.promoted_secrets==='1','a member promoted to owner can read the secrets');
+  ok(out.removed_sees==='0'&&out.removed_write==='refused','a removed member immediately sees nothing and cannot write');
+  ok(out.anon_rpc==='refused','anonymous callers cannot execute the member-management functions');
 }finally{
   if(started)run(path.join(BIN,'pg_ctl'),['-D',data,'-m','immediate','stop']);
   try{fs.rmSync(dir,{recursive:true,force:true})}catch(e){}

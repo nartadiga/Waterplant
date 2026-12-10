@@ -14,7 +14,29 @@ env:
   FORMULA_PACK: ${{ inputs.formula_pack || 'none' }}
 
 jobs:
+  # Every build waits for the full test suite (regression, UI, roles, sync, SQL on PostgreSQL, ...).
+  # The licence-signing test is skipped here on purpose: the private key never goes to GitHub.
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+      - name: Run all test suites
+        run: bash tests/run-all.sh
+        env:
+          IC_REQUIRE_PG: "1"   # supabase/schema.sql must really run on PostgreSQL here, not be skipped
+
   build-windows:
+    needs: test
     runs-on: windows-latest
     strategy:
       fail-fast: false
@@ -52,6 +74,7 @@ jobs:
           if-no-files-found: error
 
   build-android:
+    needs: test
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -59,11 +82,11 @@ jobs:
         include:
           - app: client
             prepare: client
-            apk: IdealClean-1.0.3.apk
+            apk_base: IdealClean
             artifact: IdealClean-Android-APK
           - app: vendor
             prepare: vendor
-            apk: IdealClean-Vendor-1.0.3.apk
+            apk_base: IdealClean-Vendor
             artifact: IdealClean-Vendor-Android-APK
     env:
       IC_APP: ${{ matrix.app }}
@@ -78,6 +101,11 @@ jobs:
           distribution: temurin
           java-version: 17
       - run: npm ci
+      - name: APK file name from package.json version
+        run: |
+          VER=$(node scripts/app-version.js)
+          echo "APK=${{ matrix.apk_base }}-$VER.apk" >> "$GITHUB_ENV"
+          echo "APK file: ${{ matrix.apk_base }}-$VER.apk"
       - name: Prepare web bundle (${{ matrix.app }})
         run: node scripts/prepare-www.js ${{ matrix.prepare }} "$FORMULA_PACK"
       - name: Set app identity (vendor = com.idealclean.vendor)
@@ -125,14 +153,14 @@ jobs:
           "$BT/apksigner" sign --ks "$KS_FILE" --ks-key-alias "$KS_ALIAS" \
             --ks-pass "pass:$KS_PASS" --key-pass "pass:$KS_PASS" \
             --v2-signing-enabled true --v3-signing-enabled true \
-            --out "${{ matrix.apk }}" aligned.apk
-          "$BT/zipalign" -c -p 4 "${{ matrix.apk }}"
-          "$BT/apksigner" verify --verbose --print-certs "${{ matrix.apk }}" | tee verify.txt
+            --out "$APK" aligned.apk
+          "$BT/zipalign" -c -p 4 "$APK"
+          "$BT/apksigner" verify --verbose --print-certs "$APK" | tee verify.txt
           grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" verify.txt
           grep -q "Verified using v3 scheme (APK Signature Scheme v3): true" verify.txt
-          "$BT/aapt2" dump badging "${{ matrix.apk }}" | head -3
+          "$BT/aapt2" dump badging "$APK" | head -3
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}
-          path: ${{ matrix.apk }}
+          path: ${{ env.APK }}
           if-no-files-found: error

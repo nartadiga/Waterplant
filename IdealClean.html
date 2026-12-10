@@ -7116,6 +7116,19 @@ body.ic-role-employee #invProfitBtn,body.ic-role-employee #icPaletteBtn{display:
 .ic-v110 table{min-width:0}
 .ic-v110 .ic-v110-st{display:inline-block;padding:2px 8px;border-radius:999px;background:#f1f5f9;font-size:12px}
 .ic-v110 code{direction:ltr;unicode-bidi:embed}
+.ic-v110 .ic-v110-warn{display:block;background:#fef3c7;color:#92400e;border:1px solid #f59e0b;border-radius:10px;padding:8px 12px}
+.ic-neg{border:2px solid #dc2626!important}
+.ic-neg h2{color:#b91c1c!important}
+/* v1.1.1: dark mode contrast */
+body.dark-mode .ic-v110 .ic-v110-st{background:#1e293b;color:#e2e8f0;border:1px solid #334155}
+body.dark-mode .ic-v110 .ic-v110-warn{background:#422006;color:#fde68a;border-color:#b45309}
+body.dark-mode .ic-v110 code{color:#e2e8f0}
+body.dark-mode .ic-neg{border-color:#f87171!important}
+body.dark-mode .ic-neg h2{color:#fca5a5!important}
+body.dark-mode #icRoleBtn,body.dark-mode #icSyncBadge{color:#e2e8f0;border-color:#475569}
+body.dark-mode #icSyncBadge[data-s="ok"]{color:#4ade80;border-color:#16a34a}
+body.dark-mode #icSyncBadge[data-s="busy"]{color:#93c5fd;border-color:#3b82f6}
+body.dark-mode #icSyncBadge[data-s="offline"],body.dark-mode #icSyncBadge[data-s="error"]{color:#fcd34d;border-color:#d97706}
 </style>
 <script id="icV110js">
 /* =====================================================================
@@ -7124,7 +7137,7 @@ body.ic-role-employee #invProfitBtn,body.ic-role-employee #icPaletteBtn{display:
    ===================================================================== */
 (function(){
 'use strict';
-const V110='1.1.0';
+const V110='1.1.1';
 function warn(w,e){try{dbgWarn('v110 '+w,e)}catch(x){}}
 const LS={
   get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},
@@ -7145,7 +7158,7 @@ const EMP_TABS=new Set(['dashboard','invoice','sales','returns','stock','labels'
 const OWNER_FNS=['exportData','icDownloadBackup','importData','quickWhatsAppBackup','icSafeExit','seedAllMasterFormulas','restoreDeletedMasterFormulas',
   'deleteMaterial','deleteFormula','deleteQC','delCust','delSup','delPO','delRate','delExpenseItem','cancelBatch','icBomDelete',
   'togglePinLock','icInvToggleProfit','printFormula','editFormula','editMaterial','quickEditAnyMaterialPrice','updateMaterialPriceInline',
-  'icPrApply','icSupVoucher','addPO','addSup','rcvPO','saveQuoteSettings','resetQuoteSettings','icOpenPalette','runBatch'];
+  'icPrApply','icSupVoucher','addPO','addSup','rcvPO','saveQuoteSettings','resetQuoteSettings','icOpenPalette','runBatch','clearData'];
 const OWNER_FN_RX=new RegExp('\\b('+OWNER_FNS.join('|')+')\\b');
 const SECRET_TEXT_RX=/تكلف|كلفة|ربح|أرباح|هامش|سعر الشراء|سعر شراء|\bcost|margin|profit/i;
 const SECRET_ID_RX=/cost|margin|profit/i;
@@ -7186,6 +7199,7 @@ OWNER_FNS.forEach(function(name){
     const out=prev.apply(this,arguments);
     if(r==='employee')scheduleMask();
     if(id==='settings')try{renderSettingsPanels()}catch(e){warn('settings panels',e)}
+    if(id==='dashboard')scheduleNeg();
     return out;
   };
 })();
@@ -7473,7 +7487,7 @@ function track(){
 }
 (function(){
   const prev=window.saveDB;
-  window.saveDB=function(){const r=prev.apply(this,arguments);try{track()}catch(e){warn('track',e)}return r};
+  window.saveDB=function(){const r=prev.apply(this,arguments);try{track()}catch(e){warn('track',e)}scheduleNeg();return r};
   const prevAudit=window.recordAuditV19;
   if(typeof prevAudit==='function')window.recordAuditV19=function(action,entity,details){
     const out=prevAudit.apply(this,arguments);
@@ -7645,9 +7659,104 @@ async function pull(){
     saveShadow();saveOut();
     if(syncRole()==='owner')backfillCosts();
     refreshUi();
+    try{renderNeg()}catch(e){warn('neg',e)}
   }
   return changed;
 }
+// ---- negative stock: two devices selling the same stock offline can overdraw it
+const NEG_KEY='ic_neg_seen';
+function negatives(){
+  const out=[];if(!db)return out;
+  (db.batches||[]).forEach(function(b){if(!b)return;const rem=r9(numv(b.qty)-numv(b.sold));if(rem<-1e-9)out.push({k:'batches|'+b.id,kind:'تشغيلة',name:(b.lot||'')+' — '+(b.name||''),qty:rem,unit:b.basis||'',go:'stock'})});
+  (db.materials||[]).forEach(function(m){if(!m||m.alwaysAvail)return;const q=numv(m.stock);if(q<-1e-9)out.push({k:'materials|'+m.id,kind:'مادة خام',name:m.name||'',qty:r9(q),unit:m.unit||'',go:'invcount'})});
+  (db.packaging||[]).forEach(function(x){if(!x)return;const q=numv(x.stock);if(q<-1e-9)out.push({k:'packaging|'+x.id,kind:'مادة تعبئة',name:x.name||'',qty:r9(q),unit:'قطعة',go:'labels'})});
+  return out;
+}
+function renderNeg(){
+  const list=negatives(),dash=document.getElementById('dashboard');
+  let card=document.getElementById('icNegStockCard');
+  const seen=new Set(LS.get(NEG_KEY,[])),fresh=list.filter(x=>!seen.has(x.k));
+  LS.set(NEG_KEY,list.map(x=>x.k));
+  if(fresh.length){
+    msg('⚠️ صار مخزون '+fresh.length+' عنصر بالسالب (غالباً بيع من جهازين دون إنترنت) — راجع التنبيه في الرئيسية.',false);
+    fresh.forEach(x=>audit('مخزون بالسالب',x.kind+': '+x.name,'الكمية '+fmt(x.qty,3)+' '+x.unit));
+    setTimeout(function(){try{saveDB()}catch(e){}},0);
+  }
+  if(!dash)return list;
+  if(!list.length){if(card)card.remove();return list}
+  if(!card){card=h('div',{id:'icNegStockCard',class:'panel ic-v110 ic-neg',role:'alert'});const k=document.getElementById('icKpiPanel');dash.insertBefore(card,k?k.nextSibling:dash.firstChild)}
+  card.innerHTML='';
+  card.appendChild(h('h2',{text:'⚠️ مخزون بالسالب — يحتاج تسوية ('+list.length+')'}));
+  card.appendChild(h('p',{class:'hint',text:'يحدث عادة عندما يبيع جهازان من نفس المخزون دون إنترنت. راجع الكمية الفعلية في المستودع ثم صحّحها بالجرد.'}));
+  const tb=h('tbody');
+  list.slice(0,50).forEach(function(x){const go=role()==='owner'?x.go:(EMP_TABS.has(x.go)?x.go:'stock');tb.appendChild(h('tr',null,[h('td',{text:x.kind}),h('td',null,[h('b',{text:x.name})]),h('td',{dir:'ltr',text:fmt(x.qty,3)+' '+x.unit}),h('td',null,[btn('فتح',()=>window.showTab(go))])]))});
+  card.appendChild(h('div',{class:'table-wrap'},[h('table',null,[h('thead',null,[h('tr',null,[h('th',{text:'النوع'}),h('th',{text:'الصنف'}),h('th',{text:'الرصيد'}),h('th',{text:''})])]),tb])]));
+  return list;
+}
+let negTimer=null;
+function scheduleNeg(){clearTimeout(negTimer);negTimer=setTimeout(function(){try{renderNeg()}catch(e){warn('neg',e)}},250)}
+window.icNegativeStock=negatives;
+window.icRenderNegativeStock=renderNeg;
+
+// ---- local backups kept on this device (IndexedDB), newest 3
+const BK_DB='ic_sync_backup',BK_KEEP=3;
+function bkOpen(){return new Promise(function(res,rej){try{const rq=indexedDB.open(BK_DB,1);rq.onupgradeneeded=()=>rq.result.createObjectStore('b');rq.onsuccess=()=>res(rq.result);rq.onerror=()=>rej(rq.error)}catch(e){rej(e)}})}
+async function bkAll(){const d=await bkOpen();return new Promise(function(res){const out=[];try{const rq=d.transaction('b','readonly').objectStore('b').openCursor();rq.onsuccess=()=>{const c=rq.result;if(c){out.push({key:c.key,val:c.value});c.continue()}else res(out)};rq.onerror=()=>res(out)}catch(e){res(out)}})}
+async function bkTx(fn){const d=await bkOpen();return new Promise(function(res){try{const tx=d.transaction('b','readwrite');fn(tx.objectStore('b'));tx.oncomplete=()=>res(true);tx.onerror=()=>res(false)}catch(e){res(false)}})}
+async function bkList(){
+  const all=await bkAll();
+  return all.map(function(x){let o=null;try{o=JSON.parse(x.val)}catch(e){}const d=o&&o.data||{};return {key:x.key,label:(o&&o.label)||String(x.key).replace(/_\d+$/,''),savedAt:(o&&o.savedAt)||null,inv:(d.invoices||[]).length,cust:(d.customers||[]).length,obj:o}})
+    .filter(x=>x.obj&&x.obj.data).sort((a,b)=>tms(b.savedAt)-tms(a.savedAt));
+}
+async function backupLocal(label){
+  label=label||'before_join';
+  try{
+    await bkTx(st=>st.put(JSON.stringify({savedAt:nowIso(),label:label,data:db}),label+'_'+Date.now()));
+    const list=await bkList();const old=list.slice(BK_KEEP);
+    if(old.length)await bkTx(st=>old.forEach(x=>st.delete(x.key)));
+  }catch(e){warn('local backup',e)}
+}
+const BK_LABEL={before_join:'قبل الانضمام لمساحة عمل',before_restore:'قبل الاستعادة'};
+async function bkDownload(key){
+  if(!needOwner())return;
+  const x=(await bkList()).find(b=>b.key===key);if(!x){msg('النسخة غير موجودة.',false);return}
+  const blob=new Blob([JSON.stringify({app:'Ideal Clean | مختبر',version:2,exportedAt:nowIso(),data:x.obj.data},null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='IdealClean-'+x.label+'-'+String(x.savedAt||'').slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  audit('تنزيل نسخة محلية محفوظة',BK_LABEL[x.label]||x.label,x.savedAt||'');
+}
+async function bkRestore(key){
+  if(!needOwner())return false;
+  if(cfg.ws){msg('افصل الجهاز عن السحابة أولاً («فصل الجهاز») ثم استعد النسخة — حتى لا تُرفع البيانات القديمة إلى مساحة العمل.',false);return false}
+  const x=(await bkList()).find(b=>b.key===key);if(!x){msg('النسخة غير موجودة.',false);return false}
+  const cand=x.obj.data;
+  if(!cand||!Array.isArray(cand.materials)||!Array.isArray(cand.formulas)||!Array.isArray(cand.qc)||!cand.settings){msg('النسخة تالفة أو غير متوافقة.',false);return false}
+  if(typeof findUnsafeIds==='function'){const bad=findUnsafeIds(cand);if(bad){msg('رُفضت الاستعادة: معرّف غير آمن في «'+bad+'».',false);return false}}
+  if(!(await uiConfirm('استعادة النسخة المحفوظة '+(BK_LABEL[x.label]||x.label)+' ('+new Date(x.savedAt).toLocaleString('ar-LB')+')؟ ستُستبدل البيانات الحالية على هذا الجهاز (تُحفظ منها نسخة أولاً).',{danger:true,okText:'استعادة'})))return false;
+  await backupLocal('before_restore');
+  const roles=db.settings&&db.settings.roles;
+  if(typeof icSanitizeImportedSettings==='function')icSanitizeImportedSettings(cand.settings,db&&db.settings);
+  cand.settings.roles=roles||{enabled:false,users:[]};
+  db=cand;
+  try{migrate()}catch(e){warn('restore migrate',e)}
+  saveDB();try{renderAll()}catch(e){}
+  if(typeof window.checkCommercialLicenseGate==='function')try{window.checkCommercialLicenseGate()}catch(e){}
+  audit('استعادة نسخة محلية محفوظة',BK_LABEL[x.label]||x.label,x.savedAt||'');saveDB();
+  applyRoleUi();renderSettingsPanels();msg('✔ استُعيدت النسخة المحفوظة.');
+  return true;
+}
+window.icLocalBackups=function(){return bkList().then(l=>l.map(x=>({key:x.key,label:x.label,savedAt:x.savedAt,invoices:x.inv,customers:x.cust})))};
+window.icRestoreLocalBackup=bkRestore;
+
+// ---- remove this workspace's data from the device (revoked access / role change)
+function wipeWorkspaceData(){
+  collections(true).forEach(function(c){if(Array.isArray(db[c]))db[c]=[]});
+  OWNER_ONLY.forEach(function(c){if(Array.isArray(db[c]))db[c]=[]});
+  db.auditLog=[];
+  SECRET_SETTINGS.forEach(k=>{delete db.settings[k]});
+  LS.set(NEG_KEY,[]);
+}
+
 // sales written by an employee device carry no cost (the device never had it): fill it in on the owner device
 function backfillCosts(){
   if(typeof icSaleUnitCost!=='function')return 0;let n=0;
@@ -7689,6 +7798,7 @@ async function syncNow(){
   running=true;setStatus('busy');
   try{
     track();
+    if(!(await checkMembership()))return false;
     await push();
     await pull();
     lastOk=nowIso();cfg.lastOk=lastOk;saveCfg();backoff=0;setStatus('ok','');
@@ -7734,6 +7844,62 @@ async function syLogin(signup){
   }catch(e){msg('تعذّر الدخول: '+(e.message||e),false)}
   renderSettingsPanels();
 }
+// ---- membership: revoked → wipe this workspace from the device; role changed → reload from the server
+async function myMembership(){
+  const rows=await api('workspace_members?select=role&workspace_id=eq.'+encodeURIComponent(cfg.ws)+'&user_id=eq.'+encodeURIComponent(cfg.auth.uid));
+  return Array.isArray(rows)?rows:null;
+}
+async function checkMembership(){
+  let rows=await myMembership();if(rows===null)return true;
+  if(!rows.length){await refreshAuth();rows=await myMembership();if(rows===null||rows.length)return true;await revoked();return false}
+  const r=rows[0].role==='owner'?'owner':'employee';
+  if(r!==syncRole())await roleChanged(r);
+  return true;
+}
+async function revoked(){
+  const name=cfg.wsName||'';
+  wipeWorkspaceData();
+  cfg={url:cfg.url,anon:cfg.anon,device:cfg.device,revokedAt:nowIso(),revokedWs:name};
+  saveCfg();resetTracking();clearTimeout(timer);statusS='off';
+  applying=true;try{saveDB()}finally{applying=false}
+  audit('إلغاء صلاحية هذا الجهاز','مساحة العمل '+name,'مُسحت بيانات مساحة العمل من الجهاز');
+  applying=true;try{saveDB()}finally{applying=false}
+  try{renderAll()}catch(e){}
+  applyRoleUi();renderBadge();renderSettingsPanels();scheduleNeg();
+  setTimeout(function(){try{uiAlert('⚠️ ألغى المالك صلاحية هذا الجهاز في مساحة العمل «'+name+'». مُسحت بيانات مساحة العمل من هذا الجهاز وتوقفت المزامنة.')}catch(e){}},0);
+}
+async function roleChanged(r){
+  try{await push()}catch(e){warn('push before role change',e)}
+  wipeWorkspaceData();
+  cfg.role=r;resetTracking();
+  settingsRecs().forEach(x=>{shadow[K(x.c,x.id)]={h:hash(JSON.stringify(x.rec)),c:{},u:'1970-01-01T00:00:00.000Z'}});saveShadow();
+  applying=true;try{saveDB()}finally{applying=false}
+  audit('تغيّر دور هذا الجهاز في السحابة',cfg.wsName||'',r==='owner'?'مالك':'موظف');
+  msg('تغيّر دور هذا الجهاز في مساحة العمل إلى «'+(r==='owner'?'مالك':'موظف')+'» — أُعيد تحميل البيانات من السحابة.');
+}
+async function syMembers(){return await api('workspace_members?select=user_id,role,display_name,email,created_at&workspace_id=eq.'+encodeURIComponent(cfg.ws)+'&order=created_at')||[]}
+async function syOpenInvites(){return await api('workspace_invites?select=code,role,expires_at&workspace_id=eq.'+encodeURIComponent(cfg.ws)+'&used_at=is.null&order=expires_at')||[]}
+async function syRemoveMember(m){
+  if(!needOwner())return;
+  if(!(await uiConfirm('إلغاء صلاحية '+(m.display_name||m.email||'هذا العضو')+'؟ لن يستطيع حسابه قراءة أو تعديل أي بيانات، وستُمسح بيانات مساحة العمل من جهازه عند أول اتصال.',{danger:true,okText:'إلغاء الصلاحية'})))return;
+  try{await rpc('remove_member',{p_ws:cfg.ws,p_user:m.user_id});audit('إلغاء صلاحية عضو',m.display_name||m.email||m.user_id,m.role==='owner'?'مالك':'موظف');saveDB();msg('✔ أُلغيت صلاحية العضو.')}
+  catch(e){msg('تعذّر إلغاء الصلاحية: '+(e.message||e),false)}
+  renderSettingsPanels();
+}
+async function sySetRole(m,r){
+  if(!needOwner())return;
+  if(!(await uiConfirm('تغيير دور '+(m.display_name||m.email||'العضو')+' إلى «'+(r==='owner'?'مالك':'موظف')+'»؟ سيُعاد تحميل بيانات جهازه من السحابة.')))return;
+  try{await rpc('set_member_role',{p_ws:cfg.ws,p_user:m.user_id,p_role:r});audit('تغيير دور عضو',m.display_name||m.email||m.user_id,r==='owner'?'مالك':'موظف');saveDB();msg('✔ تم تغيير الدور.')}
+  catch(e){msg('تعذّر تغيير الدور: '+(e.message||e),false)}
+  renderSettingsPanels();
+}
+async function syRevokeInvite(code){
+  if(!needOwner())return;
+  try{await rpc('revoke_invite',{p_code:code});audit('إلغاء رمز دعوة',code.slice(0,6)+'…','');saveDB();msg('✔ أُلغي رمز الدعوة.')}
+  catch(e){msg('تعذّر إلغاء الرمز: '+(e.message||e),false)}
+  renderSettingsPanels();
+}
+window.icSyncMembers=function(){return syMembers()};
 async function syMemberships(){
   if(!cfg.auth)return [];
   return await api('workspace_members?select=workspace_id,role,display_name,workspaces(name)&user_id=eq.'+encodeURIComponent(cfg.auth.uid))||[];
@@ -7752,12 +7918,6 @@ async function syCreate(){
   }catch(e){msg('تعذّر إنشاء مساحة العمل: '+(e.message||e),false)}
 }
 function normPrefix(v){const p=String(v||'').trim().toUpperCase();if(!/^[A-Z]{1,2}$/.test(p)){msg('حرف الجهاز يجب أن يكون حرفاً إنجليزياً واحداً أو حرفين (A، B، C…).',false);return null}return p}
-async function backupLocal(){
-  try{
-    const blob=JSON.stringify({savedAt:nowIso(),data:db});
-    await new Promise(function(res){try{const rq=indexedDB.open('ic_sync_backup',1);rq.onupgradeneeded=()=>rq.result.createObjectStore('b');rq.onsuccess=()=>{try{const tx=rq.result.transaction('b','readwrite');tx.objectStore('b').put(blob,'before_join_'+Date.now());tx.oncomplete=()=>res();tx.onerror=()=>res()}catch(e){res()}};rq.onerror=()=>res()}catch(e){res()}});
-  }catch(e){warn('backup before join',e)}
-}
 async function connectTo(ws,wsName,r,prefix,replace){
   // an employee-account device must keep its settings behind an owner PIN, otherwise nobody could reach them again
   if(r==='employee'&&!rolesCfg()){
@@ -7766,8 +7926,8 @@ async function connectTo(ws,wsName,r,prefix,replace){
     if(!rolesCfg()){msg('لم يُربط الجهاز: يلزم PIN للمالك على جهاز الموظف.',false);return false}
   }
   if(replace){
-    await backupLocal();
-    collections(true).forEach(function(c){if(Array.isArray(db[c]))db[c]=[]});
+    await backupLocal('before_join');
+    wipeWorkspaceData();
     if(r==='employee'){try{if(typeof MASTER_BULK_FORMULAS!=='undefined'){db.settings.seedTombstones={formulas:MASTER_BULK_FORMULAS.map(e=>String(e.line.split('|')[0]).trim().toLowerCase())}}}catch(e){warn('tombstones',e)}}
   }
   cfg.ws=ws;cfg.wsName=wsName;cfg.role=r==='employee'?'employee':'owner';cfg.prefix=prefix;cfg.enabled=true;resetTracking();
@@ -7864,10 +8024,34 @@ async function renderSettingsPanels(){
     sp.appendChild(h('p',null,['مساحة العمل: ',h('b',{text:cfg.wsName||cfg.ws}),' · دور هذا الجهاز في السحابة: ',h('b',{text:cfg.role==='employee'?'موظف':'مالك'}),' · حرف الفواتير: ',h('b',{text:cfg.prefix||'-'}),' · الحساب: ',h('code',{text:cfg.auth.email||''})]));
     const row=h('div',{class:'row'},[btn('🔄 مزامنة الآن',()=>{backoff=0;syncNow().then(renderSettingsPanels)},'primary'),cfg.enabled?btn('⏸ إيقاف مؤقت',syPause):btn('▶️ استئناف',syResume),btn('فصل الجهاز',syLogout,'danger')]);
     sp.appendChild(row);
-    if(cfg.role==='owner'){sp.appendChild(h('div',{class:'row'},[btn('رمز دعوة لموظف',()=>syInvite('employee')),btn('رمز دعوة لمالك',()=>syInvite('owner'))]));sp.appendChild(h('p',{id:'icSyInviteOut',class:'hint'}))}
+    if(cfg.role==='owner'){
+      sp.appendChild(h('div',{class:'row'},[btn('رمز دعوة لموظف',()=>syInvite('employee')),btn('رمز دعوة لمالك',()=>syInvite('owner'))]));sp.appendChild(h('p',{id:'icSyInviteOut',class:'hint'}));
+      const mbox=h('div',{id:'icSyMembers',text:'…'});sp.appendChild(h('h3',{text:'👥 أعضاء مساحة العمل'}));sp.appendChild(mbox);
+      Promise.all([syMembers(),syOpenInvites()]).then(function(res){
+        const ms=res[0]||[],inv=res[1]||[];mbox.innerHTML='';
+        const tb=h('tbody');
+        ms.forEach(function(m){const me=cfg.auth&&m.user_id===cfg.auth.uid;
+          tb.appendChild(h('tr',{'data-user':m.user_id},[h('td',null,[h('b',{text:(m.display_name||'—')+(me?' (أنت)':'')})]),h('td',null,[h('code',{text:m.email||''})]),h('td',{text:m.role==='owner'?'مالك':'موظف'}),h('td',{text:m.created_at?new Date(m.created_at).toLocaleDateString('ar-LB'):''}),
+            h('td',null,me?[]:[btn(m.role==='owner'?'جعله موظفاً':'جعله مالكاً',()=>sySetRole(m,m.role==='owner'?'employee':'owner')),' ',btn('إلغاء الصلاحية',()=>syRemoveMember(m),'danger small')])]))});
+        mbox.appendChild(h('div',{class:'table-wrap'},[h('table',null,[h('thead',null,[h('tr',null,[h('th',{text:'الاسم'}),h('th',{text:'البريد'}),h('th',{text:'الدور'}),h('th',{text:'منذ'}),h('th',{text:''})])]),tb])]));
+        if(inv.length){const ti=h('tbody');inv.forEach(function(x){ti.appendChild(h('tr',null,[h('td',null,[h('code',{text:x.code.slice(0,6)+'…'})]),h('td',{text:x.role==='owner'?'مالك':'موظف'}),h('td',{text:'ينتهي '+new Date(x.expires_at).toLocaleDateString('ar-LB')}),h('td',null,[btn('إلغاء الرمز',()=>syRevokeInvite(x.code),'danger small')])]))});
+          mbox.appendChild(h('p',{class:'hint',text:'رموز دعوة لم تُستخدم بعد:'}));mbox.appendChild(h('div',{class:'table-wrap'},[h('table',{id:'icSyInvites'},[ti])]))}
+      }).catch(function(e){mbox.textContent='تعذّر جلب الأعضاء: '+(e.message||e)});
+    }
     if(outbox.rej.length){const tb=h('tbody');outbox.rej.slice(-20).reverse().forEach(x=>tb.appendChild(h('tr',null,[h('td',{text:new Date(x.at).toLocaleString('ar-LB')}),h('td',{text:x.what}),h('td',{text:x.err})])));
       sp.appendChild(h('h3',{text:'⚠️ تعديلات رفضها الخادم (لم تُطبّق؛ أُعيدت البيانات من السحابة)'}));sp.appendChild(h('div',{class:'table-wrap'},[h('table',null,[tb])]));sp.appendChild(btn('مسح القائمة',()=>{outbox.rej=[];saveOut();renderSettingsPanels()}))}
   }
+  if(cfg.revokedAt&&!cfg.ws)sp.insertBefore(h('p',{class:'ic-v110-st ic-v110-warn',id:'icSyRevokedNote',text:'⚠️ ألغى المالك صلاحية هذا الجهاز في «'+(cfg.revokedWs||'')+'» بتاريخ '+new Date(cfg.revokedAt).toLocaleString('ar-LB')+'، ومُسحت بيانات مساحة العمل منه.'}),sp.children[2]||null);
+  // local copies saved before joining / restoring
+  const bbox=h('div',{id:'icSyBackups'});sp.appendChild(bbox);
+  bkList().then(function(list){
+    bbox.innerHTML='';if(!list.length)return;
+    bbox.appendChild(h('h3',{text:'💾 نسخ محفوظة على هذا الجهاز'}));
+    bbox.appendChild(h('p',{class:'hint',text:cfg.ws?'للاستعادة افصل الجهاز عن السحابة أولاً. التنزيل متاح دائماً (ملف يمكن استيراده لاحقاً).':'استعادة النسخة تستبدل بيانات هذا الجهاز (تُحفظ نسخة من الحالية أولاً).'}));
+    const tb=h('tbody');
+    list.forEach(function(x){tb.appendChild(h('tr',{'data-key':x.key},[h('td',{text:BK_LABEL[x.label]||x.label}),h('td',{text:x.savedAt?new Date(x.savedAt).toLocaleString('ar-LB'):''}),h('td',{text:x.inv+' فاتورة · '+x.cust+' زبون'}),h('td',null,[btn('⬇ تنزيل',()=>bkDownload(x.key)),' ',btn('استعادة',()=>bkRestore(x.key),cfg.ws?'soft':'primary')])]))});
+    bbox.appendChild(h('div',{class:'table-wrap'},[h('table',null,[tb])]));
+  }).catch(e=>warn('backup list',e));
   host.appendChild(sp);
 }
 window.icRenderV110Panels=renderSettingsPanels;
@@ -7880,6 +8064,7 @@ function boot(){
   if(rolesCfg()){session=null;showLock()}
   applyRoleUi();renderBadge();
   if(active()){track();schedule(800)}
+  scheduleNeg();
   const s=document.getElementById('settings');if(s&&!s.classList.contains('hidden'))renderSettingsPanels();
 }
 window.__icV110={version:V110,track:track,applyRow:applyRow,stripSecrets:stripSecrets,mergeSecrets:mergeSecrets,state:()=>({cfg:cfg,outbox:outbox,shadow:shadow}),backfillCosts:backfillCosts,maskNow:maskNow,EMP_TABS:EMP_TABS,OWNER_ONLY:OWNER_ONLY};

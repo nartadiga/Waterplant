@@ -10,6 +10,8 @@ if (process.env.IC_APP !== 'vendor') { perm('android.permission.RECORD_AUDIO'); 
 if (!x.includes('android:allowBackup')) x = x.replace('<application', '<application android:allowBackup="true"');
 fs.writeFileSync(man, x);
 let g = fs.readFileSync(gradle, 'utf8');
-g = g.replace(/versionCode\s+\d+/, 'versionCode 5').replace(/versionName\s+"[^"]*"/, 'versionName "1.1.0"');
+// Version comes from package.json (single source): 1.1.1 -> versionName "1.1.1", versionCode 10101.
+const { versionName, versionCode } = require('./app-version');
+g = g.replace(/versionCode\s+\d+/, 'versionCode ' + versionCode).replace(/versionName\s+"[^"]*"/, 'versionName "' + versionName + '"');
 fs.writeFileSync(gradle, g);
-console.log('AndroidManifest + build.gradle patched');
+console.log('AndroidManifest + build.gradle patched (version ' + versionName + ', code ' + versionCode + ')');

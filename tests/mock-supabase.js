@@ -82,9 +82,18 @@ function createMockSupabase() {
       .map((r) => ({ src: r.src, collection: r.collection, id: r.id, data: JSON.parse(JSON.stringify(r.data)), deleted: r.deleted, updated_at: r.updated_at, server_at: r.server_at, k: r.k }));
   }
   function rpc(fn, a, uid) {
-    if (fn === 'create_workspace') { const ws = id('ws'); st.workspaces.set(ws, { id: ws, name: a.p_name }); st.members.push({ workspace_id: ws, user_id: uid, role: 'owner', display_name: a.p_display_name }); return ws; }
-    if (fn === 'create_invite') { if (role(a.p_ws, uid) !== 'owner') throw new HttpErr(403, 'owner only'); const c = id('inv'); st.invites.set(c, { workspace_id: a.p_ws, role: a.p_role || 'employee', used: false }); return c; }
-    if (fn === 'join_workspace') { const i = st.invites.get(a.p_code); if (!i || i.used) throw new HttpErr(400, 'invalid or expired invite'); i.used = true; if (!role(i.workspace_id, uid)) st.members.push({ workspace_id: i.workspace_id, user_id: uid, role: i.role, display_name: a.p_display_name }); return i.workspace_id; }
+    const email = ([...st.users.values()].find((x) => x.id === uid) || {}).email || null;
+    if (fn === 'create_workspace') { const ws = id('ws'); st.workspaces.set(ws, { id: ws, name: a.p_name }); st.members.push({ workspace_id: ws, user_id: uid, role: 'owner', display_name: a.p_display_name, email, created_at: now() }); return ws; }
+    if (fn === 'remove_member' || fn === 'set_member_role') {
+      if (role(a.p_ws, uid) !== 'owner') throw new HttpErr(403, 'owner only', '42501');
+      if (a.p_user === uid) throw new HttpErr(400, 'you cannot change yourself');
+      const i = st.members.findIndex((x) => x.workspace_id === a.p_ws && x.user_id === a.p_user); if (i < 0) throw new HttpErr(400, 'not a member');
+      if (fn === 'remove_member') st.members.splice(i, 1); else { if (!['owner', 'employee'].includes(a.p_role)) throw new HttpErr(400, 'invalid role'); st.members[i].role = a.p_role; }
+      return null;
+    }
+    if (fn === 'revoke_invite') { const i = st.invites.get(a.p_code); if (!i || role(i.workspace_id, uid) !== 'owner') throw new HttpErr(403, 'owner only', '42501'); if (!i.used) st.invites.delete(a.p_code); return null; }
+    if (fn === 'create_invite') { if (role(a.p_ws, uid) !== 'owner') throw new HttpErr(403, 'owner only'); const c = id('inv'); st.invites.set(c, { workspace_id: a.p_ws, role: a.p_role || 'employee', used: false, expires_at: new Date(Date.now() + 7 * 864e5).toISOString() }); return c; }
+    if (fn === 'join_workspace') { const i = st.invites.get(a.p_code); if (!i || i.used) throw new HttpErr(400, 'invalid or expired invite'); i.used = true; if (!role(i.workspace_id, uid)) st.members.push({ workspace_id: i.workspace_id, user_id: uid, role: i.role, display_name: a.p_display_name, email, created_at: now() }); return i.workspace_id; }
     if (fn === 'pull_changes') return pull(a, uid);
     throw new HttpErr(404, 'no function ' + fn);
   }
@@ -115,8 +124,14 @@ function createMockSupabase() {
         else if (path === 'ledger') { ledgerInsert(j, uid); out = undefined; }
         else if (path === 'audit_log') { auditInsert(j, uid); out = undefined; }
         else if (path === 'workspace_members' && req.method === 'GET') {
-          const userId = (u.searchParams.get('user_id') || '').replace(/^eq\./, '');
-          out = st.members.filter((x) => x.user_id === userId && userId === uid).map((x) => ({ workspace_id: x.workspace_id, role: x.role, display_name: x.display_name, workspaces: { name: (st.workspaces.get(x.workspace_id) || {}).name } }));
+          // RLS: own membership rows, or every row of a workspace the caller owns
+          const eq = (k) => { const v = u.searchParams.get(k); return v ? v.replace(/^eq\./, '') : null; };
+          const userId = eq('user_id'), wsId = eq('workspace_id');
+          out = st.members.filter((x) => (x.user_id === uid || role(x.workspace_id, uid) === 'owner') && (!userId || x.user_id === userId) && (!wsId || x.workspace_id === wsId))
+            .map((x) => ({ workspace_id: x.workspace_id, user_id: x.user_id, role: x.role, display_name: x.display_name, email: x.email, created_at: x.created_at, workspaces: { name: (st.workspaces.get(x.workspace_id) || {}).name } }));
+        } else if (path === 'workspace_invites' && req.method === 'GET') {
+          const wsId = (u.searchParams.get('workspace_id') || '').replace(/^eq\./, '');
+          out = role(wsId, uid) === 'owner' ? [...st.invites.entries()].filter(([, i]) => i.workspace_id === wsId && !i.used).map(([code, i]) => ({ code, role: i.role, expires_at: i.expires_at })) : [];
         } else throw new HttpErr(404, 'unknown ' + path);
         if (fault && fault.mode === 'after') throw new HttpErr(fault.status || 500, 'injected failure after commit');
         return send(out === undefined ? 201 : 200, out);

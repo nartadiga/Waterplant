@@ -1,7 +1,7 @@
 {
   "name": "ideal-clean",
   "productName": "Ideal Clean",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Ideal Clean — ERP and formulation lab (offline)",
   "author": "Ideal Clean",
   "license": "UNLICENSED",
@@ -23,18 +23,35 @@
   "devDependencies": {
     "@capacitor/cli": "^6.2.0",
     "electron": "^33.2.0",
-    "electron-builder": "^25.1.8"
+    "electron-builder": "^25.1.8",
+    "playwright": "1.63.0"
   },
   "build": {
     "appId": "com.idealclean.app",
     "productName": "Ideal Clean",
     "copyright": "Ideal Clean",
-    "directories": { "output": "dist" },
-    "files": ["electron/**/*", "www/**/*", "package.json"],
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "electron/**/*",
+      "www/**/*",
+      "package.json"
+    ],
     "win": {
       "target": [
-        { "target": "nsis", "arch": ["x64"] },
-        { "target": "portable", "arch": ["x64"] }
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
       ]
     },
     "nsis": {
@@ -44,6 +61,8 @@
       "shortcutName": "Ideal Clean",
       "artifactName": "IdealClean-Setup-${version}.exe"
     },
-    "portable": { "artifactName": "IdealClean-Portable-${version}.exe" }
+    "portable": {
+      "artifactName": "IdealClean-Portable-${version}.exe"
+    }
   }
 }

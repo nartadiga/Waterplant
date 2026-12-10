@@ -136,6 +136,67 @@ async function sell(p,bid,qty,price){
  await B.ctx.setOffline(false);await B.p.evaluate(()=>window.dispatchEvent(new Event('online')));
  await B.p.waitForFunction(()=>icSyncPendingCount()===0&&icSyncState().status==='ok',null,{timeout:15000});
  ok(mock.rec('customers','c1').data.notes==='بعد إعادة التشغيل','…and uploaded automatically when the connection returns');
+ // ================= v1.1.1 =================
+ await B.p.evaluate(()=>{window.uiConfirm=async()=>true;window.uiAlert=async()=>{};window.printDoc=function(){};icRoleLogin('مالك الجهاز','9999')});
+ const empId=[...mock.st.users.values()].find(u=>u.email==='emp@test.local').id;
+ // 1. negative stock after two offline sales of the same stock
+ await A.p.evaluate(()=>{const b=db.batches.find(x=>x.id==='b1');db.batches.push(Object.assign(JSON.parse(JSON.stringify(b)),{id:'b2',lot:'SY-2',qty:100,sold:0}));saveDB()});
+ await sync(A.p);await sync(B.p);
+ ok(await B.p.evaluate(()=>db.batches.some(x=>x.id==='b2')),'new batch b2 (qty 100) reaches the employee device');
+ await A.ctx.setOffline(true);await B.ctx.setOffline(true);
+ const n1=await sell(A.p,'b2',60,10),n2=await sell(B.p,'b2',60,10);
+ ok(n1&&n2,'both devices sell 60 of b2 while offline (each sees 100 available)');
+ await A.ctx.setOffline(false);await B.ctx.setOffline(false);
+ await sync(A.p);await sync(B.p);await sync(A.p);
+ ok(mock.rec('batches','b2').data.sold===120,'server keeps both sales: sold = 120 of 100');
+ const neg=await Promise.all([A,B].map(d=>d.p.evaluate(async()=>{showTab('dashboard');await new Promise(r=>setTimeout(r,400));const c=document.getElementById('icNegStockCard');
+   return {list:icNegativeStock().map(x=>x.k+':'+x.qty),card:!!c&&c.getClientRects().length>0&&/SY-2/.test(c.textContent),aud:db.auditLog.some(a=>a.action==='مخزون بالسالب'&&/SY-2/.test(a.entity))}})));
+ ok(neg.every(x=>x.list.includes('batches|b2:-20')),'both devices detect batch SY-2 at −20');
+ ok(neg.every(x=>x.card),'a red «مخزون بالسالب» card is shown on the dashboard of both devices');
+ ok(neg.every(x=>x.aud),'the negative stock is written to the audit log');
+ // 2. owner: member list, e-mails, invites
+ await A.p.evaluate(()=>showTab('settings'));
+ await A.p.evaluate(()=>[...document.querySelectorAll('#icSyncPanel button')].find(x=>x.textContent==='رمز دعوة لموظف').click());await A.p.waitForTimeout(300);
+ await A.p.evaluate(()=>window.icRenderV110Panels());
+ await A.p.waitForFunction(()=>document.querySelectorAll('#icSyMembers tr[data-user]').length===2&&!!document.getElementById('icSyInvites'),null,{timeout:5000});
+ const mem=await A.p.evaluate(()=>[...document.querySelectorAll('#icSyMembers tr[data-user]')].map(r=>r.textContent));
+ ok(mem.some(t=>/owner@test\.local/.test(t)&&/أنت/.test(t))&&mem.some(t=>/emp@test\.local/.test(t)&&/موظف/.test(t)),'owner sees both members with e-mail and role');
+ await A.p.locator('#icSyInvites').getByRole('button',{name:'إلغاء الرمز',exact:true}).click({timeout:8000});
+ await A.p.waitForFunction(()=>!document.getElementById('icSyInvites'),null,{timeout:5000});
+ ok([...mock.st.invites.values()].filter(i=>!i.used).length===0,'owner revokes an unused invite code');
+ const clickMember=(label)=>A.p.locator('#icSyMembers tr[data-user="'+empId+'"]').getByRole('button',{name:label,exact:true}).click({timeout:8000});
+ // 3. role change → the device reloads from the server with the new visibility
+ await clickMember('جعله مالكاً');await A.p.waitForTimeout(400);
+ ok(mock.st.members.find(m=>m.user_id===empId).role==='owner','owner promotes the employee account');
+ await sync(B.p);await sync(B.p);
+ ok(await B.p.evaluate(()=>icSyncState().role==='owner'&&db.batches.find(x=>x.id==='b1').cost===250&&db.suppliers.length===1),'promoted device reloads and now has costs and owner-only data');
+ await A.p.evaluate(()=>window.icRenderV110Panels());await A.p.waitForFunction(()=>document.querySelectorAll('#icSyMembers tr[data-user]').length===2,null,{timeout:5000});
+ await clickMember('جعله موظفاً');await A.p.waitForTimeout(400);
+ await sync(B.p);await sync(B.p);
+ ok(await B.p.evaluate(()=>icSyncState().role==='employee'&&db.batches.find(x=>x.id==='b1').cost===undefined&&db.suppliers.length===0&&db.invoices.length>=4),'demoted device drops costs / owner-only data but keeps the shared data');
+ ok(mock.rec('batches','b1')&&mock.sec('batches','b1').data.cost===250,'role changes never overwrite the owner\'s secrets on the server');
+ // 4. local backups: restore refused while connected
+ const bks=await B.p.evaluate(()=>icLocalBackups());
+ const bj=bks.find(x=>x.label==='before_join');
+ ok(bj&&bj.customers>=1,'the copy saved before joining is listed ('+(bj&&bj.customers)+' customers)');
+ ok(await B.p.evaluate(async k=>{const n=db.customers.length;const r=await icRestoreLocalBackup(k);return r===false&&db.customers.length===n},bj.key),'restore is refused while the device is connected to the workspace');
+ // 5. revoke → wipe
+ await A.p.evaluate(()=>window.icRenderV110Panels());await A.p.waitForFunction(()=>document.querySelectorAll('#icSyMembers tr[data-user]').length===2,null,{timeout:5000});
+ await clickMember('إلغاء الصلاحية');await A.p.waitForTimeout(400);
+ ok(!mock.st.members.some(m=>m.user_id===empId),'owner revokes the employee account');
+ await sync(B.p);
+ const w=await B.p.evaluate(()=>({cust:db.customers.length,inv:(db.invoices||[]).length,bat:db.batches.length,sales:db.sales.length,aud:db.auditLog.map(a=>a.action),act:icSyncState().active,pend:icSyncPendingCount(),cfg:localStorage.getItem('ic_sync_cfg')}));
+ ok(w.cust===0&&w.inv===0&&w.bat===0&&w.sales===0,'revoked device: workspace data wiped (customers, invoices, batches, sales)');
+ ok(w.aud.length===1&&w.aud[0]==='إلغاء صلاحية هذا الجهاز','revoked device: audit trail of the workspace removed, only the revocation note remains');
+ ok(!w.act&&w.pend===0&&!/refresh_token|"ws"/.test(w.cfg||''),'revoked device: sync stopped, signed out, queue cleared');
+ await B.p.evaluate(()=>showTab('settings'));await B.p.waitForTimeout(300);
+ ok(await B.p.evaluate(()=>!!document.getElementById('icSyRevokedNote')),'settings explain that the access was revoked');
+ ok(mock.all('invoices').length>=4&&!mock.all('invoices').some(r=>r.deleted),'the wipe on the device deletes nothing on the server');
+ // 6. restore the device's own pre-join data (now disconnected)
+ const rs=await B.p.evaluate(async k=>{const r=await icRestoreLocalBackup(k);return {r,local:db.customers.some(c=>c.id==='local-only'),list:(await icLocalBackups()).map(x=>x.label)}},bj.key);
+ ok(rs.r&&rs.local,'after disconnecting, the pre-join copy is restored (old local customer is back)');
+ ok(rs.list.includes('before_restore')&&rs.list.length<=3,'a safety copy is taken before restoring; at most 3 copies kept');
+ ok(await B.p.evaluate(()=>!!(db.settings.roles&&db.settings.roles.enabled)),'restoring keeps the device\'s current users / PINs');
  // ---------- no secrets / credentials in exported backup or db
  const leak=await A.p.evaluate(()=>{const s=JSON.stringify(db);return /anon-test-key|tok-|ref-/.test(s)});
  ok(!leak,'Supabase key and session tokens are not stored inside the data / backup file');
