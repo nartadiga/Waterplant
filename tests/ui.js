@@ -96,6 +96,10 @@ let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  '+m)}else{fai
   return de.scrollWidth+'>'+W+' '+out.slice(0,8).join(' ')});
  ok(!overflow,'no horizontal page overflow on mobile'+(overflow?': '+overflow:''));
  ok(errs.length===0,'no console/page errors on mobile '+(errs.length?JSON.stringify(errs.slice(0,3)):''));
+ await ctx.close();
+ // v1.1.1: narrow Android phones (340px) — the header title tag used to stick out past the screen edge
+ ({ctx,p,errs}=await mk(340,780));
+ ok(await p.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),'no horizontal overflow at 340px (header title wraps)');
  await ctx.close();await b.close();
  console.log(`\n${pass} passed, ${fail} failed`);process.exit(fail?1:0);
 })().catch(e=>{console.error(e);process.exit(1)});

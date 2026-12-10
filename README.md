@@ -72,6 +72,7 @@ node tests/sql.js              # supabase/schema.sql on a local PostgreSQL (skip
 - **Members (owner only):** Settings → cloud sync lists the workspace's accounts (email, role) and open invite codes. The owner can make an account owner / employee, revoke an account, or cancel an invite. A revoked device stops syncing and **wipes the workspace data** at its next connection (a device that never goes online again cannot be wiped remotely). A role change takes effect on the next sync: the device re-downloads what the new role may see.
 - **SQL:** `supabase/schema.sql` adds `workspace_members.email` and the RPCs `remove_member`, `set_member_role`, `revoke_invite` (owner only, never on yourself). Running the file again upgrades an existing project.
 - **Dark mode:** the sync / users status chips are readable (contrast ≥ 4.5:1, checked by `tests/roles.js`).
+- **Narrow phones:** the header title tag («v20 Commercial · 213 تركيبة») wraps instead of pushing the page sideways on screens ≤ 360 px (checked at 340 px by `tests/ui.js`).
 - **Version:** `package.json` is the only place to change it. `scripts/app-version.js` gives the Android `versionName` / `versionCode` (1.1.1 → 10101) and the APK names (`IdealClean-1.1.1.apk`, `IdealClean-Vendor-1.1.1.apk`); Windows file names already used it.
 - **CI:** GitHub Actions runs `tests/run-all.sh` (with PostgreSQL for `tests/sql.js`) before building; the Windows and Android builds start only if every test passes. `node tests/release.js` checks this setup.
 
