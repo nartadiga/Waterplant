@@ -55,6 +55,7 @@ select 'newer|'||(data->>'name')||'|'||(data->>'stock')::numeric from records wh
 ${as(B)}
 do $$ begin update records set deleted=true, updated_at='2026-12-05' where id='i1'; raise notice 'RES|emp_delete|allowed'; exception when others then raise notice 'RES|emp_delete|refused'; end $$;
 do $$ begin insert into records(workspace_id,collection,id,data,updated_at) values (current_setting('t.ws')::uuid,'formulas','f1','{}',now()); raise notice 'RES|emp_formula|allowed'; exception when others then raise notice 'RES|emp_formula|refused'; end $$;
+do $$ begin insert into records(workspace_id,collection,id,data,updated_at) values (current_setting('t.ws')::uuid,'ownerDraws','od1','{}',now()); raise notice 'RES|emp_draw|allowed'; exception when others then raise notice 'RES|emp_draw|refused'; end $$;
 do $$ begin insert into record_secrets(workspace_id,collection,id,data,updated_at) values (current_setting('t.ws')::uuid,'materials','m2','{}',now()); raise notice 'RES|emp_secret|allowed'; exception when others then raise notice 'RES|emp_secret|refused'; end $$;
 insert into audit_log(workspace_id,id,at,role,action) values (${W},'a1',now(),'owner','sale');
 delete from records where id='i1';
@@ -120,6 +121,7 @@ try{
   ok(/^SLES 70\|85/.test(out.newer||''),'a newer edit wins, but stock is never overwritten by an edit');
   ok(out.emp_delete==='refused','employee cannot delete (tombstone) an invoice');
   ok(out.emp_formula==='refused','employee cannot write owner-managed collections (formulas)');
+  ok(out.emp_draw==='refused','employee cannot write owner draws (v1.2.0)');
   ok(out.emp_secret==='refused','employee cannot write secrets');
   ok(out.emp_audit_read==='0','employee cannot read the audit log');
   ok(out.outsider==='0'&&out.outsider_write==='refused','another account sees nothing and cannot write into the workspace');

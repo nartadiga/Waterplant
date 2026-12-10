@@ -283,7 +283,7 @@ body.dark-mode .result,body.dark-mode .stat,body.dark-mode .table-wrap,body.dark
  <div class="stat"><small>آخر حفظ</small><strong id="statSaved" style="font-size:15px">محلي</strong></div>
 </div>
 <nav class="nav" aria-label="أقسام التطبيق">
-<button class="active" data-tab="dashboard">الرئيسية</button><button data-tab="materials">المواد الخام</button><button data-tab="invcount">📋 الجرد وتأكيد الأسعار</button><button data-tab="formulas">التركيبات</button><button data-tab="prodprice">المنتجات والأسعار</button><button data-tab="book">مكتبة الكتاب</button><button data-tab="costs">التكلفة والتسعير</button><button data-tab="trial">تجربة قبل التصنيع</button><button data-tab="quicktrial">تجريب وتسعير سريع</button><button data-tab="englab">المختبر الذكي والبدائل</button><button data-tab="labels">الملصقات وSDS والعبوات</button><button data-tab="stock">المخزون والإنتاج</button><button data-tab="buy">المشتريات والموردون</button><button data-tab="sales">المبيعات والعملاء</button><button data-tab="invoice">فاتورة مبيعات</button><button data-tab="suppliers">حسابات الموردين</button><button data-tab="returns">المرتجعات</button><button data-tab="quality">ضبط الجودة</button><button data-tab="settings">الإعدادات والنسخ الاحتياطي</button><button data-tab="aiforecast">🤖 التنبؤ الذكي AI</button><button data-tab="maintenance">⚙️ صيانة الأصول</button><button data-tab="plstatement">📊 قائمة الدخل P&L</button><button data-tab="b2bportal">🌐 بوابة B2B للعملاء</button><button data-tab="troubleshoot">🛠️ إصلاح الخلطات والعطور</button><button data-tab="tolling">🏭 التصنيع للغير والمعايرة</button><button data-tab="vansales">🚚 الفان والمناقصات والمغاسل</button><button data-tab="envsafety">♻️ معادلة الصرف والأمان</button>
+<button class="active" data-tab="dashboard">الرئيسية</button><button data-tab="materials">المواد الخام</button><button data-tab="invcount">📋 الجرد وتأكيد الأسعار</button><button data-tab="formulas">التركيبات</button><button data-tab="prodprice">المنتجات والأسعار</button><button data-tab="book">مكتبة الكتاب</button><button data-tab="costs">التكلفة والتسعير</button><button data-tab="trial">تجربة قبل التصنيع</button><button data-tab="quicktrial">تجريب وتسعير سريع</button><button data-tab="englab">المختبر الذكي والبدائل</button><button data-tab="labels">الملصقات وSDS والعبوات</button><button data-tab="stock">المخزون والإنتاج</button><button data-tab="buy">المشتريات والموردون</button><button data-tab="sales">المبيعات والعملاء</button><button data-tab="invoice">فاتورة مبيعات</button><button data-tab="suppliers">حسابات الموردين</button><button data-tab="returns">المرتجعات</button><button data-tab="quality">ضبط الجودة</button><button data-tab="settings">الإعدادات والنسخ الاحتياطي</button><button data-tab="aiforecast">🤖 التنبؤ الذكي AI</button><button data-tab="maintenance">⚙️ صيانة الأصول</button><button data-tab="plstatement">📊 قائمة الدخل P&L</button><button data-tab="ownerdraws">💼 مسحوبات المالك</button><button data-tab="b2bportal">🌐 بوابة B2B للعملاء</button><button data-tab="troubleshoot">🛠️ إصلاح الخلطات والعطور</button><button data-tab="tolling">🏭 التصنيع للغير والمعايرة</button><button data-tab="quotes">📝 عروض الأسعار</button><button data-tab="distribution">🚐 التوزيع والموزعين</button><button data-tab="vansales">🚚 سجل الفان القديم والمناقصات والمغاسل</button><button data-tab="envsafety">♻️ معادلة الصرف والأمان</button>
 </nav>
 <section id="dashboard" class="tab">
  <div class="welcome-hero"><div class="hero-copy"><span class="eyebrow">منصة إدارة التصنيع</span><h2>كل تفاصيل مصنعك، في مكان واحد.</h2><p>إدارة التركيبات والمواد الخام والتكاليف والجودة — بدقة ووضوح.</p><div class="hero-actions"><button class="primary" onclick="showTab('formulas')">＋ إنشاء تركيبة</button><button class="hero-secondary" onclick="showTab('materials')">إضافة مادة خام ←</button></div></div><div class="hero-art"><div class="flask">⚗</div><div class="bubble b1"></div><div class="bubble b2"></div><div class="bubble b3"></div><span class="hero-label">IDEAL CLEAN <small>FORMULATION LAB</small></span></div></div>
@@ -713,6 +713,9 @@ body.dark-mode .result,body.dark-mode .stat,body.dark-mode .table-wrap,body.dark
  </div>
 </section>
 
+<section id="quotes" class="tab hidden"></section>
+<section id="distribution" class="tab hidden"></section>
+<section id="ownerdraws" class="tab hidden"></section>
 <section id="vansales" class="tab hidden">
  <div class="panel">
   <h2>🚚 إدارة فان التوزيع اليومي وجرد المندوب وخطوط السير (Van Sales & Route Dispatch)</h2>
@@ -5653,7 +5656,7 @@ function icInvCompute(){
   const net=Math.max(0,gross-disc+ship);
   const payMode=g('invPayMode').value;
   const paidRaw=num(g('invPaid').value)||0,cur=g('invPaidCur').value;
-  const paidInitUSD=cur==='LBP'?paidRaw/rate:paidRaw;
+  const paidInitUSD=paidRaw>0?(icToUSD(paidRaw,cur)||0):0;
   const paid=payMode==='cash'?net:Math.min(net,Math.max(0,paidInitUSD));
   const costKnown=lines.filter(function(l){return l.valid}).every(function(l){return l.cost!==null});
   const totalCost=lines.filter(function(l){return l.valid}).reduce(function(a,l){return a+(l.cost||0)},0);
@@ -6527,7 +6530,7 @@ function icVoucherDialog(spec){
     const p=document.createElement('p');p.textContent=spec.hint||'';box.appendChild(p);
     const field=function(lab,el){const d=document.createElement('div');d.className='field';const l=document.createElement('label');l.textContent=lab;d.appendChild(l);d.appendChild(el);box.appendChild(d)};
     const amt=document.createElement('input');amt.type='number';amt.min='0';amt.step='any';amt.id='icVdAmount';amt.value=spec.amount||'';
-    const cur=document.createElement('select');cur.id='icVdCur';[['USD','$ دولار'],['LBP','L.L ليرة لبنانية']].forEach(function(o){const op=document.createElement('option');op.value=o[0];op.textContent=o[1];cur.appendChild(op)});
+    const cur=document.createElement('select');cur.id='icVdCur';icPayCurrencies().forEach(function(o){const op=document.createElement('option');op.value=o[0];op.textContent=o[1];cur.appendChild(op)});
     const note=document.createElement('input');note.id='icVdNote';note.placeholder='ملاحظة (اختياري)';
     const pr=document.createElement('input');pr.type='checkbox';pr.id='icVdPrint';const prl=document.createElement('label');prl.appendChild(pr);prl.appendChild(document.createTextNode(' طباعة السند (إيصال 80mm)'));
     field('المبلغ',amt);field('العملة',cur);field('الملاحظة',note);box.appendChild(prl);
@@ -6541,7 +6544,11 @@ function icVoucherDialog(spec){
     setTimeout(function(){amt.focus()},0);
   });
 }
-function icToUSD(amount,cur){const a=num(amount);if(!(a>0)||!Number.isFinite(a))return null;return cur==='LBP'?a/icRateLL():a}
+function icToUSD(amount,cur){const a=num(amount);if(!(a>0)||!Number.isFinite(a))return null;if(cur==='LBP')return a/icRateLL();if(!cur||cur==='USD')return a;const r=rate(cur);return r?a/r:null}
+// v1.2.0: euro is optional (Settings -> EUR). Payment/receipt currencies offered in invoices, vouchers and owner draws.
+function icEuroOn(){const e=db.settings&&db.settings.euro;return !!(e&&e.enabled&&rate('EUR'))}
+function icPayCurrencies(){const l=[['USD','$ دولار'],['LBP','L.L ليرة لبنانية']];if(icEuroOn())l.push(['EUR','€ يورو']);return l}
+function icCurLabel(c){return c==='LBP'?'L.L':c==='EUR'?'€':c==='USD'?'$':c}
 function icCustReceive(cid,amountUSD,meta){
   const c=db.customers.find(function(x){return x.id===cid});if(!c||!(amountUSD>0))return null;
   meta=meta||{};icEnsurePaid0(cid);
@@ -6594,7 +6601,7 @@ async function icQuickVoucher(kind,pid){
   saveDB();renderAll();
   if(typeof renderCustomerLedgerSummary==='function')renderCustomerLedgerSummary();
   icSupRender();
-  message('✔ '+rec.voucherNo+' — '+icDual(usd)+(r.cur==='LBP'?' (من '+fmt(num(r.amount),0)+' L.L)':''));
+  message('✔ '+rec.voucherNo+' — '+icDual(usd)+(r.cur&&r.cur!=='USD'?' (من '+fmt(num(r.amount),r.cur==='LBP'?0:2)+' '+icCurLabel(r.cur)+')':''));
   if(r.print)icVoucherPrint(rec,kind);
   return rec;
 }
@@ -6737,8 +6744,9 @@ function icPlData(){
   const inv=icValuation();
   const cashIn=sales.reduce(function(a,s){return a+(s.paid!==undefined?num(s.paid):num(s.rev))},0)+(db.customerReceipts||[]).reduce(function(a,r){return a+num(r.amountUSD)},0)+(db.supplierReceipts||[]).reduce(function(a,r){return a+num(r.amountUSD)},0);
   const cashOut=(db.supplierPayments||[]).reduce(function(a,r){return a+num(r.amountUSD)},0)+(db.customerPayouts||[]).reduce(function(a,r){return a+num(r.amountUSD)},0)+opex;
+  const draws=(db.ownerDraws||[]).filter(function(d){return !d.void}).reduce(function(a,d){return a+num(d.amountUSD)},0);
   const assets=inv.total+recv+supCredit,debts=pay+custCredit;
-  return {revenue:revenue,cogs:cogs,pkg:pkg,materialsCogs:cogs-pkg,gross:gross,opex:opex,byCat:byCat,net:gross-opex,receivables:recv,customerCredits:custCredit,payables:pay,supplierCredits:supCredit,inventory:inv,cashIn:cashIn,cashOut:cashOut,netCash:cashIn-cashOut,assets:assets,debts:debts,position:assets-debts};
+  return {draws:draws,revenue:revenue,cogs:cogs,pkg:pkg,materialsCogs:cogs-pkg,gross:gross,opex:opex,byCat:byCat,net:gross-opex,receivables:recv,customerCredits:custCredit,payables:pay,supplierCredits:supCredit,inventory:inv,cashIn:cashIn,cashOut:cashOut,netCash:cashIn-cashOut-draws,assets:assets,debts:debts,position:assets-debts};
 }
 function icPlExtended(){
   const box=document.getElementById('plStatementBox');if(!box)return null;
@@ -6765,7 +6773,7 @@ function icPlExtended(){
    +'<tr><td>أرصدة دائنة للزبائن (مستحقة لهم)</td><td>'+D(d.customerCredits)+'</td></tr>'
    +'<tr><td><b>إجمالي الديون والالتزامات</b></td><td><b>'+D(d.debts)+'</b></td></tr>'
    +'<tr><td><b>صافي المركز (أصول − ديون)</b></td><td><b class="'+(d.position<0?'ic-bad':'ic-ok')+'">'+D(d.position)+'</b></td></tr>'
-   +'<tr><td>صافي حركة النقدية (دون رصيد افتتاحي)</td><td>'+D(d.netCash)+'<br><small class="hint">قبض '+D(d.cashIn)+' · دفع ومصاريف '+D(d.cashOut)+'</small></td></tr></tbody></table></div></div>';
+   +'<tr><td>صافي حركة النقدية (دون رصيد افتتاحي)</td><td>'+D(d.netCash)+'<br><small class="hint">قبض '+D(d.cashIn)+' · دفع ومصاريف '+D(d.cashOut)+(d.draws>0?' · مسحوبات المالك '+D(d.draws)+' (لا تدخل في الربح)':'')+'</small></td></tr></tbody></table></div></div>';
   const old=document.getElementById('plExtended');if(old)old.remove();
   box.insertAdjacentHTML('beforeend',html);return d;
 }
@@ -6790,8 +6798,8 @@ const GROUPS=[
  {id:'prod',ar:'الإنتاج',en:'Production',tabs:['formulas','prodprice','book','trial','quicktrial','tolling','v19mrp','v19oee','maintenance']},
  {id:'lab',ar:'المختبر والجودة',en:'Lab & Quality',tabs:['englab','troubleshoot','quality','v19ncr','v19compat','labels','envsafety']},
  {id:'stock',ar:'المخزون والمشتريات',en:'Inventory & Purchasing',tabs:['materials','invcount','stock','buy','suppliers']},
- {id:'sales',ar:'المبيعات والعملاء',en:'Sales & Customers',tabs:['sales','invoice','returns','b2bportal','vansales']},
- {id:'fin',ar:'المالية والتكاليف',en:'Finance & Costing',tabs:['costs','plstatement','v19aging','aiforecast']},
+ {id:'sales',ar:'المبيعات والعملاء',en:'Sales & Customers',tabs:['sales','invoice','quotes','distribution','returns','b2bportal','vansales']},
+ {id:'fin',ar:'المالية والتكاليف',en:'Finance & Costing',tabs:['costs','plstatement','ownerdraws','v19aging','aiforecast']},
  {id:'set',ar:'الإعدادات والإدارة',en:'Settings & Admin',tabs:['settings','v19audit','v20license']}
 ];
 const OTHER={id:'other',ar:'أقسام أخرى',en:'Other',tabs:[]};
@@ -7129,7 +7137,7 @@ body.dark-mode #icSyncBadge[data-s="offline"],body.dark-mode #icSyncBadge[data-s
 </style>
 <script id="ic_v110_build">
 /* generated by scripts/stamp-version.js from package.json + CHANGELOG.md — do not edit by hand */
-window.IC_BUILD=Object.freeze({"version":"1.2.0","date":"2026-12-10","changelog":[{"v":"1.2.0","date":"2026-12-10","items":["تنظيف الشريط العلوي: اسم البرنامج مع رقم الإصدار الحقيقي فقط، وبطاقة «حول البرنامج والإصدار» في الإعدادات."]},{"v":"1.1.1","date":"2026-12-09","items":["تنبيه المخزون السالب بعد المزامنة، ونسخ احتياطية قبل الانضمام لمساحة العمل (تنزيل واستعادة).","إدارة أعضاء مساحة العمل: تغيير الدور وإلغاء الصلاحية، والجهاز الملغى يمسح بيانات المساحة.","تشغيل كل الاختبارات تلقائياً على GitHub قبل بناء النسخ، واسم ملف أندرويد بالإصدار."]},{"v":"1.1.0","date":"2026-12-08","items":["المزامنة السحابية الاختيارية (Supabase) بنمط الأوفلاين أولاً مع قائمة انتظار وعزل كامل لكل مساحة عمل.","المستخدمون والصلاحيات: مالك وموظف برمز PIN، وإخفاء التكاليف والتركيبات عن الموظف، وتسجيل الدور في سجل التدقيق.","رسالة تأكيد عند إغلاق نسخة ويندوز."]}]});
+window.IC_BUILD=Object.freeze({"version":"1.2.0","date":"2026-12-10","changelog":[{"v":"1.2.0","date":"2026-12-10","items":["تنظيف الشريط العلوي: اسم البرنامج مع رقم الإصدار الحقيقي فقط، وبطاقة «حول البرنامج والإصدار» في الإعدادات.","اليورو (اختياري): سعره في الشريط العلوي، ويُستخدم في الفواتير وسندات القبض والدفع ومسحوبات المالك مع تحويل تلقائي.","مسحوبات المالك (للمالك فقط): تُخصم من النقدية وتبقى منفصلة عن مصاريف المصنع وصافي الربح."]},{"v":"1.1.1","date":"2026-12-09","items":["تنبيه المخزون السالب بعد المزامنة، ونسخ احتياطية قبل الانضمام لمساحة العمل (تنزيل واستعادة).","إدارة أعضاء مساحة العمل: تغيير الدور وإلغاء الصلاحية، والجهاز الملغى يمسح بيانات المساحة.","تشغيل كل الاختبارات تلقائياً على GitHub قبل بناء النسخ، واسم ملف أندرويد بالإصدار."]},{"v":"1.1.0","date":"2026-12-08","items":["المزامنة السحابية الاختيارية (Supabase) بنمط الأوفلاين أولاً مع قائمة انتظار وعزل كامل لكل مساحة عمل.","المستخدمون والصلاحيات: مالك وموظف برمز PIN، وإخفاء التكاليف والتركيبات عن الموظف، وتسجيل الدور في سجل التدقيق.","رسالة تأكيد عند إغلاق نسخة ويندوز."]}]});
 </script>
 <script id="icV110js">
 /* =====================================================================
@@ -7156,11 +7164,11 @@ function audit(action,entity,details){try{if(typeof window.recordAuditV19==='fun
    1. USERS & ROLES
    ===================================================================== */
 // v1.2.0: 'settings' is open to employees but shows only the "about" card (CSS hides every other settings panel)
-const EMP_TABS=new Set(['dashboard','invoice','sales','returns','stock','labels','quality','maintenance','vansales','b2bportal','v19ncr','v19oee','settings']);
+const EMP_TABS=new Set(['dashboard','invoice','sales','returns','stock','labels','quality','maintenance','vansales','b2bportal','v19ncr','v19oee','settings','quotes','distribution']);
 const OWNER_FNS=['exportData','icDownloadBackup','importData','quickWhatsAppBackup','icSafeExit','seedAllMasterFormulas','restoreDeletedMasterFormulas',
   'deleteMaterial','deleteFormula','deleteQC','delCust','delSup','delPO','delRate','delExpenseItem','cancelBatch','icBomDelete',
   'togglePinLock','icInvToggleProfit','printFormula','editFormula','editMaterial','quickEditAnyMaterialPrice','updateMaterialPriceInline',
-  'icPrApply','icSupVoucher','addPO','addSup','rcvPO','saveQuoteSettings','resetQuoteSettings','icOpenPalette','runBatch','clearData'];
+  'icPrApply','icSupVoucher','addPO','addSup','rcvPO','saveQuoteSettings','resetQuoteSettings','icOpenPalette','runBatch','clearData','icAddOwnerDraw','icVoidOwnerDraw'];
 const OWNER_FN_RX=new RegExp('\\b('+OWNER_FNS.join('|')+')\\b');
 const SECRET_TEXT_RX=/تكلف|كلفة|ربح|أرباح|هامش|سعر الشراء|سعر شراء|\bcost|margin|profit/i;
 const SECRET_ID_RX=/cost|margin|profit/i;
@@ -7185,11 +7193,14 @@ function denied(what){
 window.icRoleDenied=denied;
 
 // 1a. owner-only functions
-OWNER_FNS.forEach(function(name){
+function guardOwnerFns(names){names.forEach(function(name){
   const f=window[name];if(typeof f!=='function'||f.__v110)return;
   const w=function(){if(role()!=='owner'){denied(name);return undefined}return f.apply(this,arguments)};
   w.__v110=true;w.__orig=f;window[name]=w;
-});
+})}
+guardOwnerFns(OWNER_FNS);
+// later layers (v1.2.0) define their own owner-only functions after this block has run: they register them here
+window.icGuardOwnerFns=guardOwnerFns;
 
 // 1b. tab guard
 (function(){
@@ -7377,7 +7388,7 @@ function rolesSetIdle(v){if(role()!=='owner')return;const c=rolesCfg();if(!c)ret
    2. CLOUD SYNC (Supabase, offline-first)
    ===================================================================== */
 const SY_CFG='ic_sync_cfg',SY_OUT='ic_sync_outbox',SY_SHADOW='ic_sync_shadow';
-const OWNER_ONLY=new Set(['pos','supplierReceipts','supplierPayments','purchaseReturns','suppliers','expensesList','factoryExpenses','employees','users','packProfiles']);
+const OWNER_ONLY=new Set(['pos','supplierReceipts','supplierPayments','purchaseReturns','suppliers','expensesList','factoryExpenses','employees','users','packProfiles','ownerDraws']);
 const SKIP=new Set(['auditLog']);
 // employees never upload these (owner-managed); formulas still reach them without composition/costs
 const OWNER_WRITE=new Set(Array.from(OWNER_ONLY).concat(['formulas']));
@@ -7387,7 +7398,7 @@ const SECRET_TOP={materials:['price','priceSource','priceHistory','lastPrice','s
 // placeholders for stripped fields so code that iterates them keeps working on an employee device
 const STRIP_DEFAULTS={formulas:{items:[],steps:''},batches:{used:[],rows:[],steps:[]}};
 function fillDefaults(c,rec){const d=STRIP_DEFAULTS[c];if(!d||!rec)return;for(const k in d)if(rec[k]===undefined)rec[k]=JSON.parse(JSON.stringify(d[k]))}
-const SHARED_SETTINGS=['fxRate','displayCurrency','rates'];
+const SHARED_SETTINGS=['fxRate','displayCurrency','rates','euro'];
 const SECRET_SETTINGS=['quote'];
 const NAME_RX=/^[A-Za-z][A-Za-z0-9_]{0,40}$/;
 const SEP='\u0001';
@@ -8102,7 +8113,7 @@ const B=window.IC_BUILD||{version:'',date:'',changelog:[]};
 const el=(t,a,k)=>{const e=document.createElement(t);if(a)for(const x in a){if(x==='text')e.textContent=a[x];else e.setAttribute(x,a[x])}(k||[]).forEach(c=>e.appendChild(c));return e};
 function env(){
   const ua=navigator.userAgent||'';
-  let name='المتصفح';
+  let name='تطبيق ويب (PWA)';
   if(/Electron\//.test(ua))name='تطبيق سطح المكتب (Electron)';
   else if((window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())||/; wv\)|Android.*Version\/[\d.]+.*Chrome/.test(ua))name='تطبيق أندرويد';
   const os=/Windows/.test(ua)?'Windows':/Android/.test(ua)?'Android':/Mac OS X/.test(ua)?'macOS':/Linux/.test(ua)?'Linux':'';
@@ -8129,6 +8140,147 @@ const prev=window.showTab;
 if(typeof prev==='function')window.showTab=function(id){const r=prev.apply(this,arguments);if(id==='settings')render();return r};
 window.addEventListener('online',render);window.addEventListener('offline',render);
 window.icRenderAbout=render;
+})();
+</script>
+<script id="ic_v120_20_currency">
+// v1.2.0 item 5 — optional euro: top-bar rate, Settings switch, euro in invoices / vouchers / owner draws.
+// Rates are stored like every other currency in db.settings.rates (units per 1 USD); the euro field is shown as «1 € = x $».
+(function(){
+'use strict';
+const g=id=>document.getElementById(id);
+function cfg(){db.settings=db.settings||{};db.settings.euro=db.settings.euro||{enabled:false,usdPerEur:0,updated:''};return db.settings.euro}
+function usdPerEur(){const r=rate('EUR');return r?1/r:0}
+function setRate(v){
+  const x=num(v);
+  if(!(x>=0.2&&x<=5)||!Number.isFinite(x)){message('أدخل سعر اليورو بالدولار (مثلاً 1.08).',false);refresh();return false}
+  db.settings.rates=db.settings.rates||{};db.settings.rates.EUR=1/x;
+  const c=cfg();c.usdPerEur=x;c.updated=today();
+  saveDB();renderAll();
+  message('✔ سعر اليورو اليوم: 1 € = '+fmt(x,4)+' $');return true;
+}
+function setEnabled(on){
+  const c=cfg();
+  if(on&&!(usdPerEur()>0)){message('أدخل سعر اليورو بالدولار أولاً ثم فعّل اليورو.',false);refresh();return}
+  c.enabled=!!on;saveDB();renderAll();
+}
+/* ---- top bar field ---- */
+function topBar(){
+  const on=typeof icEuroOn==='function'&&icEuroOn();
+  let w=g('fxEurWrap');
+  if(!w){
+    const ll=document.querySelector('header .fx-top');if(!ll)return;
+    w=document.createElement('label');w.className='fx-top';w.id='fxEurWrap';
+    const a=document.createElement('span');a.textContent='€ 1 =';
+    const i=document.createElement('input');i.id='fxEurTop';i.type='number';i.min='0.01';i.step='any';i.setAttribute('aria-label','سعر اليورو بالدولار');
+    const b=document.createElement('span');b.textContent='$';
+    w.append(a,i,b);ll.insertAdjacentElement('afterend',w);
+    i.addEventListener('change',()=>setRate(i.value));
+  }
+  w.hidden=!on;w.style.display=on?'':'none';
+  const i=g('fxEurTop');
+  if(on&&document.activeElement!==i)i.value=String(Math.round(usdPerEur()*10000)/10000);
+  const fresh=cfg().updated===today();
+  w.classList.toggle('stale',on&&!fresh);
+  w.title=fresh?'سعر اليورو محدّث اليوم':'⚠ لم يُحدَّث سعر اليورو اليوم';
+}
+/* ---- Settings panel ---- */
+function panel(){
+  const sec=g('settings');if(!sec)return;
+  let p=g('icEuroPanel');
+  if(!p){
+    p=document.createElement('div');p.className='panel';p.id='icEuroPanel';
+    const cur=[...sec.children].find(e=>e.classList.contains('panel')&&/العملات وأسعار الصرف/.test(e.textContent.slice(0,60)));
+    if(cur)cur.insertAdjacentElement('afterend',p);else sec.appendChild(p);
+    p.innerHTML='<h2>€ اليورو (EUR)</h2><p class="hint">اختياري. عند تفعيله يظهر سعره في الشريط العلوي بجانب الليرة، ويصبح متاحاً كعملة دفع في الفواتير وسندات القبض والدفع ومسحوبات المالك، مع تحويل تلقائي إلى الدولار.</p>'
+     +'<div class="row" style="align-items:end;gap:14px"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="icEuroOn"> تفعيل اليورو</label>'
+     +'<div class="field" style="margin:0"><label for="icEuroRate">1 يورو = ؟ دولار</label><input id="icEuroRate" type="number" min="0.01" step="any" style="width:140px"></div>'
+     +'<button class="primary small" id="icEuroSave" type="button">حفظ السعر</button></div><p class="hint" id="icEuroNote" style="margin-top:8px"></p>';
+    g('icEuroOn').addEventListener('change',e=>setEnabled(e.target.checked));
+    g('icEuroSave').addEventListener('click',()=>setRate(g('icEuroRate').value));
+  }
+  g('icEuroOn').checked=!!cfg().enabled;
+  if(document.activeElement!==g('icEuroRate'))g('icEuroRate').value=usdPerEur()?String(Math.round(usdPerEur()*10000)/10000):'';
+  const e=usdPerEur();
+  g('icEuroNote').textContent=e?('1 € = '+fmt(e,4)+' $ ≈ '+fmt(Math.round(e*icRateLL()),0)+' L.L'+(cfg().updated?' · آخر تحديث: '+cfg().updated:'')):'لم يُدخل سعر اليورو بعد.';
+}
+/* ---- invoice first-payment currency ---- */
+function paySelects(){
+  const s=g('invPaidCur');if(!s)return;
+  const want=icPayCurrencies().map(o=>o[0]);
+  if([...s.options].map(o=>o.value).join()===want.join())return;
+  const keep=s.value;s.innerHTML='';
+  icPayCurrencies().forEach(o=>{const op=document.createElement('option');op.value=o[0];op.textContent=o[0]==='USD'?'$':o[0]==='LBP'?'L.L':'€';s.appendChild(op)});
+  s.value=want.includes(keep)?keep:'USD';
+}
+function refresh(){try{topBar();panel();paySelects()}catch(e){console.warn('v120 currency',e)}}
+/* every amount shown as «$ · L.L» also gets «· €» when the euro is on */
+const dual=window.icDual;
+if(typeof dual==='function')window.icDual=function(usd,r){let s=dual.apply(this,arguments);if(icEuroOn()&&Number.isFinite(usd))s+=' · €'+fmt(usd*rate('EUR'),2);return s};
+const ra=window.renderAll;
+if(typeof ra==='function')window.renderAll=function(){const r=ra.apply(this,arguments);refresh();return r};
+const st=window.showTab;
+if(typeof st==='function')window.showTab=function(id){const r=st.apply(this,arguments);if(id==='settings'||id==='invoice')refresh();return r};
+window.icEuro={setRate:setRate,setEnabled:setEnabled,usdPerEur:usdPerEur,refresh:refresh};
+refresh();
+})();
+</script>
+<script id="ic_v120_30_ownerdraws">
+// v1.2.0 item 4 — owner draws (owner only). They leave the cash box but are NOT an operating expense:
+// icPlData() subtracts them from net cash only, never from the net profit. Records are never removed (void flag), so sync stays append-only.
+(function(){
+'use strict';
+const g=id=>document.getElementById(id);
+const E=s=>escapeHtml(s);
+const D=v=>'<span dir="ltr">'+icDual(v)+'</span>'; // amounts are LTR text inside an RTL page
+const live=()=>(db.ownerDraws||[]).filter(d=>!d.void);
+function draw(){
+  const sec=g('ownerdraws');if(!sec)return;
+  const L=live(),mon=today().slice(0,7);
+  const sum=a=>a.reduce((x,d)=>x+num(d.amountUSD),0);
+  const byCur={};L.forEach(d=>{byCur[d.cur]=(byCur[d.cur]||0)+num(d.amountOrig)});
+  const pl=typeof icPlData==='function'?icPlData():{cashIn:0,cashOut:0,draws:0,netCash:0};
+  const curOpts=icPayCurrencies().map(o=>'<option value="'+o[0]+'">'+E(o[1])+'</option>').join('');
+  const rows=(db.ownerDraws||[]).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))||0).map(d=>
+    '<tr'+(d.void?' style="opacity:.5;text-decoration:line-through"':'')+'><td>'+E(d.date)+'</td><td>'+E(d.note||'—')+'</td><td dir="ltr">'+fmt(num(d.amountOrig),d.cur==='LBP'?0:2)+' '+E(icCurLabel(d.cur))+'</td><td>'+D(num(d.amountUSD))+'</td><td>'+(d.void?'<span class="tag low">ملغى</span>':'<button class="soft small" data-void="'+E(d.id)+'">إلغاء</button>')+'</td></tr>').join('');
+  sec.innerHTML='<div class="panel"><h2>💼 مسحوبات المالك (مصروف صاحب العمل)</h2>'
+   +'<p class="hint">مبالغ يسحبها المالك لنفسه من الصندوق. تُخصم من رصيد النقدية، وتبقى <b>منفصلة تماماً</b> عن مصاريف تشغيل المصنع، فلا تقلّل صافي ربح المعمل الحقيقي. للمالك فقط.</p>'
+   +'<div class="grid"><div class="field"><label for="odDate">التاريخ</label><input id="odDate" type="date" value="'+today()+'"></div>'
+   +'<div class="field"><label for="odAmt">المبلغ</label><div class="row"><input id="odAmt" type="number" min="0" step="any"><select id="odCur" style="width:130px">'+curOpts+'</select></div></div>'
+   +'<div class="field"><label for="odNote">البيان (اختياري)</label><input id="odNote" placeholder="مثلاً: مصروف شخصي"></div></div>'
+   +'<div class="row" style="margin-top:10px"><button class="primary" id="odAdd" type="button">تسجيل مسحوب</button></div></div>'
+   +'<div class="panel"><h2>الصندوق والمسحوبات</h2><div class="table-wrap"><table><tbody>'
+   +'<tr><td>مسحوبات هذا الشهر</td><td><b>'+D(sum(L.filter(d=>String(d.date).slice(0,7)===mon)))+'</b></td></tr>'
+   +'<tr><td>إجمالي المسحوبات</td><td><b>'+D(sum(L))+'</b><br><small class="hint">'+Object.keys(byCur).map(c=>fmt(byCur[c],c==='LBP'?0:2)+' '+E(icCurLabel(c))).join(' · ')+'</small></td></tr>'
+   +'<tr><td>قبض (مبيعات وسندات)</td><td>'+D(pl.cashIn)+'</td></tr>'
+   +'<tr><td>دفع ومصاريف تشغيل المصنع</td><td>'+D(pl.cashOut)+'</td></tr>'
+   +'<tr><td>مسحوبات المالك</td><td>'+D(pl.draws)+'</td></tr>'
+   +'<tr><td><b>صافي النقدية بعد المسحوبات</b> <small class="hint">(دون رصيد افتتاحي)</small></td><td><b class="'+(pl.netCash<0?'ic-bad':'ic-ok')+'">'+D(pl.netCash)+'</b></td></tr>'
+   +'</tbody></table></div></div>'
+   +'<div class="panel"><h2>سجل المسحوبات</h2><div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>البيان</th><th>المبلغ</th><th>بالدولار / الليرة</th><th></th></tr></thead><tbody>'
+   +(rows||'<tr><td colspan="5" class="empty">لا توجد مسحوبات مسجلة.</td></tr>')+'</tbody></table></div></div>';
+  g('odAdd').addEventListener('click',()=>window.icAddOwnerDraw({date:g('odDate').value,amount:g('odAmt').value,cur:g('odCur').value,note:g('odNote').value}));
+  sec.querySelectorAll('[data-void]').forEach(b=>b.addEventListener('click',()=>window.icVoidOwnerDraw(b.dataset.void)));
+}
+window.icAddOwnerDraw=function(r){
+  r=r||{};const cur=r.cur||'USD',usd=icToUSD(r.amount,cur);
+  if(usd===null){message('أدخل مبلغاً صحيحاً أكبر من صفر وبعملة لها سعر صرف.',false);return null}
+  if(!icPayCurrencies().some(o=>o[0]===cur)){message('هذه العملة غير مفعّلة.',false);return null}
+  const rec={id:uid(),date:r.date||today(),amountOrig:num(r.amount),cur:cur,amountUSD:usd,fx:cur==='USD'?1:cur==='LBP'?icRateLL():rate(cur),note:String(r.note||'').trim().slice(0,200),void:false};
+  db.ownerDraws=db.ownerDraws||[];db.ownerDraws.push(rec);
+  try{recordAuditV19('مسحوب مالك',rec.note||'—',fmt(rec.amountOrig,2)+' '+cur+' ≈ $'+fmt(usd,2))}catch(e){}
+  saveDB();draw();message('✔ سُجّل مسحوب المالك: '+icDual(usd));return rec;
+};
+window.icVoidOwnerDraw=async function(id){
+  const d=(db.ownerDraws||[]).find(x=>x.id===id);if(!d||d.void)return false;
+  if(!(await uiConfirm('إلغاء هذا المسحوب؟ يبقى ظاهراً مشطوباً في السجل ولا يُحذف.',{danger:true,okText:'إلغاء المسحوب'})))return false;
+  d.void=true;d.voidAt=today();
+  try{recordAuditV19('إلغاء مسحوب مالك',d.note||'—',fmt(d.amountOrig,2)+' '+d.cur)}catch(e){}
+  saveDB();draw();return true;
+};
+const st=window.showTab;
+if(typeof st==='function')window.showTab=function(id){const r=st.apply(this,arguments);if(id==='ownerdraws')draw();return r};
+window.icRenderOwnerDraws=draw;
+window.icGuardOwnerFns(['icAddOwnerDraw','icVoidOwnerDraw']);
 })();
 </script>
 <!-- ===== v1.2.0 end ===== -->

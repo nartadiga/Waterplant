@@ -5,9 +5,9 @@ const http = require('http');
 const { URL } = require('url');
 
 const OWNER_WRITE = new Set(['formulas', 'expensesList', 'factoryExpenses', 'kpiTargets', 'users', 'employees', 'settings',
-  'pos', 'suppliers', 'supplierReceipts', 'supplierPayments', 'purchaseReturns', 'packProfiles']);
+  'pos', 'suppliers', 'supplierReceipts', 'supplierPayments', 'purchaseReturns', 'packProfiles', 'ownerDraws']);
 const PROTECTED = new Set(['invoices', 'sales', 'customerReceipts', 'customerPayouts', 'creditNotes', 'deposits',
-  'supplierReceipts', 'supplierPayments', 'purchaseReturns', 'pos', 'batches']);
+  'supplierReceipts', 'supplierPayments', 'purchaseReturns', 'pos', 'batches', 'ownerDraws']);
 const COUNTERS = { materials: ['stock'], packaging: ['stock'], batches: ['sold'] };
 
 function createMockSupabase() {

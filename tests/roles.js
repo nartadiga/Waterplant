@@ -55,6 +55,9 @@ const vis=(p,sel)=>p.evaluate(s=>{const e=document.querySelector(s);if(!e)return
   return {dl,cust:db.customers.length===n0,bat:db.batches.length===b0}});
  ok(blocked.dl===0,'employee cannot export / download a full backup');
  ok(blocked.cust&&blocked.bat,'employee cannot delete customers, cancel batches or wipe all data');
+ // v1.2.0: owner draws are owner-only (function refused, tab hidden, nothing recorded)
+ const od=await p.evaluate(()=>{const n0=(db.ownerDraws||[]).length;const r=icAddOwnerDraw({amount:'50',cur:'USD',note:'x'});return {r:r,same:(db.ownerDraws||[]).length===n0,tab:[...document.querySelectorAll('.nav button[data-tab="ownerdraws"]')].every(b=>b.hasAttribute('data-v110-hide')||getComputedStyle(b).display==='none')}});
+ ok(!od.r&&od.same&&od.tab,'employee cannot record owner draws and does not see the owner-draws section');
  // secrets masked in allowed sections
  await p.evaluate(()=>showTab('sales'));await p.waitForTimeout(300);
  const m=await p.evaluate(()=>{const vis=e=>e&&e.getClientRects().length>0&&getComputedStyle(e).display!=='none';

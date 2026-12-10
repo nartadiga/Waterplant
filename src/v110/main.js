@@ -22,11 +22,11 @@ function audit(action,entity,details){try{if(typeof window.recordAuditV19==='fun
    1. USERS & ROLES
    ===================================================================== */
 // v1.2.0: 'settings' is open to employees but shows only the "about" card (CSS hides every other settings panel)
-const EMP_TABS=new Set(['dashboard','invoice','sales','returns','stock','labels','quality','maintenance','vansales','b2bportal','v19ncr','v19oee','settings']);
+const EMP_TABS=new Set(['dashboard','invoice','sales','returns','stock','labels','quality','maintenance','vansales','b2bportal','v19ncr','v19oee','settings','quotes','distribution']);
 const OWNER_FNS=['exportData','icDownloadBackup','importData','quickWhatsAppBackup','icSafeExit','seedAllMasterFormulas','restoreDeletedMasterFormulas',
   'deleteMaterial','deleteFormula','deleteQC','delCust','delSup','delPO','delRate','delExpenseItem','cancelBatch','icBomDelete',
   'togglePinLock','icInvToggleProfit','printFormula','editFormula','editMaterial','quickEditAnyMaterialPrice','updateMaterialPriceInline',
-  'icPrApply','icSupVoucher','addPO','addSup','rcvPO','saveQuoteSettings','resetQuoteSettings','icOpenPalette','runBatch','clearData'];
+  'icPrApply','icSupVoucher','addPO','addSup','rcvPO','saveQuoteSettings','resetQuoteSettings','icOpenPalette','runBatch','clearData','icAddOwnerDraw','icVoidOwnerDraw'];
 const OWNER_FN_RX=new RegExp('\\b('+OWNER_FNS.join('|')+')\\b');
 const SECRET_TEXT_RX=/تكلف|كلفة|ربح|أرباح|هامش|سعر الشراء|سعر شراء|\bcost|margin|profit/i;
 const SECRET_ID_RX=/cost|margin|profit/i;
@@ -51,11 +51,14 @@ function denied(what){
 window.icRoleDenied=denied;
 
 // 1a. owner-only functions
-OWNER_FNS.forEach(function(name){
+function guardOwnerFns(names){names.forEach(function(name){
   const f=window[name];if(typeof f!=='function'||f.__v110)return;
   const w=function(){if(role()!=='owner'){denied(name);return undefined}return f.apply(this,arguments)};
   w.__v110=true;w.__orig=f;window[name]=w;
-});
+})}
+guardOwnerFns(OWNER_FNS);
+// later layers (v1.2.0) define their own owner-only functions after this block has run: they register them here
+window.icGuardOwnerFns=guardOwnerFns;
 
 // 1b. tab guard
 (function(){
@@ -243,7 +246,7 @@ function rolesSetIdle(v){if(role()!=='owner')return;const c=rolesCfg();if(!c)ret
    2. CLOUD SYNC (Supabase, offline-first)
    ===================================================================== */
 const SY_CFG='ic_sync_cfg',SY_OUT='ic_sync_outbox',SY_SHADOW='ic_sync_shadow';
-const OWNER_ONLY=new Set(['pos','supplierReceipts','supplierPayments','purchaseReturns','suppliers','expensesList','factoryExpenses','employees','users','packProfiles']);
+const OWNER_ONLY=new Set(['pos','supplierReceipts','supplierPayments','purchaseReturns','suppliers','expensesList','factoryExpenses','employees','users','packProfiles','ownerDraws']);
 const SKIP=new Set(['auditLog']);
 // employees never upload these (owner-managed); formulas still reach them without composition/costs
 const OWNER_WRITE=new Set(Array.from(OWNER_ONLY).concat(['formulas']));
@@ -253,7 +256,7 @@ const SECRET_TOP={materials:['price','priceSource','priceHistory','lastPrice','s
 // placeholders for stripped fields so code that iterates them keeps working on an employee device
 const STRIP_DEFAULTS={formulas:{items:[],steps:''},batches:{used:[],rows:[],steps:[]}};
 function fillDefaults(c,rec){const d=STRIP_DEFAULTS[c];if(!d||!rec)return;for(const k in d)if(rec[k]===undefined)rec[k]=JSON.parse(JSON.stringify(d[k]))}
-const SHARED_SETTINGS=['fxRate','displayCurrency','rates'];
+const SHARED_SETTINGS=['fxRate','displayCurrency','rates','euro'];
 const SECRET_SETTINGS=['quote'];
 const NAME_RX=/^[A-Za-z][A-Za-z0-9_]{0,40}$/;
 const SEP='\u0001';

@@ -66,14 +66,16 @@ $$;
 create table if not exists public.owner_write_collections (collection text primary key);
 insert into public.owner_write_collections(collection) values
   ('formulas'),('expensesList'),('factoryExpenses'),('kpiTargets'),('users'),('employees'),('settings'),
-  ('pos'),('suppliers'),('supplierReceipts'),('supplierPayments'),('purchaseReturns'),('packProfiles')
+  ('pos'),('suppliers'),('supplierReceipts'),('supplierPayments'),('purchaseReturns'),('packProfiles'),
+  ('ownerDraws')   -- v1.2.0: owner's personal draws (never visible to employees)
 on conflict do nothing;
 
 -- Collections whose rows may be soft-deleted only by the owner (invoices & money never vanish)
 create table if not exists public.protected_collections (collection text primary key);
 insert into public.protected_collections(collection) values
   ('invoices'),('sales'),('customerReceipts'),('customerPayouts'),('creditNotes'),('deposits'),
-  ('supplierReceipts'),('supplierPayments'),('purchaseReturns'),('pos'),('batches')
+  ('supplierReceipts'),('supplierPayments'),('purchaseReturns'),('pos'),('batches'),
+  ('ownerDraws')   -- v1.2.0
 on conflict do nothing;
 
 -- Numeric fields that are NEVER overwritten by last-write-wins; they change only through ledger deltas

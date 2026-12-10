@@ -5,7 +5,7 @@ const B=window.IC_BUILD||{version:'',date:'',changelog:[]};
 const el=(t,a,k)=>{const e=document.createElement(t);if(a)for(const x in a){if(x==='text')e.textContent=a[x];else e.setAttribute(x,a[x])}(k||[]).forEach(c=>e.appendChild(c));return e};
 function env(){
   const ua=navigator.userAgent||'';
-  let name='المتصفح';
+  let name='تطبيق ويب (PWA)';
   if(/Electron\//.test(ua))name='تطبيق سطح المكتب (Electron)';
   else if((window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())||/; wv\)|Android.*Version\/[\d.]+.*Chrome/.test(ua))name='تطبيق أندرويد';
   const os=/Windows/.test(ua)?'Windows':/Android/.test(ua)?'Android':/Mac OS X/.test(ua)?'macOS':/Linux/.test(ua)?'Linux':'';

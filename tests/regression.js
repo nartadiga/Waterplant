@@ -11,8 +11,11 @@ const SRC=fs.readFileSync(FILE,'utf8'),appDefines=n=>new RegExp('(function\\s+'+
 const lf=lost(base.fns,cur.fns).filter(appDefines),li=lost(base.ids,cur.ids);
 chk(lf.length===0,'no global function removed'+(lf.length?': '+lf.join(', '):''));
 chk(li.length===0,'no element id removed'+(li.length?': '+li.join(', '):''));
-chk(JSON.stringify(base.navBtns)===JSON.stringify(cur.navBtns),'same 34 tabs (data-tab)');
-chk(JSON.stringify(base.sections)===JSON.stringify(cur.sections),'same sections');
+// the baseline tabs/sections must all still exist (in the same relative order); new sections added since are listed, not an error
+const subseq=(old,now)=>{let i=0;for(const x of now)if(x===old[i])i++;return i===old.length};
+const newTabs=cur.navBtns.filter(x=>!base.navBtns.includes(x)),newSecs=cur.sections.filter(x=>!base.sections.includes(x));
+chk(subseq(base.navBtns,cur.navBtns),'all '+base.navBtns.length+' original tabs (data-tab) still exist'+(newTabs.length?' (+'+newTabs.length+' new: '+newTabs.join(', ')+')':''));
+chk(subseq(base.sections,cur.sections),'all original sections still exist'+(newSecs.length?' (+'+newSecs.length+' new)':''));
 chk(cur.formulas===213&&cur.badFormulas===0,'213 formulas, all sum to 100%');
 chk(cur.materials===base.materials,'same seeded material count ('+cur.materials+')');
 chk(cur.errors.length===0,'no console/page errors on load');

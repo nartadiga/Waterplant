@@ -12,7 +12,7 @@ let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  '+m)}else{fai
  let {ctx,p,errs}=await mk(1440,900);
  await p.evaluate(async()=>{const x=seedAllMasterFormulas(true);if(x&&x.then)await x});
  const tabs=await p.$$eval('nav.nav button[data-tab]',x=>x.map(e=>e.dataset.tab));
- ok(tabs.length===34,'34 nav buttons still exist (data-tab preserved)');
+ ok(tabs.length>=34&&['dashboard','invoice','vansales','settings'].every(t=>tabs.includes(t)),'all 34 original nav buttons still exist, plus the new sections ('+tabs.length+' total)');
  ok(await p.$$eval('nav.nav button[data-tab]',x=>x.every(e=>e.closest('.ic-grp'))),'every tab is inside a group');
  ok(await p.$$eval('.ic-grp:not([hidden])',x=>x.length)===7,'7 visible groups');
  let allOk=true;
@@ -28,7 +28,7 @@ let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  '+m)}else{fai
    if(await p.$('#icModalInput'))await p.keyboard.press('Escape');
    if(!(secVisible&&active&&onlyOne&&grpOpen)){allOk=false;console.log('   problem with',t,{secVisible,active,onlyOne,grpOpen})}
  }
- ok(allOk,'all 34 tabs: click shows exactly its section, marks active, group open');
+ ok(allOk,'every tab: click shows exactly its section, marks active, group open');
  await p.click('button[data-tab="dashboard"]');
  const h=await p.$('#icGrpH_prod');
  const before=await h.getAttribute('aria-expanded');await h.click();

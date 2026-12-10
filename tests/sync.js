@@ -40,6 +40,7 @@ async function sell(p,bid,qty,price){
   db.batches.push({id:'b1',lot:'SY-1',date:'2026-01-01',fid:f.id,name:f.name,qty:100,basis:f.basis||'kg',cost:250,used:[{id:'m-x',n:5}],rows:[],st:'released',steps:[],qc:null,rel:null,sold:0,exp:'2099-01-01',recalled:false});
   const m=db.materials.find(x=>!/ماء|water/i.test(x.name)&&!x.alwaysAvail);m.price=3.25;m.stock=40;
   db.suppliers.push({id:'sp1',name:'مورد سري',phone:'1'});
+  db.ownerDraws=[{id:'od1',date:today(),amountOrig:100,cur:'EUR',amountUSD:108,fx:0.9259,note:'سحب شخصي سري',void:false}];
   saveDB();return {fid:f.id,mid:m.id,items:f.items.length}});
  ok(await A.p.evaluate(()=>icSyncPendingCount()===0&&!document.getElementById('icSyncBadge')),'sync is off until configured: nothing queued, no badge (local-only mode unchanged)');
  await login(A.p,url,'owner@test.local','owner-pass-1');
@@ -57,6 +58,7 @@ async function sell(p,bid,qty,price){
  const fr=mock.rec('formulas',S.fid),fs=mock.sec('formulas',S.fid);
  ok(fr&&fr.data.items===undefined&&fr.data.steps===undefined&&fr.data.pricing&&fs&&fs.data.items.length===S.items,'formula composition only in secrets; shared copy has name + prices for invoicing');
  ok(!mock.rec('suppliers','sp1')&&!!mock.sec('suppliers','sp1'),'owner-only collections (suppliers) are stored only as secrets');
+ ok(!mock.rec('ownerDraws','od1')&&!!mock.sec('ownerDraws','od1'),'owner draws are stored only as secrets (v1.2.0)');
  // ---------- invite + employee device B
  await A.p.evaluate(()=>[...document.querySelectorAll('#icSyncPanel button')].find(x=>x.textContent==='رمز دعوة لموظف').click());
  await A.p.waitForFunction(()=>/inv-/.test((document.getElementById('icSyInviteOut')||{}).textContent||''),null,{timeout:5000});
@@ -68,13 +70,13 @@ async function sell(p,bid,qty,price){
  await B.p.evaluate(()=>[...document.querySelectorAll('#icSyncPanel button')].find(x=>x.textContent==='انضمام').click());
  await B.p.waitForFunction(()=>icSyncState().role==='employee'&&icSyncState().status==='ok'&&db.batches.some(x=>x.id==='b1'),null,{timeout:20000});
  const eb=await B.p.evaluate(a=>{const bt=db.batches.find(x=>x.id==='b1'),f=db.formulas.find(x=>x.id===a.fid),m=db.materials.find(x=>x.id===a.mid);
-   return {cost:bt.cost,used:bt.used,sold:bt.sold,fItems:f&&f.items,fPricing:!!(f&&f.pricing),mPrice:m&&m.price,mStock:m&&m.stock,sup:db.suppliers.length,local:db.customers.some(c=>c.id==='local-only'),c1:db.customers.some(c=>c.id==='c1')}},S);
+   return {cost:bt.cost,used:bt.used,sold:bt.sold,fItems:f&&f.items,fPricing:!!(f&&f.pricing),mPrice:m&&m.price,mStock:m&&m.stock,sup:db.suppliers.length,od:(db.ownerDraws||[]).length,local:db.customers.some(c=>c.id==='local-only'),c1:db.customers.some(c=>c.id==='c1')}},S);
  ok(await B.p.evaluate(()=>!!(db.settings.roles&&db.settings.roles.enabled)&&db.settings.roles.users.some(u=>u.role==='owner')),'joining with an employee account first requires an owner PIN on that device (settings stay protected)');
  ok(eb.c1&&!eb.local,'employee device joined: workspace data replaced the device\'s old local data');
  ok(eb.cost===undefined&&Array.isArray(eb.used)&&eb.used.length===0,'employee device has no batch cost and no materials-used list');
  ok(Array.isArray(eb.fItems)&&eb.fItems.length===0&&eb.fPricing,'employee device gets formulas without composition (prices kept for invoicing)');
  ok(eb.mPrice===undefined&&eb.mStock===40,'employee device sees material stock but not purchase price');
- ok(eb.sup===0,'owner-only collections never reach the employee device');
+ ok(eb.sup===0&&eb.od===0,'owner-only collections (suppliers, owner draws) never reach the employee device');
  // ---------- offline invoice on B, online sale on A, same batch
  await B.ctx.setOffline(true);
  const invB=await sell(B.p,'b1',10,10);
