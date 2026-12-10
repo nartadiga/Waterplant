@@ -1,0 +1,16 @@
+/* ===== v1.2.0: sales & distribution layer ===== */
+/* header: clean brand + small real-version pill */
+.ic-ver{font-size:11px;font-weight:600;line-height:1.5;padding:1px 8px;border-radius:999px;border:1px solid var(--ic-line,#d8e3ef);color:var(--ic-mut,#64748b);vertical-align:middle;direction:ltr}
+.ic-ver:empty{display:none}
+/* the blue "safe exit" button next to English: its icon was red on blue (unreadable in dark mode) -> white */
+.top-actions #safeExitBtn,body.dark-mode .top-actions #safeExitBtn{color:#fff!important}
+/* about card */
+#icAboutCard .ic-about-grid{display:grid;grid-template-columns:150px 1fr;gap:8px 18px;align-items:baseline;margin:10px 0}
+#icAboutCard .ic-about-grid dt{color:var(--ic-mut,#64748b);font-size:13px}
+#icAboutCard .ic-about-grid dd{margin:0;font-weight:600}
+#icAboutCard details{margin-top:8px}
+#icAboutCard summary{cursor:pointer;font-weight:700}
+#icAboutCard .ic-cl h4{margin:12px 0 4px;font-size:14px}
+#icAboutCard .ic-cl ul{margin:0;padding-inline-start:20px;font-size:13px;line-height:1.7}
+/* employees may open Settings but see only the about card */
+body.ic-role-employee #settings>*:not(#icAboutCard){display:none!important}

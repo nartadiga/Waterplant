@@ -38,11 +38,17 @@ const vis=(p,sel)=>p.evaluate(s=>{const e=document.querySelector(s);if(!e)return
  await p.fill('#icRolePin','1357');await p.click('#icRoleGo');await p.waitForTimeout(500);
  ok(await p.evaluate(()=>!document.getElementById('icRoleLock')&&icCurrentRole()==='employee'),'employee logs in with their PIN');
  const nav=await p.evaluate(()=>{const v=[...document.querySelectorAll('.nav button[data-tab]')].filter(b=>!b.hasAttribute('data-v110-hide')&&getComputedStyle(b).display!=='none').map(b=>b.dataset.tab);return v});
- const banned=['formulas','costs','plstatement','prodprice','materials','buy','suppliers','settings','v20license','book','trial','quicktrial','englab','aiforecast','tolling','v19audit','invcount','v19mrp','v19compat'];
- ok(banned.every(t=>!nav.includes(t)),'employee menu hides formulas, costs, P&L, prices, purchases, settings, licence, audit…');
+ const banned=['formulas','costs','plstatement','prodprice','materials','buy','suppliers','v20license','book','trial','quicktrial','englab','aiforecast','tolling','v19audit','invcount','v19mrp','v19compat'];
+ ok(banned.every(t=>!nav.includes(t)),'employee menu hides formulas, costs, P&L, prices, purchases, licence, audit…');
  ok(['invoice','sales','stock','returns','dashboard'].every(t=>nav.includes(t)),'employee keeps invoices, sales, stock, returns, dashboard ('+nav.length+' sections)');
- for(const t of ['formulas','plstatement','settings','v20license','costs']){await p.evaluate(t=>showTab(t),t);}
- ok(await p.evaluate(()=>['formulas','plstatement','settings','v20license','costs'].every(t=>document.getElementById(t).classList.contains('hidden'))),'opening a hidden section directly (showTab) is refused');
+ for(const t of ['formulas','plstatement','v20license','costs']){await p.evaluate(t=>showTab(t),t);}
+ ok(await p.evaluate(()=>['formulas','plstatement','v20license','costs'].every(t=>document.getElementById(t).classList.contains('hidden'))),'opening a hidden section directly (showTab) is refused');
+ // v1.2.0: Settings is open to the employee but shows ONLY the «about the program» card
+ await p.evaluate(()=>showTab('settings'));await p.waitForTimeout(300);
+ const stg=await p.evaluate(()=>{const sec=document.getElementById('settings');const shown=[...sec.children].filter(e=>getComputedStyle(e).display!=='none');return {open:!sec.classList.contains('hidden'),ids:shown.map(e=>e.id),text:sec.innerText}});
+ ok(stg.open&&stg.ids.length===1&&stg.ids[0]==='icAboutCard','employee opens Settings and sees only the about card (no users, sync, backup, currency, company panels)');
+ ok(/v\d+\.\d+\.\d+/.test(stg.text)&&/موظف/.test(stg.text),'the about card shows the version and the current role (employee)');
+ ok(await p.evaluate(()=>!/Supabase|Anon|رمز دعوة|تصدير نسخة|ترخيص/.test(document.getElementById('settings').innerText)),'no sync, backup or licence text leaks into the employee Settings view');
  // blocked actions
  const blocked=await p.evaluate(async()=>{let dl=0;const o=URL.createObjectURL;URL.createObjectURL=function(){dl++;return o.apply(this,arguments)};
   const n0=db.customers.length,b0=db.batches.length;exportData();icDownloadBackup();delCust('c1');await cancelBatch('b1');togglePinLock();await clearData();URL.createObjectURL=o;

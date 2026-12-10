@@ -43,5 +43,10 @@ try{
   ok(g.includes('versionCode '+versionCode)&&g.includes('versionName "'+pkg.version+'"'),'patch-android.js writes versionName "'+pkg.version+'" / versionCode '+versionCode);
   ok(/android\.permission\.INTERNET/.test(fs.readFileSync(path.join(tmp,'android','app','src','main','AndroidManifest.xml'),'utf8')),'INTERNET permission kept (needed for cloud sync)');
 }finally{fs.rmSync(tmp,{recursive:true,force:true})}
-ok(html.includes("const V110='"+pkg.version+"'"),'in-app sync/roles module reports the same version');
+// the version shown in the app is stamped from package.json + CHANGELOG.md, and the single HTML file is exactly what src/ produces
+const stamp=require(path.join(ROOT,'scripts','stamp-version.js'));
+ok(fs.readFileSync(path.join(ROOT,'src','v110','build.js'),'utf8')===stamp.build(),'src/v110/build.js is stamped from the current package.json + CHANGELOG.md (run: npm run stamp)');
+let injectOk=true;try{execFileSync('node',[path.join(ROOT,'scripts','inject-blocks.js'),'--check'],{stdio:'pipe'})}catch(e){injectOk=false}
+ok(injectOk,'IdealClean.html is exactly what src/ produces (run: node scripts/inject-blocks.js)');
+ok(!/^const V110='\d/m.test(fs.readFileSync(path.join(ROOT,'src','v110','main.js'),'utf8')),'no hard-coded version inside the sync/roles module');
 console.log(`release: ${pass} passed, ${fail} failed`);process.exit(fail?1:0);
