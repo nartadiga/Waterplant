@@ -91,8 +91,10 @@ let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  '+m)}else{fai
  ok(!(await vis(p,'nav.nav')),'drawer closes after choosing a tab');
  await p.click('#icNavToggle');await p.keyboard.press('Escape');await p.waitForTimeout(300);
  ok(!(await vis(p,'nav.nav')),'Esc closes drawer');
- const overflow=await p.evaluate(()=>document.documentElement.scrollWidth>document.documentElement.clientWidth+1);
- ok(!overflow,'no horizontal page overflow on mobile');
+ const overflow=await p.evaluate(()=>{const de=document.documentElement;if(de.scrollWidth<=de.clientWidth+1)return '';
+  const W=de.clientWidth,out=[];for(const e of document.querySelectorAll('body *')){const r=e.getBoundingClientRect();if(r.width&&(r.right>W+1||r.left<-1)&&getComputedStyle(e).position!=='fixed'){let a=e.parentElement,clipped=false;while(a&&a!==document.body){const o=getComputedStyle(a).overflowX;if(o!=='visible'){clipped=true;break}a=a.parentElement}if(!clipped)out.push((e.id?'#'+e.id:e.tagName.toLowerCase()+'.'+[...e.classList].join('.'))+'['+Math.round(r.left)+','+Math.round(r.right)+']')}}
+  return de.scrollWidth+'>'+W+' '+out.slice(0,8).join(' ')});
+ ok(!overflow,'no horizontal page overflow on mobile'+(overflow?': '+overflow:''));
  ok(errs.length===0,'no console/page errors on mobile '+(errs.length?JSON.stringify(errs.slice(0,3)):''));
  await ctx.close();await b.close();
  console.log(`\n${pass} passed, ${fail} failed`);process.exit(fail?1:0);

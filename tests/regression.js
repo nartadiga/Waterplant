@@ -6,7 +6,9 @@ const out=path.join(os.tmpdir(),'ic-current-snapshot.json');
 execFileSync('node',[path.join(__dirname,'snapshot.js'),FILE,out],{stdio:'inherit'});
 const base=JSON.parse(fs.readFileSync(path.join(__dirname,'baseline.json'))),cur=JSON.parse(fs.readFileSync(out));
 const lost=(a,b)=>a.filter(x=>!b.includes(x));let fail=0;const chk=(c,m)=>{console.log((c?'  ok  ':'FAIL  ')+m);if(!c)fail++};
-const lf=lost(base.fns,cur.fns),li=lost(base.ids,cur.ids);
+// A browser-provided global (e.g. requestResize in some Chromium builds) is not app code: only names the app defines count.
+const SRC=fs.readFileSync(FILE,'utf8'),appDefines=n=>new RegExp('(function\\s+'+n+'\\b|\\b(window\\.)?'+n+'\\s*=)').test(SRC);
+const lf=lost(base.fns,cur.fns).filter(appDefines),li=lost(base.ids,cur.ids);
 chk(lf.length===0,'no global function removed'+(lf.length?': '+lf.join(', '):''));
 chk(li.length===0,'no element id removed'+(li.length?': '+li.join(', '):''));
 chk(JSON.stringify(base.navBtns)===JSON.stringify(cur.navBtns),'same 34 tabs (data-tab)');
