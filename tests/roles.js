@@ -43,6 +43,13 @@ const vis=(p,sel)=>p.evaluate(s=>{const e=document.querySelector(s);if(!e)return
  ok(['invoice','sales','stock','returns','dashboard'].every(t=>nav.includes(t)),'employee keeps invoices, sales, stock, returns, dashboard ('+nav.length+' sections)');
  for(const t of ['formulas','plstatement','v20license','costs']){await p.evaluate(t=>showTab(t),t);}
  ok(await p.evaluate(()=>['formulas','plstatement','v20license','costs'].every(t=>document.getElementById(t).classList.contains('hidden'))),'opening a hidden section directly (showTab) is refused');
+ // v1.2.0: quotations are open to the employee (sale prices only — no cost / profit anywhere in the section)
+ await p.evaluate(()=>showTab('quotes'));await p.waitForTimeout(250);
+ const qt=await p.evaluate(()=>{const sec=document.getElementById('quotes');const f=db.formulas.find(x=>!x.referenceOnly);const open=!sec.classList.contains('hidden');
+   document.getElementById('qtName').value='زبون موظف';document.getElementById('qtProd').value=f.name;document.getElementById('qtProd').dispatchEvent(new Event('input'));document.getElementById('qtPrice').value='5';document.getElementById('qtQty').value='2';icQuotesUI.add();
+   const q=icQuotesUI.save();return {open:open,saved:!!q&&q.status==='open',text:sec.innerText}});
+ ok(qt.open&&qt.saved,'employee can open «عروض الأسعار» and create a quote');
+ ok(!/تكلف|ربح|هامش|سعر الشراء/.test(qt.text),'the employee quotations section shows no cost, profit or margin wording');
  // v1.2.0: Settings is open to the employee but shows ONLY the «about the program» card
  await p.evaluate(()=>showTab('settings'));await p.waitForTimeout(300);
  const stg=await p.evaluate(()=>{const sec=document.getElementById('settings');const shown=[...sec.children].filter(e=>getComputedStyle(e).display!=='none');return {open:!sec.classList.contains('hidden'),ids:shown.map(e=>e.id),text:sec.innerText}});

@@ -75,7 +75,7 @@ create table if not exists public.protected_collections (collection text primary
 insert into public.protected_collections(collection) values
   ('invoices'),('sales'),('customerReceipts'),('customerPayouts'),('creditNotes'),('deposits'),
   ('supplierReceipts'),('supplierPayments'),('purchaseReturns'),('pos'),('batches'),
-  ('ownerDraws')   -- v1.2.0
+  ('ownerDraws'),('quotes')   -- v1.2.0
 on conflict do nothing;
 
 -- Numeric fields that are NEVER overwritten by last-write-wins; they change only through ledger deltas
