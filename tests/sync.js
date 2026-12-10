@@ -156,6 +156,26 @@ async function sell(p,bid,qty,price){
  ok(neg.every(x=>x.list.includes('batches|b2:-20')),'both devices detect batch SY-2 at −20');
  ok(neg.every(x=>x.card),'a red «مخزون بالسالب» card is shown on the dashboard of both devices');
  ok(neg.every(x=>x.aud),'the negative stock is written to the audit log');
+ // ================= v1.2.0: custody counter across devices, rep secrets =================
+ const rp=await A.p.evaluate(()=>{const r=icRepSave({name:'مندوب المزامنة',phone:'72',model:'A',commissionPct:7,commissionBasis:'invoiced'});showTab('distribution');icDist.setDraftRep(r.id);icVanAddLine({fid:db.batches.find(x=>x.id==='b1').fid,unit:'base',qty:20});const v=icVanSaveLoad();return {rid:r.id,vid:v&&v.id,c:db.batches.find(x=>x.id==='b1').custody,lot:v&&v.lines.map(l=>l.lot)}});
+ ok(rp.vid&&rp.c>=20,'device A (owner) creates a rep and a load card: custody goes up on the batch');
+ await sync(A.p);await sync(B.p);
+ const sr=mock.rec('reps',rp.rid);
+ ok(sr&&sr.data.name==='مندوب المزامنة'&&sr.data.commissionPct===undefined&&!!mock.sec('reps',rp.rid)&&mock.sec('reps',rp.rid).data.commissionPct===7,'rep row is shared, but the commission rate lives only in secrets');
+ const eb2=await B.p.evaluate(a=>{const r=db.reps.find(x=>x.id===a);const b=db.batches.find(x=>x.id==='b1');return {rep:!!r,pct:r&&r.commissionPct,hist:r&&r.commissionHistory,cust:b.custody,rem:icBatchRemaining(b),vl:db.vanLoads.length,car:db.vanLoads.some(v=>v.carExpUSD!==undefined)}},rp.rid);
+ ok(eb2.rep&&eb2.pct===undefined&&eb2.hist===undefined,'employee device sees the rep but never his commission rate or history');
+ ok(eb2.vl===1&&eb2.cust>=20,'employee device receives the load card and the custody counter');
+ const bl=await B.p.evaluate(async a=>{showTab('distribution');icDist.setDraftRep(a);icVanAddLine({fid:db.batches.find(x=>x.id==='b1').fid,unit:'base',qty:10});const v=icVanSaveLoad();return v&&v.id},rp.rid);
+ ok(!!bl,'employee device can create a load card for the rep');
+ await sync(B.p);await sync(A.p);
+ const total=await A.p.evaluate(()=>db.batches.find(x=>x.id==='b1').custody);
+ ok(mock.rec('batches','b1').data.custody===total&&total>=30,'custody from both devices adds up on the server (+20 from A, +10 from B) instead of overwriting');
+ const eg=await B.p.evaluate(()=>{const f=icRepStatement&&icRepStatement(db.reps[0].id);return {st:f}});
+ ok(eg.st===null||eg.st===undefined||(eg.st.accrued===0&&eg.st.items.every(i=>i.pct===0)),'employee device cannot compute commissions (no rates on the device: everything is 0)');
+ const own=await A.p.evaluate(async()=>{const r=db.reps[0];const vs=db.vanLoads.filter(v=>v.status==='loaded');const s=await icVanSettle(vs[0].id,{ret:{0:0},cash:0});return {s:!!s,inv:db.invoices.some(i=>i.vanLoadId===vs[0].id),st:icRepStatement(r.id).accrued}});
+ ok(own.s&&own.inv&&own.st>0,'owner settles the load: ordinary invoice created and 7% commission accrues');
+ await sync(A.p);await sync(B.p);
+ ok(await B.p.evaluate(()=>db.invoices.some(i=>i.vanLoadId)&&!db.invoices.some(i=>i.repId&&i.commissionUSD)),'the settlement invoice reaches the employee device (no commission figure on it)');
  // 2. owner: member list, e-mails, invites
  await A.p.evaluate(()=>showTab('settings'));
  await A.p.evaluate(()=>[...document.querySelectorAll('#icSyncPanel button')].find(x=>x.textContent==='رمز دعوة لموظف').click());await A.p.waitForTimeout(300);

@@ -67,7 +67,9 @@ create table if not exists public.owner_write_collections (collection text prima
 insert into public.owner_write_collections(collection) values
   ('formulas'),('expensesList'),('factoryExpenses'),('kpiTargets'),('users'),('employees'),('settings'),
   ('pos'),('suppliers'),('supplierReceipts'),('supplierPayments'),('purchaseReturns'),('packProfiles'),
-  ('ownerDraws')   -- v1.2.0: owner's personal draws (never visible to employees)
+  ('ownerDraws'),   -- v1.2.0: owner's personal draws (never visible to employees)
+  ('reps'),         -- v1.2.0: distributors / sales reps (employees may read, never write)
+  ('repPayouts')    -- v1.2.0: commission payouts
 on conflict do nothing;
 
 -- Collections whose rows may be soft-deleted only by the owner (invoices & money never vanish)
@@ -75,7 +77,7 @@ create table if not exists public.protected_collections (collection text primary
 insert into public.protected_collections(collection) values
   ('invoices'),('sales'),('customerReceipts'),('customerPayouts'),('creditNotes'),('deposits'),
   ('supplierReceipts'),('supplierPayments'),('purchaseReturns'),('pos'),('batches'),
-  ('ownerDraws'),('quotes')   -- v1.2.0
+  ('ownerDraws'),('quotes'),('vanLoads'),('repPayouts')   -- v1.2.0
 on conflict do nothing;
 
 -- Numeric fields that are NEVER overwritten by last-write-wins; they change only through ledger deltas
@@ -85,7 +87,8 @@ create table if not exists public.counter_fields (
   primary key (collection, field)
 );
 insert into public.counter_fields(collection, field) values
-  ('materials','stock'),('packaging','stock'),('batches','sold')
+  ('materials','stock'),('packaging','stock'),('batches','sold'),
+  ('batches','custody')   -- v1.2.0: units loaded on a distributor's van (moves only through ledger deltas)
 on conflict do nothing;
 
 -- ---------------------------------------------------------------------

@@ -76,6 +76,20 @@ node tests/sql.js              # supabase/schema.sql on a local PostgreSQL (skip
 - **Version:** `package.json` is the only place to change it. `scripts/app-version.js` gives the Android `versionName` / `versionCode` (1.1.1 → 10101) and the APK names (`IdealClean-1.1.1.apk`, `IdealClean-Vendor-1.1.1.apk`); Windows file names already used it.
 - **CI:** GitHub Actions runs `tests/run-all.sh` (with PostgreSQL for `tests/sql.js`) before building; the Windows and Android builds start only if every test passes. `node tests/release.js` checks this setup.
 
+## v1.2.0 — sales & distribution
+- **Header / About:** clean «Ideal Clean» title with the real version (from `package.json`); Settings → «حول البرنامج والإصدار» (version, build date, changelog, environment, sync, role).
+- **EUR (optional):** Settings → enable and enter the € price; shown in the top bar and accepted in invoices, vouchers and owner draws (everything is stored in USD).
+- **Owner draws:** owner-only, reduce the cash balance but never the plant's operating expenses or net profit.
+- **Quotations:** several lines, no stock / sales / profit effect, print, WhatsApp, and «تحويل إلى فاتورة» (batches picked oldest first, invoice opens pre-filled). Lines carry `kind`/`ref` so raw-material and packaging lines can be added later (`window.icLineKinds`).
+- **WhatsApp:** formatted text through `wa.me` (no attachments possible); PDF = print → «Save as PDF».
+- **Distribution (التوزيع والموزعين):**
+  - Model A (plant car): wholesale price + commission % on invoiced or collected sales, optional car expense. Model B (independent): distribution price or a discount off retail, no commission.
+  - Morning load card moves stock to *custody* (`batch.custody`, a ledger-synced counter): not a sale, no revenue, no profit. Evening settlement: enter returns only → sold, due, cash, debt on the rep's customer account; the sold part becomes a normal invoice.
+  - Commission statement and payouts (owner only; payouts are booked as an expense). Ordinary invoices can be linked to a rep.
+  - Stock screen: produced / sold / in custody / really left, with the equivalent per piece and box.
+  - Old van records stay read-only under «سجل الفان القديم».
+- **Supabase:** re-run `supabase/schema.sql` once (adds `custody` counter and owner-only `reps`, `ownerDraws`, `repPayouts`).
+
 ## Tests
 
 Needs Node and Playwright (`npm i playwright`, or the preinstalled one).

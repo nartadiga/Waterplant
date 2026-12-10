@@ -65,6 +65,21 @@ const vis=(p,sel)=>p.evaluate(s=>{const e=document.querySelector(s);if(!e)return
  // v1.2.0: owner draws are owner-only (function refused, tab hidden, nothing recorded)
  const od=await p.evaluate(()=>{const n0=(db.ownerDraws||[]).length;const r=icAddOwnerDraw({amount:'50',cur:'USD',note:'x'});return {r:r,same:(db.ownerDraws||[]).length===n0,tab:[...document.querySelectorAll('.nav button[data-tab="ownerdraws"]')].every(b=>b.hasAttribute('data-v110-hide')||getComputedStyle(b).display==='none')}});
  ok(!od.r&&od.same&&od.tab,'employee cannot record owner draws and does not see the owner-draws section');
+ // v1.2.0: distribution — employee can load and settle, but sees no commission / cost, and cannot touch reps or payouts
+ const ds=await p.evaluate(async()=>{
+  const f=db.formulas.find(x=>!x.referenceOnly);f.pricing={base:{retail:10,wholesale:8,distribution:6,lowest:5}};
+  window.__ownerRep=db.reps&&db.reps[0];
+  const r=icRepSave({name:'x',model:'A',commissionPct:5});
+  const pay=icRepPayout&&icRepPayout('none',{amount:5});
+  showTab('distribution');await new Promise(r=>setTimeout(r,250));
+  const sec=document.getElementById('distribution');
+  const comm=document.getElementById('dsComm');
+  return {rep:r,pay:pay,open:!sec.classList.contains('hidden'),comm:!!comm&&comm.getClientRects().length>0,txt:[...sec.children].filter(e=>e.id!=='dsHelp').map(e=>e.innerText).join(' '),load:!!document.getElementById('dsLoad')}});
+ ok(ds.open&&ds.load,'employee can open the distribution section (load cards and settlement)');
+ ok(!ds.rep&&!ds.pay,'employee cannot add reps or pay commissions');
+ ok(!ds.comm&&!/عمولة|العمولة/.test(ds.txt.replace(/عمولات المندوبين/g,'')),'employee sees no commission statement and no commission figures or rates in the distribution cards (only the generic help text)');
+ await p.evaluate(()=>showTab('stock'));await p.waitForTimeout(250);
+ ok(await p.evaluate(()=>{const e=document.getElementById('icFgStock');return !!e&&e.getClientRects().length>0&&!/تكلفة|ربح/.test(e.innerText)}),'employee sees the finished-goods stock by size without cost wording');
  // secrets masked in allowed sections
  await p.evaluate(()=>showTab('sales'));await p.waitForTimeout(300);
  const m=await p.evaluate(()=>{const vis=e=>e&&e.getClientRects().length>0&&getComputedStyle(e).display!=='none';

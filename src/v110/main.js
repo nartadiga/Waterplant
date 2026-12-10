@@ -26,7 +26,7 @@ const EMP_TABS=new Set(['dashboard','invoice','sales','returns','stock','labels'
 const OWNER_FNS=['exportData','icDownloadBackup','importData','quickWhatsAppBackup','icSafeExit','seedAllMasterFormulas','restoreDeletedMasterFormulas',
   'deleteMaterial','deleteFormula','deleteQC','delCust','delSup','delPO','delRate','delExpenseItem','cancelBatch','icBomDelete',
   'togglePinLock','icInvToggleProfit','printFormula','editFormula','editMaterial','quickEditAnyMaterialPrice','updateMaterialPriceInline',
-  'icPrApply','icSupVoucher','addPO','addSup','rcvPO','saveQuoteSettings','resetQuoteSettings','icOpenPalette','runBatch','clearData','icAddOwnerDraw','icVoidOwnerDraw'];
+  'icPrApply','icSupVoucher','addPO','addSup','rcvPO','saveQuoteSettings','resetQuoteSettings','icOpenPalette','runBatch','clearData','icAddOwnerDraw','icVoidOwnerDraw','icRepSave','icRepSetActive','icRepPayout'];
 const OWNER_FN_RX=new RegExp('\\b('+OWNER_FNS.join('|')+')\\b');
 const SECRET_TEXT_RX=/تكلف|كلفة|ربح|أرباح|هامش|سعر الشراء|سعر شراء|\bcost|margin|profit/i;
 const SECRET_ID_RX=/cost|margin|profit/i;
@@ -246,13 +246,13 @@ function rolesSetIdle(v){if(role()!=='owner')return;const c=rolesCfg();if(!c)ret
    2. CLOUD SYNC (Supabase, offline-first)
    ===================================================================== */
 const SY_CFG='ic_sync_cfg',SY_OUT='ic_sync_outbox',SY_SHADOW='ic_sync_shadow';
-const OWNER_ONLY=new Set(['pos','supplierReceipts','supplierPayments','purchaseReturns','suppliers','expensesList','factoryExpenses','employees','users','packProfiles','ownerDraws']);
+const OWNER_ONLY=new Set(['pos','supplierReceipts','supplierPayments','purchaseReturns','suppliers','expensesList','factoryExpenses','employees','users','packProfiles','ownerDraws','repPayouts']);
 const SKIP=new Set(['auditLog']);
 // employees never upload these (owner-managed); formulas still reach them without composition/costs
-const OWNER_WRITE=new Set(Array.from(OWNER_ONLY).concat(['formulas']));
-const COUNTERS={materials:['stock'],packaging:['stock'],batches:['sold']};
+const OWNER_WRITE=new Set(Array.from(OWNER_ONLY).concat(['formulas','reps']));
+const COUNTERS={materials:['stock'],packaging:['stock'],batches:['sold','custody']};
 const SECRET_KEY_RX=/cost|margin|profit/i;
-const SECRET_TOP={materials:['price','priceSource','priceHistory','lastPrice','supplier','supplierId','supplierCode','currency','packPrice'],batches:['used','rows','steps','am'],formulas:['items','steps','notes','target','phMin','phMax','ingredients','process']};
+const SECRET_TOP={reps:['commissionPct','commissionBasis','commissionHistory'],vanLoads:['carExpUSD'],materials:['price','priceSource','priceHistory','lastPrice','supplier','supplierId','supplierCode','currency','packPrice'],batches:['used','rows','steps','am'],formulas:['items','steps','notes','target','phMin','phMax','ingredients','process']};
 // placeholders for stripped fields so code that iterates them keeps working on an employee device
 const STRIP_DEFAULTS={formulas:{items:[],steps:''},batches:{used:[],rows:[],steps:[]}};
 function fillDefaults(c,rec){const d=STRIP_DEFAULTS[c];if(!d||!rec)return;for(const k in d)if(rec[k]===undefined)rec[k]=JSON.parse(JSON.stringify(d[k]))}
@@ -538,7 +538,7 @@ async function pull(){
 const NEG_KEY='ic_neg_seen';
 function negatives(){
   const out=[];if(!db)return out;
-  (db.batches||[]).forEach(function(b){if(!b)return;const rem=r9(numv(b.qty)-numv(b.sold));if(rem<-1e-9)out.push({k:'batches|'+b.id,kind:'تشغيلة',name:(b.lot||'')+' — '+(b.name||''),qty:rem,unit:b.basis||'',go:'stock'})});
+  (db.batches||[]).forEach(function(b){if(!b)return;const rem=r9(numv(b.qty)-numv(b.sold)-numv(b.custody));if(rem<-1e-9)out.push({k:'batches|'+b.id,kind:'تشغيلة',name:(b.lot||'')+' — '+(b.name||''),qty:rem,unit:b.basis||'',go:'stock'})});
   (db.materials||[]).forEach(function(m){if(!m||m.alwaysAvail)return;const q=numv(m.stock);if(q<-1e-9)out.push({k:'materials|'+m.id,kind:'مادة خام',name:m.name||'',qty:r9(q),unit:m.unit||'',go:'invcount'})});
   (db.packaging||[]).forEach(function(x){if(!x)return;const q=numv(x.stock);if(q<-1e-9)out.push({k:'packaging|'+x.id,kind:'مادة تعبئة',name:x.name||'',qty:r9(q),unit:'قطعة',go:'labels'})});
   return out;
