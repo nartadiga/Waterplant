@@ -524,7 +524,7 @@ body.dark-mode .result,body.dark-mode .stat,body.dark-mode .table-wrap,body.dark
 <div class="field"><label>عدد البراميل/الغالونات المستردة المسلمة للعميل (أمانات)</label><input id="slDrums" type="number" min="0" step="1" value="0"></div>
 </div><div class="row" style="margin-top:10px"><button class="primary" onclick="addSale()">تسجيل البيع والذمة</button></div></div>
 <div class="panel"><h2>سجل المبيعات والذمم المالية والأمانات</h2><div id="salesSum" class="hint"></div><div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>العميل</th><th>التشغيلة</th><th>الكمية</th><th>الإجمالي</th><th>المدفوع / المتبقي (ذمة)</th><th>البراميل</th><th>الإجراءات</th></tr></thead><tbody id="salesBody"></tbody></table></div></div></section>
-<section id="buy" class="tab hidden"><div class="panel"><h2>الموردون</h2><div class="row"><input id="suName" class="grow" placeholder="اسم المورد"><input id="suPhone" placeholder="الهاتف" style="width:150px"><button class="primary" onclick="addSup()">إضافة</button></div><div class="table-wrap" style="margin-top:10px"><table style="min-width:0"><tbody id="supBody"></tbody></table></div></div><div class="panel"><h2>أمر شراء جديد</h2><div class="grid"><div class="field"><label>المورد</label><select id="poSup"></select></div><div class="field"><label>المادة</label><select id="poMat"></select></div><div class="field"><label>الكمية (بوحدة المادة)</label><input id="poQty" type="number" min="0" step="any"></div><div class="field"><label>سعر وحدة المادة (بعملة العرض)</label><input id="poPrice" type="number" min="0" step="any"><span class="hint">أدخل السعر لكل kg أو L أو قطعة بحسب وحدة المادة، وليس سعر الكيس أو العبوة كاملة. مثال: كيس 25 kg بسعر 50$ = 2$/kg.</span></div></div><div class="row" style="margin-top:10px"><button class="primary" onclick="addPO()">إنشاء أمر الشراء</button></div></div><div class="panel"><h2>أوامر الشراء</h2><p class="hint">عند استلام الشراء وتسجيل رقم التشغيلة، تُضاف الكمية إلى المخزون ويُحدَّث سعر المادة بآخر سعر شراء مستلم. لا يُحدّث السعر بمجرد إنشاء الأمر.</p><div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>المورد</th><th>المادة</th><th>الكمية</th><th>الإجمالي</th><th>الحالة / الاستلام</th></tr></thead><tbody id="poBody"></tbody></table></div></div></section>
+<section id="buy" class="tab hidden"><div class="panel"><h2>الموردون</h2><div class="row"><input id="suName" class="grow" placeholder="اسم المورد"><input id="suPhone" placeholder="الهاتف" style="width:150px"><button class="primary" onclick="addSup()">إضافة</button></div><div class="table-wrap" style="margin-top:10px"><table style="min-width:0"><tbody id="supBody"></tbody></table></div></div><div class="panel"><h2>أمر شراء جديد</h2><div class="grid"><div class="field"><label>المورد</label><select id="poSup"></select></div><div class="field"><label>المادة</label><select id="poMat"></select></div><div class="field"><label>الكمية (بوحدة المادة)</label><input id="poQty" type="number" min="0" step="any"></div><div class="field"><label>سعر وحدة المادة (بعملة العرض)</label><input id="poPrice" type="number" min="0" step="any"><span class="hint">أدخل السعر لكل kg أو L أو قطعة بحسب وحدة المادة، وليس سعر الكيس أو العبوة كاملة. مثال: كيس 25 kg بسعر 50$ = 2$/kg.</span></div></div><div class="row" style="margin-top:10px"><button class="primary" id="poSaveBtn" onclick="addPO()">إنشاء أمر الشراء</button></div></div><div class="panel"><h2>أوامر الشراء</h2><p class="hint">عند استلام الشراء وتسجيل رقم التشغيلة، تُضاف الكمية إلى المخزون ويُحدَّث سعر المادة بآخر سعر شراء مستلم. لا يُحدّث السعر بمجرد إنشاء الأمر.</p><div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>المورد</th><th>المادة</th><th>الكمية</th><th>الإجمالي</th><th>الحالة / الاستلام</th></tr></thead><tbody id="poBody"></tbody></table></div></div></section>
 <section id="quality" class="tab hidden">
 <div class="panel">
  <h2>💧 سجل كفاءة محطة تنقية المياه (RO Water Quality Log)</h2>
@@ -1148,11 +1148,20 @@ function printInv(id){const s=db.sales.find(x=>x.id===id);if(s)printDoc('فات�
 function renderSales(){const sel=(id,arr,f)=>{const s=$(id),o=s.value;s.innerHTML=arr.map(f).join('');if([...s.options].some(x=>x.value===o))s.value=o};sel('slCust',db.customers,c=>`<option value="${c.id}">${escapeHtml(c.name)} (${c.type})</option>`);sel('slBatch',db.batches.filter(b=>icSellable(b)&&b.qty-(b.sold||0)-(b.custody||0)>1e-9),b=>`<option value="${escapeHtml(b.id)}">${escapeHtml(b.lot)} — ${escapeHtml(b.name)} (متبقي ${fmt(b.qty-(b.sold||0)-(b.custody||0),3)} ${b.basis})</option>`);$('custBody').innerHTML=db.customers.length?db.customers.map(c=>`<tr><td>${escapeHtml(c.name)}</td><td>${escapeHtml(c.phone||'—')}</td><td>${c.type}${num(c.creditLimit)>0?'<br><small class="tag low">سقف $'+fmt(c.creditLimit,0)+'</small>':''} <button class="soft small" data-ev="click" data-act="icCustSetLimit" data-args="${escapeHtml(JSON.stringify([String(c.id)]))}">سقف الدين</button></td><td><button class="danger small" data-ev="click" data-act="delCust" data-args="${escapeHtml(JSON.stringify([String(c.id)]))}">حذف</button></td></tr>`).join(''):'<tr><td class="empty">لا عملاء بعد.</td></tr>';let rev=0,pr=0,ok=true,fullN=0,matN=0,noneN=0,_sn=0;$('salesBody').innerHTML=db.sales.length?db.sales.slice().reverse().map(s=>{rev+=s.rev;const basis=s.costBasis||(s.cost===null?'none':'materials');if(basis==='full')fullN++;else if(basis==='materials')matN++;else noneN++;if(s.cost===null)ok=false;else pr+=s.rev-s.cost;const basisTag=basis==='full'?'<span class="tag" title="تكلفة شاملة (مواد+عمالة+تغليف+نثريات)">شامل</span>':basis==='materials'?'<span class="tag low" title="لا يوجد قالب تكلفة شاملة لهذا المنتج — الربح من المواد فقط، مُبالغ فيه عادة">مواد فقط</span>':'<span class="tag out">—</span>';const paidAmt=s.paid!==undefined?num(s.paid):num(s.rev),remDebt=Math.max(0,num(s.rev)-paidAmt),drumsCnt=num(s.drumsLoaned)||0;if(_sn++>=300)return '';return `<tr><td>${s.date}</td><td>${escapeHtml(s.cn)}</td><td>${escapeHtml(s.lot)}</td><td>${fmt(s.qty,3)} ${s.basis}${s.isReturn?'<br><small class="tag low">مرتجع</small>':''}${s.soldUnit&&s.soldUnit!=='base'?'<br><small>'+fmt(s.soldQty,2)+' '+(s.soldUnit==='psc'?'قطعة':'صندوق')+'</small>':''}</td><td><b>${money(s.rev)}</b><br><small>الربح: ${s.cost===null?'—':money(s.rev-s.cost)} ${basisTag}${s.costEstimated?' <span class="tag out" title="تكلفة هذه المبيعة تتضمن مواد بأسعار تقديرية غير مؤكدة">⚠ تكلفة تقديرية</span>':''}</small></td><td>مدفوع: <span style="color:#16a34a;font-weight:700">${money(paidAmt)}</span><br>متبقي: <span style="color:${remDebt>0.01?'#dc2626':'#64748b'};font-weight:700">${money(remDebt)}</span></td><td>${drumsCnt>0?`<span class="tag low">${drumsCnt} برميل</span>`:'0'}</td><td><button class="soft small" data-ev="click" data-act="printInv" data-args="${escapeHtml(JSON.stringify([String(s.id)]))}">فاتورة</button></td></tr>`}).join(''):'<tr><td colspan="8" class="empty">لا مبيعات.</td></tr>';const basisNote=matN>0||noneN>0?` ⚠️ ${matN} عملية بيع بربح "مواد فقط" (مُبالغ فيه)، ${noneN} بلا تكلفة معروفة إطلاقاً — أضف قالب التكلفة الشاملة لتلك المنتجات لدقة أعلى.`:(fullN>0?' ✅ كل الأرباح محسوبة بالتكلفة الشاملة.':'');$('salesSum').textContent=db.sales.length?`إجمالي الإيراد ${money(rev)} · الربح الفعلي ${ok?money(pr):'غير مكتمل'}.`+(db.sales.length>300?` (يُعرض آخر 300 عملية من ${db.sales.length}؛ الإجماليات تشمل الكل)`:'')+basisNote:''}
 function addSup(){const n=$('suName').value.trim();if(!n){message('أدخل اسم المورد.',false);return}db.suppliers.push({id:uid(),name:n,phone:$('suPhone').value.trim()});$('suName').value='';$('suPhone').value='';saveDB();renderBuy();message('أضيف المورد.')}
 function delSup(id){if(db.pos.some(p=>p.sid===id)){message('للمورد أوامر شراء مسجلة.',false);return}db.suppliers=db.suppliers.filter(s=>s.id!==id);saveDB();renderBuy()}
-function addPO(){const s=db.suppliers.find(x=>x.id===$('poSup').value),m=db.materials.find(x=>x.id===$('poMat').value),q=num($('poQty').value),p=num($('poPrice').value),fxRate=rate(disp());if(!s||!m){message('اختر المورد والمادة.',false);return}if(!(q>0)||!(p>=0)||!Number.isFinite(p)){message('أدخل كمية وسعراً صحيحين.',false);return}if(!(fxRate>0)){message('لا يمكن إنشاء أمر الشراء: سجّل سعر صرف عملة العرض أولاً أو اختر الدولار.',false);return}const usd=p/fxRate;if(!Number.isFinite(usd)){message('تعذر تحويل سعر الشراء إلى الدولار؛ راجع سعر الصرف.',false);return}db.pos.push({id:uid(),date:today(),sid:s.id,sn:s.name,mid:m.id,mn:m.name,unit:m.unit,qty:q,usd,st:'open'});saveDB();renderAll();message('أُنشئ أمر الشراء. عند استلامه وتسجيل رقم التشغيلة سيُحدّث سعر المادة.')}
-function rcvPO(id){const o=db.pos.find(x=>x.id===id),m=db.materials.find(x=>x.id===o.mid);if(!m){message('المادة محذوفة.',false);return}const lot=$('pl_'+id).value.trim();if(!lot){message('أدخل رقم تشغيلة المورد عند الاستلام.',false);return}(m.lots=m.lots||[]).push({lot,exp:$('pe_'+id).value,qty:o.qty});m.stock=Math.round(((num(m.stock)||0)+o.qty)*1e9)/1e9;m.price=o.usd;m.currency='USD';m.packQty=1;m.priceStatus='confirmed';if(!m.supplier)m.supplier=o.sn;o.st='received';saveDB();renderAll();message('استُلم الأمر وحُدّث سعر '+m.name+'.')}
-function delPO(id){db.pos=db.pos.filter(x=>x.id!==id||x.st!=='open');saveDB();renderBuy()}
+function poSuspiciousPrice(newUSD,m){const cur=m?materialUnitCostUSD(m):null;if(!(cur>0)||!(newUSD>0))return null;return (newUSD>cur*3||newUSD<cur/3)?cur:null}
+function poPriceWarnText(newUSD,cur){return 'السعر المدخل ('+fmt(newUSD,4)+'$) يختلف كثيراً عن السعر المسجل حالياً ('+fmt(cur,4)+'$)، هل أنت متأكد من المتابعة؟'}
+function addPO(force){force=(force===true);const s=db.suppliers.find(x=>x.id===$('poSup').value),m=db.materials.find(x=>x.id===$('poMat').value),q=num($('poQty').value),p=num($('poPrice').value),fxRate=rate(disp());if(!s||!m){message('اختر المورد والمادة.',false);return}if(!(q>0)||!(p>=0)||!Number.isFinite(p)){message('أدخل كمية وسعراً صحيحين.',false);return}if(!(fxRate>0)){message('لا يمكن إنشاء أمر الشراء: سجّل سعر صرف عملة العرض أولاً أو اختر الدولار.',false);return}const usd=p/fxRate;if(!Number.isFinite(usd)){message('تعذر تحويل سعر الشراء إلى الدولار؛ راجع سعر الصرف.',false);return}
+  if(!force){const cur=poSuspiciousPrice(usd,m);if(cur!==null){uiConfirm(poPriceWarnText(usd,cur),{okText:'متابعة',cancelText:'مراجعة السعر'}).then(function(ok){if(ok)addPO(true)});return}}
+  const eo=window.__poEditId?db.pos.find(x=>x.id===window.__poEditId&&x.st==='open'):null;
+  if(eo){Object.assign(eo,{sid:s.id,sn:s.name,mid:m.id,mn:m.name,unit:m.unit,qty:q,usd});window.__poEditId=null;try{recordAuditV19('تعديل أمر شراء',s.name,m.name+' × '+fmt(q,3)+' = $'+fmt(q*usd,2))}catch(e){dbgWarn('po audit',e)}saveDB();renderAll();message('✔ عُدّل أمر الشراء.');return}
+  db.pos.push({id:uid(),date:today(),sid:s.id,sn:s.name,mid:m.id,mn:m.name,unit:m.unit,qty:q,usd,st:'open'});try{recordAuditV19('أمر شراء',s.name,m.name+' × '+fmt(q,3)+' = $'+fmt(q*usd,2))}catch(e){dbgWarn('po audit',e)}saveDB();renderAll();message('أُنشئ أمر الشراء. عند استلامه وتسجيل رقم التشغيلة سيُحدّث سعر المادة.')}
+function rcvPO(id,force){force=(force===true);const o=db.pos.find(x=>x.id===id),m=o?db.materials.find(x=>x.id===o.mid):null;if(!o||o.st!=='open'){message('الأمر غير موجود أو مستلم سابقاً.',false);return}if(!m){message('المادة محذوفة.',false);return}const lot=$('pl_'+id).value.trim();if(!lot){message('أدخل رقم تشغيلة المورد عند الاستلام.',false);return}
+  if(!force){const cur=poSuspiciousPrice(num(o.usd),m);if(cur!==null){uiConfirm(poPriceWarnText(num(o.usd),cur),{okText:'متابعة الاستلام',cancelText:'مراجعة السعر'}).then(function(ok){if(ok)rcvPO(id,true)});return}}
+  const exp=$('pe_'+id).value;o.prev={price:m.price,currency:m.currency,packQty:m.packQty,priceStatus:m.priceStatus,supplier:m.supplier||''};o.lot=lot;o.exp=exp;o.rcvDate=today();
+  (m.lots=m.lots||[]).push({lot,exp:exp,qty:o.qty});m.stock=Math.round(((num(m.stock)||0)+o.qty)*1e9)/1e9;m.price=o.usd;m.currency='USD';m.packQty=1;m.priceStatus='confirmed';if(!m.supplier)m.supplier=o.sn;o.st='received';try{recordAuditV19('استلام أمر شراء',o.sn,o.mn+' × '+fmt(o.qty,3)+' = $'+fmt(o.qty*o.usd,2)+' · تشغيلة '+lot)}catch(e){dbgWarn('po audit',e)}saveDB();renderAll();message('استُلم الأمر وحُدّث سعر '+m.name+'.')}
+async function delPO(id){const o=db.pos.find(x=>x.id===id);if(!o||o.st!=='open')return;if(!(await uiConfirm('حذف أمر الشراء غير المستلم؟\n'+o.mn+' × '+fmt(o.qty,3)+' — '+o.sn+' — $'+fmt(o.qty*o.usd,2),{danger:true,okText:'حذف الأمر'})))return;db.pos=db.pos.filter(x=>x.id!==id);if(window.__poEditId===id)window.__poEditId=null;try{recordAuditV19('حذف أمر شراء',o.sn,o.mn+' × '+fmt(o.qty,3)+' = $'+fmt(o.qty*o.usd,2))}catch(e){dbgWarn('po audit',e)}saveDB();renderBuy()}
 function printPO(id){const o=db.pos.find(x=>x.id===id);if(o)printDoc('أمر شراء',`المورد: ${escapeHtml(o.sn)} · ${o.date}`,`<table><tr><th>المادة</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th></tr><tr><td>${escapeHtml(o.mn)}</td><td>${fmt(o.qty,3)} ${unitLabel(o.unit)}</td><td>${money(o.usd)}</td><td>${money(o.usd*o.qty)}</td></tr></table>`)}
-function renderBuy(){const sel=(id,arr,f)=>{const s=$(id),o=s.value;s.innerHTML=arr.map(f).join('');if([...s.options].some(x=>x.value===o))s.value=o};sel('poSup',db.suppliers,s=>`<option value="${s.id}">${escapeHtml(s.name)}</option>`);sel('poMat',db.materials,m=>`<option value="${m.id}">${escapeHtml(m.name)} (${unitLabel(m.unit)})</option>`);$('supBody').innerHTML=db.suppliers.length?db.suppliers.map(s=>`<tr><td>${escapeHtml(s.name)}</td><td>${escapeHtml(s.phone||'—')}</td><td><button class="danger small" data-ev="click" data-act="delSup" data-args="${escapeHtml(JSON.stringify([String(s.id)]))}">حذف</button></td></tr>`).join(''):'<tr><td class="empty">لا موردون بعد.</td></tr>';$('poBody').innerHTML=db.pos.length?db.pos.slice().reverse().map(o=>`<tr><td>${o.date}</td><td>${escapeHtml(o.sn)}</td><td>${escapeHtml(o.mn)}</td><td>${fmt(o.qty,3)} ${unitLabel(o.unit)}</td><td>${money(o.usd*o.qty)}</td><td>${o.st==='open'?`<div class="actions"><input id="pl_${o.id}" placeholder="رقم التشغيلة" style="width:110px"><input id="pe_${o.id}" type="date" style="width:140px"><button class="primary small" data-ev="click" data-act="rcvPO" data-args="${escapeHtml(JSON.stringify([String(o.id)]))}">استلام</button><button class="soft small" data-ev="click" data-act="printPO" data-args="${escapeHtml(JSON.stringify([String(o.id)]))}">طباعة</button><button class="danger small" data-ev="click" data-act="delPO" data-args="${escapeHtml(JSON.stringify([String(o.id)]))}">حذف</button></div>`:'<span class="tag">مستلم</span>'}</td></tr>`).join(''):'<tr><td colspan="6" class="empty">لا أوامر شراء.</td></tr>'}
+function renderBuy(){const sel=(id,arr,f)=>{const s=$(id),o=s.value;s.innerHTML=arr.map(f).join('');if([...s.options].some(x=>x.value===o))s.value=o};sel('poSup',db.suppliers,s=>`<option value="${s.id}">${escapeHtml(s.name)}</option>`);sel('poMat',db.materials,m=>`<option value="${m.id}">${escapeHtml(m.name)} (${unitLabel(m.unit)})</option>`);$('supBody').innerHTML=db.suppliers.length?db.suppliers.map(s=>`<tr><td>${escapeHtml(s.name)}</td><td>${escapeHtml(s.phone||'—')}</td><td><button class="danger small" data-ev="click" data-act="delSup" data-args="${escapeHtml(JSON.stringify([String(s.id)]))}">حذف</button></td></tr>`).join(''):'<tr><td class="empty">لا موردون بعد.</td></tr>';$('poBody').innerHTML=db.pos.length?db.pos.slice().reverse().map(o=>`<tr${o.st==='cancelled'?' style="opacity:.6"':''}><td>${o.date}</td><td>${escapeHtml(o.sn)}</td><td>${escapeHtml(o.mn)}</td><td>${fmt(o.qty,3)} ${unitLabel(o.unit)}</td><td>${o.st==='cancelled'?`<s title="غير محتسب في المجاميع">${money(o.usd*o.qty)}</s>`:money(o.usd*o.qty)}</td><td>${o.st==='open'?`<div class="actions"><input id="pl_${o.id}" placeholder="رقم التشغيلة" style="width:110px"><input id="pe_${o.id}" type="date" style="width:140px"><button class="primary small" data-ev="click" data-act="rcvPO" data-args="${escapeHtml(JSON.stringify([String(o.id)]))}">استلام</button><button class="soft small" data-ev="click" data-act="printPO" data-args="${escapeHtml(JSON.stringify([String(o.id)]))}">طباعة</button><button class="soft small" data-ev="click" data-act="editPO" data-args="${escapeHtml(JSON.stringify([String(o.id)]))}">تعديل</button><button class="danger small" data-ev="click" data-act="delPO" data-args="${escapeHtml(JSON.stringify([String(o.id)]))}">حذف</button></div>`:o.st==='cancelled'?`<span class="tag out" title="${escapeHtml('سبب الإلغاء: '+((o.cancel&&o.cancel.reason)||'')+' · '+((o.cancel&&o.cancel.date)||''))}">ملغى</span><br><small class="hint">${escapeHtml((o.cancel&&o.cancel.reason)||'')}</small>`:`<div class="actions"><span class="tag">مستلم</span><button class="soft small" data-ev="click" data-act="icPoCancelOpen" data-args="${escapeHtml(JSON.stringify([String(o.id)]))}">إلغاء / تصحيح</button></div>`}</td></tr>`).join(''):'<tr><td colspan="6" class="empty">لا أوامر شراء.</td></tr>'}
 const EN=`الرئيسية=Home
 المواد الخام=Raw Materials
 التركيبات=Formulas
@@ -4914,7 +4923,7 @@ async function icPinGate(id){
 /* ---- delegated actions (replace inline handlers that interpolate data) ---- */
 function icCopyText(t){try{navigator.clipboard&&navigator.clipboard.writeText(String(t))}catch(e){dbgWarn('clipboard',e)}message('تم نسخ الكود!')}
 function icFillValue(id,v){const el=document.getElementById(id);if(el)el.value=String(v)}
-const IC_ACTS=new Set(["addMachineHours", "adjPkg", "adjStock", "cancelBatch", "changeIngredientPct", "delCust", "delExpenseItem", "delPO", "delRate", "delSup", "deleteFormula", "deleteMaterial", "deleteQC", "doStep", "draftBookMaterial", "draftProduct", "editFormula", "editMaterial", "icCopyText", "icCountConfirmRow", "icFillValue", "openBatch", "printBatch", "printCoA", "printFormula", "printInv", "printLabel", "printPO", "quickEditAnyMaterialPrice", "rcvPO", "removeIngredient", "resetMachineMaint", "runAiBatchSuggestion", "setMin", "trialFrom", "uiAlert", "updateMaterialPriceInline", "updateV21MaterialPackTotal", "updateV21MaterialUnitPrice", "updateV21PackWeight"]);
+const IC_ACTS=new Set(["editPO", "icPoCancelOpen", "addMachineHours", "adjPkg", "adjStock", "cancelBatch", "changeIngredientPct", "delCust", "delExpenseItem", "delPO", "delRate", "delSup", "deleteFormula", "deleteMaterial", "deleteQC", "doStep", "draftBookMaterial", "draftProduct", "editFormula", "editMaterial", "icCopyText", "icCountConfirmRow", "icFillValue", "openBatch", "printBatch", "printCoA", "printFormula", "printInv", "printLabel", "printPO", "quickEditAnyMaterialPrice", "rcvPO", "removeIngredient", "resetMachineMaint", "runAiBatchSuggestion", "setMin", "trialFrom", "uiAlert", "updateMaterialPriceInline", "updateV21MaterialPackTotal", "updateV21MaterialUnitPrice", "updateV21PackWeight"]);
 function icDelegate(e){
   const el=e.target&&e.target.closest?e.target.closest('[data-act]'):null;
   if(!el||el.dataset.ev!==e.type)return;
@@ -6619,6 +6628,7 @@ function icStatement(type,id,from,to){
     (db.customerPayouts||[]).filter(function(r){return r.cid===id}).forEach(function(r){ev.push({date:r.date,ord:5,seq:seq++,desc:'سند دفع '+(r.voucherNo||'')+(r.note&&r.note!=='سند دفع للزبون'?' — '+r.note:''),debit:num(r.amountUSD),credit:0})});
   }else{
     (db.pos||[]).filter(function(o){return o.sid===id&&o.st==='received'}).forEach(function(o){ev.push({date:o.date,ord:1,seq:seq++,desc:'استلام '+o.mn+' × '+fmt(o.qty,3)+' '+unitLabel(o.unit),debit:0,credit:num(o.qty)*num(o.usd)})});
+    (db.pos||[]).filter(function(o){return o.sid===id&&o.st==='cancelled'&&o.cancel}).forEach(function(o){const v=num(o.qty)*num(o.usd);ev.push({date:o.date,ord:1,seq:seq++,desc:'استلام '+o.mn+' × '+fmt(o.qty,3)+' '+unitLabel(o.unit),debit:0,credit:v});ev.push({date:o.cancel.date||o.date,ord:2,seq:seq++,desc:'إلغاء استلام (قيد عكسي) '+o.mn+' × '+fmt(o.qty,3)+(o.cancel.reason?' — '+o.cancel.reason:''),debit:v,credit:0})});
     (db.purchaseReturns||[]).filter(function(r){return r.sid===id}).forEach(function(r){ev.push({date:r.date,ord:2,seq:seq++,desc:'مرتجع مشتريات '+r.mn+' × '+fmt(r.qty,3),debit:num(r.amountUSD),credit:0})});
     (db.supplierPayments||[]).filter(function(r){return r.sid===id}).forEach(function(r){ev.push({date:r.date,ord:3,seq:seq++,desc:'سند دفع '+(r.voucherNo||'')+(r.note&&r.note!=='سند دفع للمورد'?' — '+r.note:''),debit:num(r.amountUSD),credit:0})});
     (db.supplierReceipts||[]).filter(function(r){return r.sid===id}).forEach(function(r){ev.push({date:r.date,ord:4,seq:seq++,desc:'سند قبض من المورد '+(r.voucherNo||''),debit:0,credit:num(r.amountUSD)})});
@@ -7138,7 +7148,7 @@ body.dark-mode #icSyncBadge[data-s="offline"],body.dark-mode #icSyncBadge[data-s
 </style>
 <script id="ic_v110_build">
 /* generated by scripts/stamp-version.js from package.json + CHANGELOG.md — do not edit by hand */
-window.IC_BUILD=Object.freeze({"version":"1.2.0","date":"2026-12-10","changelog":[{"v":"1.2.0","date":"2026-12-10","items":["تنظيف الشريط العلوي: اسم البرنامج مع رقم الإصدار الحقيقي فقط، وبطاقة «حول البرنامج والإصدار» في الإعدادات.","اليورو (اختياري): سعره في الشريط العلوي، ويُستخدم في الفواتير وسندات القبض والدفع ومسحوبات المالك مع تحويل تلقائي.","مسحوبات المالك (للمالك فقط): تُخصم من النقدية وتبقى منفصلة عن مصاريف المصنع وصافي الربح.","عروض الأسعار: عدة أصناف بدون خصم من المخزون أو أثر على المبيعات والأرباح، مع الطباعة والواتساب وتحويل إلى فاتورة (الأقدم أولاً).","زر «إرسال عبر واتساب» بجانب كل فاتورة وعرض سعر، مع طباعة / حفظ PDF.","التوزيع والموزعون: بطاقة تحميل صباحية (عهدة لا تُحسب مبيعات)، وتصفية مسائية تحسب المباع والمطلوب والذمة، ونموذجان (مندوب بعمولة وموزع مستقل)، وكشف عمولات وصرفها كمصروف، وربط الفاتورة بمندوب، وعرض المخزون الجاهز حسب الحجم مع العهدة."]},{"v":"1.1.1","date":"2026-12-09","items":["تنبيه المخزون السالب بعد المزامنة، ونسخ احتياطية قبل الانضمام لمساحة العمل (تنزيل واستعادة).","إدارة أعضاء مساحة العمل: تغيير الدور وإلغاء الصلاحية، والجهاز الملغى يمسح بيانات المساحة.","تشغيل كل الاختبارات تلقائياً على GitHub قبل بناء النسخ، واسم ملف أندرويد بالإصدار."]},{"v":"1.1.0","date":"2026-12-08","items":["المزامنة السحابية الاختيارية (Supabase) بنمط الأوفلاين أولاً مع قائمة انتظار وعزل كامل لكل مساحة عمل.","المستخدمون والصلاحيات: مالك وموظف برمز PIN، وإخفاء التكاليف والتركيبات عن الموظف، وتسجيل الدور في سجل التدقيق.","رسالة تأكيد عند إغلاق نسخة ويندوز."]}]});
+window.IC_BUILD=Object.freeze({"version":"1.2.0","date":"2026-12-10","changelog":[{"v":"1.2.0","date":"2026-12-10","items":["تنظيف الشريط العلوي: اسم البرنامج مع رقم الإصدار الحقيقي فقط، وبطاقة «حول البرنامج والإصدار» في الإعدادات.","اليورو (اختياري): سعره في الشريط العلوي، ويُستخدم في الفواتير وسندات القبض والدفع ومسحوبات المالك مع تحويل تلقائي.","مسحوبات المالك (للمالك فقط): تُخصم من النقدية وتبقى منفصلة عن مصاريف المصنع وصافي الربح.","عروض الأسعار: عدة أصناف بدون خصم من المخزون أو أثر على المبيعات والأرباح، مع الطباعة والواتساب وتحويل إلى فاتورة (الأقدم أولاً).","زر «إرسال عبر واتساب» بجانب كل فاتورة وعرض سعر، مع طباعة / حفظ PDF.","أوامر الشراء: «تعديل» و«حذف» (بتأكيد) للأوامر غير المستلمة، و«إلغاء / تصحيح» للأوامر المستلمة (يعكس المخزون وحساب المورد ويعيد سعر المادة ويُسجَّل بسبب في سجل التدقيق)، وتنبيه عند سعر يختلف عن المسجل أكثر من 3 أضعاف أو أقل من الثلث.","التوزيع والموزعون: بطاقة تحميل صباحية (عهدة لا تُحسب مبيعات)، وتصفية مسائية تحسب المباع والمطلوب والذمة، ونموذجان (مندوب بعمولة وموزع مستقل)، وكشف عمولات وصرفها كمصروف، وربط الفاتورة بمندوب، وعرض المخزون الجاهز حسب الحجم مع العهدة."]},{"v":"1.1.1","date":"2026-12-09","items":["تنبيه المخزون السالب بعد المزامنة، ونسخ احتياطية قبل الانضمام لمساحة العمل (تنزيل واستعادة).","إدارة أعضاء مساحة العمل: تغيير الدور وإلغاء الصلاحية، والجهاز الملغى يمسح بيانات المساحة.","تشغيل كل الاختبارات تلقائياً على GitHub قبل بناء النسخ، واسم ملف أندرويد بالإصدار."]},{"v":"1.1.0","date":"2026-12-08","items":["المزامنة السحابية الاختيارية (Supabase) بنمط الأوفلاين أولاً مع قائمة انتظار وعزل كامل لكل مساحة عمل.","المستخدمون والصلاحيات: مالك وموظف برمز PIN، وإخفاء التكاليف والتركيبات عن الموظف، وتسجيل الدور في سجل التدقيق.","رسالة تأكيد عند إغلاق نسخة ويندوز."]}]});
 </script>
 <script id="icV110js">
 /* =====================================================================
@@ -9042,6 +9052,141 @@ if(typeof st==='function')window.showTab=function(id){const r=st.apply(this,argu
 const ra=window.renderAll;
 if(typeof ra==='function')window.renderAll=function(){const r=ra.apply(this,arguments);if(g('icFgStock'))paint();return r};
 window.icFgStockRender=paint;
+})();
+</script>
+<script id="ic_v120_70_purchase_fix">
+// v1.2.0 — correcting / cancelling purchase orders (owner only).
+// A received order is never deleted: it is marked «ملغى», its stock is taken back from the lot it created, the supplier ledger gets a
+// reversing entry, the material price is re-derived from the latest valid received order, and everything is written to the audit log.
+(function(){
+'use strict';
+const g=id=>document.getElementById(id);
+const E=s=>escapeHtml(s);
+const R9=x=>Math.round(x*1e9)/1e9;
+const poById=id=>(db.pos||[]).find(o=>o.id===id);
+const matOf=o=>(db.materials||[]).find(m=>m.id===o.mid);
+/* ---------- can this received order be cancelled? ---------- */
+function check(id){
+  const o=poById(id);
+  if(!o)return {ok:false,msg:'أمر الشراء غير موجود.'};
+  if(o.st==='cancelled')return {ok:false,msg:'هذا الأمر ملغى سابقاً.'};
+  if(o.st!=='received')return {ok:false,msg:'الأمر غير مستلم؛ استعمل «تعديل» أو «حذف».'};
+  const q=num(o.qty),m=matOf(o);
+  if(num(o.returned)>1e-9)return {ok:false,o:o,msg:'عليه مرتجع شراء ('+fmt(num(o.returned),3)+' '+unitLabel(o.unit)+')؛ لا يمكن إلغاؤه كاملاً. أبقِ المرتجع كما هو أو صحّح المبلغ بسند مع المورد.'};
+  if(!m)return {ok:false,o:o,msg:'المادة محذوفة من النظام؛ لا يمكن عكس المخزون.'};
+  const lots=m.lots||[];
+  const own=o.lot?lots.filter(l=>l.lot===o.lot&&String(l.exp||'')===String(o.exp||'')):null;
+  const lotQty=own?own.reduce((a,l)=>a+(num(l.qty)||0),0):lots.reduce((a,l)=>a+(num(l.qty)||0),0);
+  const stock=num(m.stock)||0,avail=Math.min(lotQty,stock);
+  if(q>avail+1e-9)return {ok:false,o:o,m:m,avail:avail,msg:'لا يمكن الإلغاء: المتاح حالياً '+fmt(Math.max(0,avail),3)+' '+unitLabel(o.unit)+' من أصل '+fmt(q,3)+' مستلمة؛ استُهلك '+fmt(Math.max(0,q-avail),3)+' منها (في التصنيع أو غيره).'};
+  return {ok:true,o:o,m:m,avail:avail,own:own};
+}
+/* ---------- latest valid received order for a material (excluding one) ---------- */
+function latestValid(mid,exceptId){
+  let best=null,bi=-1;
+  (db.pos||[]).forEach((p,i)=>{if(p.id===exceptId||p.mid!==mid||p.st!=='received')return;
+    if(!best||String(p.date)>String(best.date)||(String(p.date)===String(best.date)&&i>bi)){best=p;bi=i}});
+  return best;
+}
+/* ---------- the cancellation itself ---------- */
+window.icPoCancel=function(id,opt){
+  opt=opt||{};const reason=String(opt.reason||'').trim().slice(0,200);
+  if(!reason){message('اكتب سبب الإلغاء.',false);return null}
+  const c=check(id);if(!c.ok){message(c.msg,false);return null}
+  const o=c.o,m=c.m,q=num(o.qty),val=R9(q*num(o.usd));
+  // 1) stock: take the quantity back from the lot this order created (oldest-expiry fallback for orders received before lots were recorded)
+  if(c.own){let rem=q;c.own.forEach(l=>{if(rem<=1e-12)return;const t=Math.min(num(l.qty)||0,rem);l.qty=R9((num(l.qty)||0)-t);rem=R9(rem-t)});m.lots=(m.lots||[]).filter(l=>(num(l.qty)||0)>1e-9);m.stock=R9(Math.max(0,(num(m.stock)||0)-q))}
+  else icTakeFromLots(m,q);
+  // 2) price: only re-derive when this order is what the material price currently comes from
+  let priceNote='السعر لم يتأثر (لم يعد من هذا الأمر)';
+  const cur=materialUnitCostUSD(m);
+  if(cur!==null&&Math.abs(cur-num(o.usd))<1e-9){
+    const prev=latestValid(o.mid,o.id);
+    if(prev){m.price=prev.usd;m.currency='USD';m.packQty=1;m.priceStatus='confirmed';priceNote='أُعيد السعر إلى '+fmt(prev.usd,4)+'$ من آخر أمر مستلم ('+prev.date+')'}
+    else if(o.prev&&o.prev.price!==undefined){m.price=o.prev.price;m.currency=o.prev.currency;m.packQty=o.prev.packQty;m.priceStatus=o.prev.priceStatus;if(o.prev.supplier===''&&m.supplier===o.sn)m.supplier='';priceNote='لا يوجد أمر مستلم آخر؛ أُعيد السعر السابق قبل هذا الأمر'}
+    else{m.priceStatus='estimated';priceNote='لا يوجد أمر مستلم آخر ولا سعر سابق محفوظ؛ وُسم سعر المادة «تقديري» — راجعه يدوياً'}
+  }
+  // 3) the order stays in the table, flagged; the supplier ledger gets the reversing entry from this record
+  o.st='cancelled';
+  o.cancel={date:today(),reason:reason,qty:q,amountUSD:val,by:(typeof icCurrentRole==='function'?icCurrentRole():''),price:priceNote};
+  const bal=icSupBalance(o.sid).balance;
+  try{recordAuditV19('إلغاء أمر شراء مستلم',o.sn,o.mn+' × '+fmt(q,3)+' = $'+fmt(val,2)+' — السبب: '+reason+' — '+priceNote)}catch(e){}
+  saveDB();renderAll();
+  message('✔ أُلغي أمر الشراء: خُصمت '+fmt(q,3)+' '+unitLabel(o.unit)+' من '+m.name+' وعُكس $'+fmt(val,2)+' من حساب '+o.sn+' (الرصيد الآن '+icDual(bal)+'). '+priceNote+'.');
+  return {po:o,balance:bal,priceNote:priceNote};
+};
+/* ---------- cancel then re-enter with the right price ---------- */
+function reenter(o){
+  if(typeof showTab==='function')showTab('buy');
+  setTimeout(()=>{
+    const sup=g('poSup'),mat=g('poMat'),q=g('poQty'),pr=g('poPrice');if(!sup||!mat)return;
+    sup.value=o.sid;mat.value=o.mid;q.value=String(o.qty);
+    const fx=rate(disp())||1;pr.value=String(Math.round(num(o.usd)*fx*1e6)/1e6);
+    window.__poEditId=null;paintForm();
+    try{g('poSaveBtn').scrollIntoView({block:'center'})}catch(e){}
+    pr.focus();pr.select&&pr.select();
+    message('عُدّل المخزون والحساب. صحّح السعر في النموذج ثم اضغط «إنشاء أمر الشراء».');
+  },50);
+}
+/* ---------- dialog ---------- */
+window.icPoCancelOpen=function(id){
+  const c=check(id),o=c.o||poById(id);
+  if(!o){message(c.msg,false);return}
+  const old=g('icPoCnOv');if(old)old.remove();
+  const ov=document.createElement('div');ov.className='ic-modal-ov';ov.id='icPoCnOv';
+  const box=document.createElement('div');box.className='ic-modal';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.style.maxWidth='520px';
+  const val=num(o.qty)*num(o.usd);
+  box.innerHTML='<h3 style="margin:0 0 8px">إلغاء / تصحيح أمر شراء مستلم</h3>'
+   +'<table style="width:100%;margin-bottom:8px"><tbody>'
+   +'<tr><th style="text-align:right">المادة</th><td>'+E(o.mn)+'</td></tr>'
+   +'<tr><th style="text-align:right">المورد</th><td>'+E(o.sn)+'</td></tr>'
+   +'<tr><th style="text-align:right">الكمية</th><td>'+fmt(num(o.qty),3)+' '+unitLabel(o.unit)+'</td></tr>'
+   +'<tr><th style="text-align:right">سعر الوحدة</th><td dir="ltr">$'+fmt(num(o.usd),4)+'</td></tr>'
+   +'<tr><th style="text-align:right">الإجمالي</th><td><b>'+icDual(val)+'</b></td></tr>'
+   +(o.lot?'<tr><th style="text-align:right">التشغيلة</th><td dir="ltr">'+E(o.lot)+'</td></tr>':'')
+   +'</tbody></table>'
+   +(c.ok?'<p class="hint" style="margin:0 0 8px">سيُخصم '+fmt(num(o.qty),3)+' '+unitLabel(o.unit)+' من المخزون، ويُعكس المبلغ من حساب المورد بقيد عكسي، ويُعاد حساب سعر المادة. يبقى الأمر في الجدول بحالة «ملغى».</p>'
+      :'<p class="notice" id="icPoCnErr" style="margin:0 0 8px;color:#b91c1c">'+E(c.msg)+'</p>')
+   +'<div class="field"><label for="icPoCnReason">سبب الإلغاء (إجباري)</label><input id="icPoCnReason" maxlength="200" autocomplete="off"'+(c.ok?'':' disabled')+'></div>'
+   +'<div class="ic-actions" style="flex-wrap:wrap"><button class="danger" id="icPoCnOk" type="button"'+(c.ok?'':' disabled')+'>تأكيد الإلغاء</button>'
+   +'<button class="primary" id="icPoCnRe" type="button"'+(c.ok?'':' disabled')+'>إلغاء وإعادة إدخال بالسعر الصحيح</button>'
+   +'<button class="soft" id="icPoCnBack" type="button">رجوع</button></div>';
+  ov.appendChild(box);document.body.appendChild(ov);
+  const close=()=>{document.removeEventListener('keydown',onKey,true);ov.remove()};
+  const onKey=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close()}};
+  document.addEventListener('keydown',onKey,true);
+  const go=again=>{const r=g('icPoCnReason').value.trim();if(!r){message('اكتب سبب الإلغاء.',false);g('icPoCnReason').focus();return}
+    const snap=Object.assign({},o);const res=window.icPoCancel(id,{reason:r});if(res){close();if(again)reenter(snap)}};
+  g('icPoCnOk').addEventListener('click',()=>go(false));
+  g('icPoCnRe').addEventListener('click',()=>go(true));
+  g('icPoCnBack').addEventListener('click',close);
+  ov.addEventListener('click',e=>{if(e.target===ov)close()});
+  setTimeout(()=>{const f=g('icPoCnReason');if(f&&!f.disabled)f.focus();else g('icPoCnBack').focus()},0);
+};
+/* ---------- edit an open (unreceived) order ---------- */
+window.editPO=function(id){
+  const o=poById(id);if(!o||o.st!=='open'){message('لا يمكن تعديل أمر مستلم؛ استعمل «إلغاء / تصحيح».',false);return}
+  window.__poEditId=id;
+  const sup=g('poSup'),mat=g('poMat');if(!sup)return;
+  sup.value=o.sid;mat.value=o.mid;g('poQty').value=String(o.qty);
+  const fx=rate(disp())||1;g('poPrice').value=String(Math.round(num(o.usd)*fx*1e6)/1e6);
+  paintForm();
+  try{g('poSaveBtn').scrollIntoView({block:'center'})}catch(e){}
+  g('poQty').focus();
+};
+function paintForm(){
+  const btn=g('poSaveBtn');if(!btn)return;
+  const editing=!!(window.__poEditId&&poById(window.__poEditId)&&poById(window.__poEditId).st==='open');
+  if(!editing)window.__poEditId=null;
+  btn.textContent=editing?'حفظ تعديل أمر الشراء':'إنشاء أمر الشراء';
+  let c=g('poEditCancel');
+  if(editing&&!c){c=document.createElement('button');c.className='soft';c.id='poEditCancel';c.type='button';c.textContent='إلغاء التعديل';c.addEventListener('click',()=>{window.__poEditId=null;g('poQty').value='';g('poPrice').value='';paintForm()});btn.insertAdjacentElement('afterend',c)}
+  if(!editing&&c)c.remove();
+}
+window.icGuardOwnerFns(['editPO','icPoCancel','icPoCancelOpen']);
+const rb=window.renderBuy;
+if(typeof rb==='function')window.renderBuy=function(){const r=rb.apply(this,arguments);paintForm();return r};
+window.icPoCheck=check;
 })();
 </script>
 <!-- ===== v1.2.0 end ===== -->

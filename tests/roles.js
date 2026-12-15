@@ -65,6 +65,9 @@ const vis=(p,sel)=>p.evaluate(s=>{const e=document.querySelector(s);if(!e)return
  // v1.2.0: owner draws are owner-only (function refused, tab hidden, nothing recorded)
  const od=await p.evaluate(()=>{const n0=(db.ownerDraws||[]).length;const r=icAddOwnerDraw({amount:'50',cur:'USD',note:'x'});return {r:r,same:(db.ownerDraws||[]).length===n0,tab:[...document.querySelectorAll('.nav button[data-tab="ownerdraws"]')].every(b=>b.hasAttribute('data-v110-hide')||getComputedStyle(b).display==='none')}});
  ok(!od.r&&od.same&&od.tab,'employee cannot record owner draws and does not see the owner-draws section');
+ // v1.2.0: purchase-order correction is owner-only
+ const pc=await p.evaluate(()=>{db.pos=db.pos||[];db.pos.push({id:'pz',date:today(),sid:'x',sn:'x',mid:'x',mn:'x',unit:'kg',qty:1,usd:1,st:'received'});const a=icPoCancel('pz',{reason:'x'});const b=editPO('pz');const c=icPoCancelOpen('pz');const st=db.pos.find(o=>o.id==='pz').st;db.pos=db.pos.filter(o=>o.id!=='pz');return {a:a,b:b,c:c,st:st,ov:!!document.getElementById('icPoCnOv')}});
+ ok(!pc.a&&pc.st==='received'&&!pc.ov,'employee cannot cancel or edit purchase orders');
  // v1.2.0: distribution — employee can load and settle, but sees no commission / cost, and cannot touch reps or payouts
  const ds=await p.evaluate(async()=>{
   const f=db.formulas.find(x=>!x.referenceOnly);f.pricing={base:{retail:10,wholesale:8,distribution:6,lowest:5}};

@@ -176,6 +176,15 @@ async function sell(p,bid,qty,price){
  ok(own.s&&own.inv&&own.st>0,'owner settles the load: ordinary invoice created and 7% commission accrues');
  await sync(A.p);await sync(B.p);
  ok(await B.p.evaluate(()=>db.invoices.some(i=>i.vanLoadId)&&!db.invoices.some(i=>i.repId&&i.commissionUSD)),'the settlement invoice reaches the employee device (no commission figure on it)');
+ // v1.2.0: receive then cancel a purchase order on A — the stock counter converges to the same value on the server and on B
+ const po=await A.p.evaluate(a=>{const m=db.materials.find(x=>x.id===a.mid);const s0=m.stock;
+  db.pos.push({id:'pox',date:today(),sid:'sp1',sn:'مورد سري',mid:m.id,mn:m.name,unit:m.unit||'kg',qty:7,usd:m.price>0?m.price:1,st:'open'});renderAll();
+  document.getElementById('pl_pox').value='SYNC-L';document.getElementById('pe_pox').value='2031-01-01';rcvPO('pox');const mid=m.stock;
+  const r=icPoCancel('pox',{reason:'اختبار مزامنة'});return {s0,mid,end:m.stock,ok:!!r,st:db.pos.find(x=>x.id==='pox').st}},S);
+ ok(po.ok&&po.st==='cancelled'&&Math.abs(po.end-po.s0)<1e-9&&Math.abs(po.mid-po.s0-7)<1e-9,'device A: receiving +7 then cancelling returns the material stock to its start value');
+ await sync(A.p);await sync(B.p);
+ const pm=await B.p.evaluate(a=>db.materials.find(x=>x.id===a).stock,S.mid);
+ ok(Math.abs(mock.rec('materials',S.mid).data.stock-po.s0)<1e-9&&Math.abs(pm-po.s0)<1e-9,'after sync the server and the employee device show the same stock (the cancel did not double-apply)');
  // 2. owner: member list, e-mails, invites
  await A.p.evaluate(()=>showTab('settings'));
  await A.p.evaluate(()=>[...document.querySelectorAll('#icSyncPanel button')].find(x=>x.textContent==='رمز دعوة لموظف').click());await A.p.waitForTimeout(300);
