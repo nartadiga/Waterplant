@@ -50,7 +50,7 @@ const near=(a,b,e=1e-6)=>Math.abs(a-b)<=e;
   db.batches=[{id:'bx',fid:f.id,lot:'L-EUR',name:f.name,basis:'kg',qty:20,sold:0,st:'released',date:'2025-01-01',cost:20,steps:[]}];saveDB();renderAll();showTab('invoice');icInvInit()});
  ok(await p.evaluate(()=>[...document.querySelectorAll('#invPaidCur option')].map(o=>o.value).join())==='USD,LBP,EUR','invoice «first payment» currency offers EUR');
  await p.selectOption('#invCust','c1');
- const fid=await p.evaluate(()=>db.batches[0].fid);await p.selectOption('#invPickProd',fid);await p.fill('#invPickQty','2');await p.click('text=+ إضافة');
+ const fid=await p.evaluate(()=>db.batches[0].fid);await p.selectOption('#invPickProd',fid);await p.fill('#invPickQty','2');await p.click('#invoice >> text=+ إضافة >> nth=0');
  await p.selectOption('#invPayMode','credit');await p.selectOption('#invPaidCur','EUR');await p.fill('#invPaid','50');await p.dispatchEvent('#invPaid','input');
  const iv=await p.evaluate(async()=>{const i=await icInvSave();return i&&{net:i.netUSD,paid:i.paidUSD!==undefined?i.paidUSD:i.paid}});
  ok(iv&&near(iv.net,100)&&near(iv.paid,54,1e-6),'invoice $100 with 50 € paid now: paid = $54, remaining $46 (euro converted automatically)');

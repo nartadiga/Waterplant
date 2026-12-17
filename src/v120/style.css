@@ -14,3 +14,24 @@
 #icAboutCard .ic-cl ul{margin:0;padding-inline-start:20px;font-size:13px;line-height:1.7}
 /* employees may open Settings but see only the about card */
 body.ic-role-employee #settings>*:not(#icAboutCard){display:none!important}
+/* ---- v1.2.0: packaging fields, split-batch filling lines, searchable combobox, "always available" checkbox ---- */
+.field label:has(>input[type=checkbox]),label.ic-chk{display:inline-flex;align-items:center;gap:8px;cursor:pointer;width:auto}
+.field label>input[type=checkbox],label.ic-chk>input[type=checkbox]{width:auto;min-width:0;flex:none;margin:0;padding:0;accent-color:#087bce;transform:scale(1.25)}
+.icc{position:relative;width:100%}
+.icc-in{width:100%}
+.icc-list{position:absolute;z-index:60;inset-inline:0;top:100%;max-height:260px;overflow:auto;background:#fff;color:#0f172a;border:1px solid #94a3b8;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.icc-list[hidden]{display:none}
+.icc-opt{padding:7px 10px;cursor:pointer;border-bottom:1px solid #e2e8f0;font-size:.92em}
+.icc-opt:hover,.icc-opt.on{background:#dbeafe}
+.icc-opt small{color:#64748b}
+.icc-none{padding:8px 10px;color:#64748b}
+body.dark-mode .icc-list{background:#0f172a;color:#e2e8f0;border-color:#475569}
+body.dark-mode .icc-opt{border-color:#1e293b}
+body.dark-mode .icc-opt:hover,body.dark-mode .icc-opt.on{background:#1e3a5f}
+body.dark-mode .icc-opt small{color:#94a3b8}
+#matPackFields{border:1px dashed #94a3b8;border-radius:10px;padding:10px}
+#pdFillBox{margin-top:14px;border:1px solid #94a3b8;border-radius:12px;padding:12px}
+#pdFillBox table input{min-width:60px;width:78px}
+#pdFillBox table .icc{min-width:150px}
+#pdFillCounter{margin:8px 0}
+#pdFillCounter.bad{border-color:#dc2626}

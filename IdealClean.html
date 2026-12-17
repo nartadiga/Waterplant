@@ -355,7 +355,7 @@ body.dark-mode .result,body.dark-mode .stat,body.dark-mode .table-wrap,body.dark
  <div class="field"><label for="matSupplier">المورّد (اختياري)</label><input id="matSupplier" maxlength="100" placeholder="اسم المورد"></div>
  <div class="field"><label for="matNotes">المواصفات / التركيز / ملاحظات</label><input id="matNotes" maxlength="300" placeholder="مثال: التركيز حسب شهادة التحليل"></div>
  <div class="field"><label for="matActive">تركيز المادة الفعالة / النقاوة % (اختياري)</label><input id="matActive" type="number" min="0" max="100" step="any" placeholder="حسب COA / SDS"><span class="hint">لا يفترض البرنامج أن التركيز 100% إذا لم تُدخل قيمة موثقة.</span></div><div class="field"><label for="matDensity">الكثافة (g/mL، إن توفرت)</label><input id="matDensity" type="number" min="0" step="any" placeholder="قيمة موثقة وظروف القياس"></div><div class="field"><label for="matDataStatus">حالة توثيق البيانات</label><select id="matDataStatus"><option value="unverified">غير موثقة / تحتاج تحقق</option><option value="supplier">موثقة من المورد (SDS/COA)</option><option value="factory">مدخلة ومراجعة داخلياً</option></select></div><div class="field"><label for="matDataRef">مرجع البيانات / رقم COA أو SDS</label><input id="matDataRef" maxlength="200" placeholder="رقم المستند أو اسم الملف / المورد"></div></div><div class="row" style="margin-top:14px"><button class="primary" type="submit">حفظ المادة</button><button class="plain" type="button" onclick="resetMaterialForm()">تفريغ الحقول</button></div></form></div>
- <div class="panel"><div class="section-title"><h2>قاعدة المواد الخام</h2><div class="row"><input id="materialSearch" placeholder="ابحث عن مادة..." style="width:210px"><select id="materialFilter" style="width:170px"><option value="">كل الفئات</option><option value="منظفات">منظفات</option><option value="مواد فعالة سطحياً">مواد فعالة سطحياً</option><option value="مذيبات ومرطبات">مذيبات ومرطبات</option><option value="مواد حافظة">مواد حافظة</option><option value="عطور وألوان">عطور وألوان</option><option value="مواد تجميلية">مواد تجميلية</option><option value="مطهرات ومعقمات">مطهرات ومعقمات</option><option value="أملاح ومنظمات pH">أملاح ومنظمات pH</option><option value="تعبئة وتغليف">تعبئة وتغليف</option><option value="أخرى">أخرى</option></select></div></div><div class="table-wrap"><table><thead><tr><th>المادة</th><th>الفئة</th><th>الوحدة</th><th>السعر المسجل</th><th>سعر الوحدة</th><th>المواصفات</th><th>الإجراءات</th></tr></thead><tbody id="materialsBody"></tbody></table></div><div class="row" style="margin-top:12px"><button class="soft" onclick="loadCatalog()">إضافة قائمة أسماء مواد شائعة</button><span class="hint">تُضاف الأسماء فقط؛ الأسعار تبقى فارغة حتى تدخل أسعارك.</span></div></div>
+ <div class="panel"><div class="section-title"><h2>قاعدة المواد الخام</h2><div class="row"><input id="materialSearch" placeholder="ابحث في كل الفئات (اسم، كود، مورد)…" aria-label="بحث في المواد الخام" style="width:300px"><select id="materialFilter" style="width:170px"><option value="">كل الفئات</option><option value="منظفات">منظفات</option><option value="مواد فعالة سطحياً">مواد فعالة سطحياً</option><option value="مذيبات ومرطبات">مذيبات ومرطبات</option><option value="مواد حافظة">مواد حافظة</option><option value="عطور وألوان">عطور وألوان</option><option value="مواد تجميلية">مواد تجميلية</option><option value="مطهرات ومعقمات">مطهرات ومعقمات</option><option value="أملاح ومنظمات pH">أملاح ومنظمات pH</option><option value="تعبئة وتغليف">تعبئة وتغليف</option><option value="أخرى">أخرى</option></select></div></div><div class="table-wrap"><table><thead><tr><th>المادة</th><th>الفئة</th><th>الوحدة</th><th>السعر المسجل</th><th>سعر الوحدة</th><th>المواصفات</th><th>الإجراءات</th></tr></thead><tbody id="materialsBody"></tbody></table></div><div class="row" style="margin-top:12px"><button class="soft" onclick="loadCatalog()">إضافة قائمة أسماء مواد شائعة</button><span class="hint">تُضاف الأسماء فقط؛ الأسعار تبقى فارغة حتى تدخل أسعارك.</span></div></div>
 </section>
 <section id="formulas" class="tab hidden">
  <div class="panel"><h2>إنشاء / تعديل تركيبة</h2><form id="formulaForm"><input type="hidden" id="formulaId"><div class="grid"><div class="field"><label for="formulaName">اسم المنتج *</label><input id="formulaName" required maxlength="120" placeholder="مثال: سائل جلي"></div><div class="field"><label for="formulaType">نوع المنتج</label><select id="formulaType"><option value="منظفات منزلية">منظفات منزلية</option><option value="منظفات صناعية">منظفات صناعية</option><option value="عناية شخصية / تجميل">عناية شخصية / تجميل</option><option value="مطهرات">مطهرات</option><option value="أخرى">أخرى</option></select></div><div class="field"><label for="formulaBatch">حجم الدفعة (kg أو L بحسب أساس التركيبة) *</label><input id="formulaBatch" type="number" min="0.000001" step="any" required value="100"></div><div class="field"><label for="formulaBasis">أساس الدفعة</label><select id="formulaBasis"><option value="kg">كتلة (kg)</option><option value="L">حجم (L)</option></select></div><div class="field"><label for="formulaNotes">ملاحظات التصنيع / رقم الإصدار</label><input id="formulaNotes" maxlength="300" placeholder="مثال: إصدار تجريبي 01"></div><div class="field"><label for="formulaTarget">المادة الفعالة المستهدفة % (اختياري)</label><input id="formulaTarget" type="number" min="0" max="100" step="any"></div><div class="field"><label for="formulaLine">خط التعبئة المخصص</label><select id="formulaLine"><option value="any">عام / أي خط</option><option value="pvc_6">ماكينة PVC (6 رؤوس) — أحماض وكلور ومنظفات قوية</option><option value="stainless_digital">ماكينة الستانلس الرقمية — لزج وجل وتجميل</option></select></div><div class="field"><label>نطاق pH المقبول (من / إلى)</label><div class="row"><input id="formulaPhMin" type="number" step="any" placeholder="min"><input id="formulaPhMax" type="number" step="any" placeholder="max"></div></div><div class="field"><label>نطاق الكثافة g/mL (من / إلى)</label><div class="row"><input id="formulaDensMin" type="number" step="any" placeholder="min"><input id="formulaDensMax" type="number" step="any" placeholder="max"></div></div><div class="field"><label for="formulaBarcode">الباركود (Barcode / SKU)</label><div class="row"><input id="formulaBarcode" class="grow" maxlength="40" placeholder="امسح أو اكتب"><button type="button" class="soft small" id="btnGenBarcode" onclick="icGenBarcode()">توليد باركود</button></div></div><div class="field"><label for="formulaShelf">الصلاحية (أشهر)</label><input id="formulaShelf" type="number" min="1" max="120" step="1" placeholder="24"></div><div class="field" style="grid-column:1/-1"><label for="formulaSteps">خطوات التشغيل SOP (خطوة بكل سطر؛ لإلزام قراءة اكتب بعد | اسمها مثل pH)</label><textarea id="formulaSteps" placeholder="أضف 70% من ماء RO&#10;ذوّب الصودا&#10;عدّل الحموضة|pH"></textarea></div>
@@ -994,11 +994,13 @@ function unitFactor(u){return ({mg:1e-6,g:1e-3,kg:1,lb:0.45359237,oz:0.028349523
 function unitLabel(u){return ({mg:'mg',kg:'kg',g:'g',lb:'lb',oz:'oz',L:'L',mL:'mL',piece:'قطعة'})[u]||escapeHtml(u)}
 function materialUnitCostUSD(m){if(m.price===null||m.price===undefined||String(m.price).trim()==='')return null;const pack=num(m.packQty),price=num(m.price);if(!(pack>0)||!(price>=0)||!Number.isFinite(price))return null;const u=toUSD(price,m.currency);if(u===null||!Number.isFinite(u))return null;return u/pack}
 function resetMaterialForm(){document.getElementById('materialForm').reset();document.getElementById('materialId').value='';document.getElementById('matPackQty').value='1';document.getElementById('matActive').value='';document.getElementById('matDensity').value='';document.getElementById('matDataStatus').value='unverified';document.getElementById('matDataRef').value='';document.getElementById('materialFormTitle').textContent='إضافة مادة خام'}
-document.getElementById('materialForm').addEventListener('submit',e=>{e.preventDefault();const id=document.getElementById('materialId').value,name=document.getElementById('matName').value.trim(),priceText=document.getElementById('matPrice').value.trim(),price=priceText===''?null:num(priceText),pack=num(document.getElementById('matPackQty').value);if(!name){message('أدخل اسم المادة.',false);return}if(priceText!==''&&(!(price>=0)||!Number.isFinite(price))){message('أدخل سعراً صحيحاً غير سالب أو اتركه فارغاً حتى الشراء.',false);return}if(!(pack>0)){message('كمية العبوة التي يغطيها السعر يجب أن تكون أكبر من صفر.',false);return}const denText=$("matDensity").value.trim(),actText=$("matActive").value.trim();if(denText!==''&&!(num(denText)>0)){message('الكثافة يجب أن تكون أكبر من صفر أو تترك فارغة.',false);return}if(actText!==''&&!(num(actText)>=0&&num(actText)<=100)){message('التركيز يجب أن يكون بين 0 و100% أو يترك فارغاً.',false);return}const obj={id:id||uid(),name,category:document.getElementById('matCategory').value,unit:document.getElementById('matUnit').value,price,currency:document.getElementById('matCurrency').value,packQty:pack,supplier:document.getElementById('matSupplier').value.trim(),notes:document.getElementById('matNotes').value.trim(),alwaysAvail:!!($('matAlways')&&$('matAlways').checked),stock:(db.materials.find(x=>x.id===id)||{}).stock||0,min:(db.materials.find(x=>x.id===id)||{}).min||0,lots:(db.materials.find(x=>x.id===id)||{}).lots||[],active:$("matActive").value.trim()===''?null:num($("matActive").value),density:$("matDensity").value.trim()===''?null:num($("matDensity").value),dataStatus:$("matDataStatus").value,dataRef:$("matDataRef").value.trim()};const prevMat=db.materials.find(x=>x.id===obj.id);if(prevMat){['masterKey','supplierCode','tradeName','defaultPackQty','priceStatus'].forEach(k=>{if(prevMat[k]!==undefined&&obj[k]===undefined)obj[k]=prevMat[k]});if(obj.price!==null&&(num(prevMat.price)!==num(obj.price)||prevMat.currency!==obj.currency||num(prevMat.packQty)!==num(obj.packQty)))obj.priceStatus='confirmed'}else if(obj.price!==null){obj.priceStatus='confirmed'}const idx=db.materials.findIndex(x=>x.id===obj.id);if(idx>=0)db.materials[idx]=obj;else{if(db.materials.some(x=>x.name.toLowerCase()===name.toLowerCase())){message('توجد مادة بالاسم نفسه؛ عدّل المادة الموجودة لتجنب التكرار.',false);return}db.materials.push(obj)}saveDB();resetMaterialForm();renderAll();message('تم حفظ المادة.')}
+document.getElementById('materialForm').addEventListener('submit',e=>{e.preventDefault();const id=document.getElementById('materialId').value,name=document.getElementById('matName').value.trim(),priceText=document.getElementById('matPrice').value.trim(),price=priceText===''?null:num(priceText),pack=num(document.getElementById('matPackQty').value);if(!name){message('أدخل اسم المادة.',false);return}if(priceText!==''&&(!(price>=0)||!Number.isFinite(price))){message('أدخل سعراً صحيحاً غير سالب أو اتركه فارغاً حتى الشراء.',false);return}if(!(pack>0)){message('كمية العبوة التي يغطيها السعر يجب أن تكون أكبر من صفر.',false);return}const denText=$("matDensity").value.trim(),actText=$("matActive").value.trim();if(denText!==''&&!(num(denText)>0)){message('الكثافة يجب أن تكون أكبر من صفر أو تترك فارغة.',false);return}if(actText!==''&&!(num(actText)>=0&&num(actText)<=100)){message('التركيز يجب أن يكون بين 0 و100% أو يترك فارغاً.',false);return}const obj={id:id||uid(),name,category:document.getElementById('matCategory').value,unit:document.getElementById('matUnit').value,price,currency:document.getElementById('matCurrency').value,packQty:pack,supplier:document.getElementById('matSupplier').value.trim(),notes:document.getElementById('matNotes').value.trim(),alwaysAvail:!!($('matAlways')&&$('matAlways').checked),stock:(db.materials.find(x=>x.id===id)||{}).stock||0,min:(db.materials.find(x=>x.id===id)||{}).min||0,lots:(db.materials.find(x=>x.id===id)||{}).lots||[],active:$("matActive").value.trim()===''?null:num($("matActive").value),density:$("matDensity").value.trim()===''?null:num($("matDensity").value),dataStatus:$("matDataStatus").value,dataRef:$("matDataRef").value.trim()};if(typeof icPackFieldsRead==='function')icPackFieldsRead(obj);const prevMat=db.materials.find(x=>x.id===obj.id);if(prevMat){['masterKey','supplierCode','tradeName','defaultPackQty','priceStatus'].forEach(k=>{if(prevMat[k]!==undefined&&obj[k]===undefined)obj[k]=prevMat[k]});if(obj.price!==null&&(num(prevMat.price)!==num(obj.price)||prevMat.currency!==obj.currency||num(prevMat.packQty)!==num(obj.packQty)))obj.priceStatus='confirmed'}else if(obj.price!==null){obj.priceStatus='confirmed'}const idx=db.materials.findIndex(x=>x.id===obj.id);if(idx>=0)db.materials[idx]=obj;else{if(db.materials.some(x=>x.name.toLowerCase()===name.toLowerCase())){message('توجد مادة بالاسم نفسه؛ عدّل المادة الموجودة لتجنب التكرار.',false);return}db.materials.push(obj)}saveDB();resetMaterialForm();renderAll();message('تم حفظ المادة.')}
 );
-function editMaterial(id){const m=db.materials.find(x=>x.id===id);if(!m)return;document.getElementById('materialId').value=m.id;document.getElementById('matName').value=m.name;document.getElementById('matCategory').value=m.category;document.getElementById('matUnit').value=m.unit;document.getElementById('matPrice').value=m.price??'';document.getElementById('matCurrency').value=m.currency;document.getElementById('matPackQty').value=m.packQty;document.getElementById('matSupplier').value=m.supplier||'';document.getElementById('matNotes').value=m.notes||'';$('matActive').value=m.active??'';$('matDensity').value=m.density??'';$('matDataStatus').value=m.dataStatus||'unverified';$('matDataRef').value=m.dataRef||'';if($('matAlways'))$('matAlways').checked=!!m.alwaysAvail;document.getElementById('materialFormTitle').textContent='تعديل مادة خام';showTab('materials');document.getElementById('materialForm').scrollIntoView({behavior:'smooth'})}
+function editMaterial(id){const m=db.materials.find(x=>x.id===id);if(!m)return;document.getElementById('materialId').value=m.id;document.getElementById('matName').value=m.name;document.getElementById('matCategory').value=m.category;document.getElementById('matUnit').value=m.unit;document.getElementById('matPrice').value=m.price??'';document.getElementById('matCurrency').value=m.currency;document.getElementById('matPackQty').value=m.packQty;document.getElementById('matSupplier').value=m.supplier||'';document.getElementById('matNotes').value=m.notes||'';$('matActive').value=m.active??'';$('matDensity').value=m.density??'';$('matDataStatus').value=m.dataStatus||'unverified';$('matDataRef').value=m.dataRef||'';if($('matAlways'))$('matAlways').checked=!!m.alwaysAvail;document.getElementById('materialFormTitle').textContent='تعديل مادة خام';if(typeof icPackFieldsLoad==='function')icPackFieldsLoad(m);showTab('materials');document.getElementById('materialForm').scrollIntoView({behavior:'smooth'})}
 function deleteMaterial(id){if(db.formulas.some(f=>f.items.some(i=>i.materialId===id))){message('لا يمكن حذف المادة لأنها مستخدمة في تركيبة محفوظة. عدّل التركيبة أولاً.',false);return}db.materials=db.materials.filter(x=>x.id!==id);saveDB();renderAll();message('تم حذف المادة.')}
-function renderMaterials(){const q=document.getElementById('materialSearch').value.toLowerCase(),cat=document.getElementById('materialFilter').value;const rows=db.materials.filter(m=>(!q||(m.name+' '+(m.notes||'')+' '+(m.supplier||'')).toLowerCase().includes(q))&&(!cat||m.category===cat));document.getElementById('materialsBody').innerHTML=rows.length?rows.map(m=>{const uc=materialUnitCostUSD(m);const orig=num(m.price)/num(m.packQty);return `<tr><td><b>${escapeHtml(m.name)}</b><br><span class="tag">${escapeHtml(m.supplier||'دون مورّد')}</span></td><td>${escapeHtml(m.category)}</td><td>${unitLabel(m.unit)}</td><td>${m.price==null?'لم يُسجّل بعد':money(num(m.price),m.currency)+' / '+fmt(num(m.packQty),4)+' '+unitLabel(m.unit)}</td><td>${uc===null?'يلزم سعر صرف':money(uc)} / ${unitLabel(m.unit)}</td><td>${escapeHtml(m.notes||'—')}<br><span class="tag ${m.dataStatus==='supplier'?'':'low'}">${m.dataStatus==='supplier'?'موثقة من المورد':m.dataStatus==='factory'?'مراجعة داخلية':'تحتاج تحققاً'}</span>${m.active==null?'<br><span class="tag low">تركيز غير مدخل</span>':''}${priceBadgeHtml(m)}</td><td><div class="actions"><button class="soft small" data-ev="click" data-act="editMaterial" data-args="${escapeHtml(JSON.stringify([String(m.id)]))}">تعديل</button><button class="danger small" data-ev="click" data-act="deleteMaterial" data-args="${escapeHtml(JSON.stringify([String(m.id)]))}">حذف</button></div></td></tr>`}).join(''):'<tr><td colspan="7" class="empty">لا توجد مواد مطابقة. أضف مادة أو استخدم قائمة الأسماء الشائعة.</td></tr>';renderIngredientOptions()}
+function icSearchNorm(t){return String(t==null?'':t).toLowerCase().replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/\s+/g,' ').trim()}
+function icSearchMatch(hay,q){const n=icSearchNorm(q);if(!n)return true;const h=icSearchNorm(hay);return n.split(' ').every(function(w){return h.indexOf(w)>=0})}
+function renderMaterials(){const q=document.getElementById('materialSearch').value.trim(),cat=document.getElementById('materialFilter').value;const rows=db.materials.filter(m=>q?icSearchMatch(m.name+' '+(m.notes||'')+' '+(m.supplier||'')+' '+(m.supplierCode||'')+' '+(m.tradeName||'')+' '+(m.category||''),q):(!cat||m.category===cat));document.getElementById('materialsBody').innerHTML=rows.length?rows.map(m=>{const uc=materialUnitCostUSD(m);const orig=num(m.price)/num(m.packQty);return `<tr><td><b>${escapeHtml(m.name)}</b><br><span class="tag">${escapeHtml(m.supplier||'دون مورّد')}</span></td><td>${escapeHtml(m.category)}</td><td>${unitLabel(m.unit)}</td><td>${m.price==null?'لم يُسجّل بعد':money(num(m.price),m.currency)+' / '+fmt(num(m.packQty),4)+' '+unitLabel(m.unit)}</td><td>${uc===null?'يلزم سعر صرف':money(uc)} / ${unitLabel(m.unit)}</td><td>${escapeHtml(m.notes||'—')}<br><span class="tag ${m.dataStatus==='supplier'?'':'low'}">${m.dataStatus==='supplier'?'موثقة من المورد':m.dataStatus==='factory'?'مراجعة داخلية':'تحتاج تحققاً'}</span>${m.active==null?'<br><span class="tag low">تركيز غير مدخل</span>':''}${priceBadgeHtml(m)}</td><td><div class="actions"><button class="soft small" data-ev="click" data-act="editMaterial" data-args="${escapeHtml(JSON.stringify([String(m.id)]))}">تعديل</button><button class="danger small" data-ev="click" data-act="deleteMaterial" data-args="${escapeHtml(JSON.stringify([String(m.id)]))}">حذف</button></div></td></tr>`}).join(''):'<tr><td colspan="7" class="empty">لا توجد مواد مطابقة. أضف مادة أو استخدم قائمة الأسماء الشائعة.</td></tr>';renderIngredientOptions()}
 document.getElementById('materialSearch').addEventListener('input',renderMaterials);document.getElementById('materialFilter').addEventListener('change',renderMaterials);
 function loadCatalog(){let added=0;for(const [name,category] of starterNames){if(!db.materials.some(m=>m.name.toLowerCase()===name.toLowerCase())){db.materials.push({id:uid(),name,category,unit:'kg',price:'',currency:'USD',packQty:1,supplier:'',notes:'اسم مقترح فقط؛ أدخل المواصفات والسعر الفعلي قبل الحساب',active:null,density:null,dataStatus:'unverified',dataRef:''});added++}}saveDB();renderAll();message(added?`أضيف ${added} اسماً شائعاً دون أسعار. أدخل أسعار الشراء الفعلية.`:'الأسماء الشائعة موجودة مسبقاً.');}
 function renderIngredientOptions(){const sel=document.getElementById('ingredientSelect'),old=sel.value;sel.innerHTML='<option value="">— اختر مادة مسجلة —</option>'+db.materials.map(m=>`<option value="${m.id}">${escapeHtml(m.name)} (${unitLabel(m.unit)})</option>`).join('');if(db.materials.some(m=>m.id===old))sel.value=old}
@@ -7148,7 +7150,7 @@ body.dark-mode #icSyncBadge[data-s="offline"],body.dark-mode #icSyncBadge[data-s
 </style>
 <script id="ic_v110_build">
 /* generated by scripts/stamp-version.js from package.json + CHANGELOG.md — do not edit by hand */
-window.IC_BUILD=Object.freeze({"version":"1.2.0","date":"2026-12-10","changelog":[{"v":"1.2.0","date":"2026-12-10","items":["تنظيف الشريط العلوي: اسم البرنامج مع رقم الإصدار الحقيقي فقط، وبطاقة «حول البرنامج والإصدار» في الإعدادات.","اليورو (اختياري): سعره في الشريط العلوي، ويُستخدم في الفواتير وسندات القبض والدفع ومسحوبات المالك مع تحويل تلقائي.","مسحوبات المالك (للمالك فقط): تُخصم من النقدية وتبقى منفصلة عن مصاريف المصنع وصافي الربح.","عروض الأسعار: عدة أصناف بدون خصم من المخزون أو أثر على المبيعات والأرباح، مع الطباعة والواتساب وتحويل إلى فاتورة (الأقدم أولاً).","زر «إرسال عبر واتساب» بجانب كل فاتورة وعرض سعر، مع طباعة / حفظ PDF.","أوامر الشراء: «تعديل» و«حذف» (بتأكيد) للأوامر غير المستلمة، و«إلغاء / تصحيح» للأوامر المستلمة (يعكس المخزون وحساب المورد ويعيد سعر المادة ويُسجَّل بسبب في سجل التدقيق)، وتنبيه عند سعر يختلف عن المسجل أكثر من 3 أضعاف أو أقل من الثلث.","التوزيع والموزعون: بطاقة تحميل صباحية (عهدة لا تُحسب مبيعات)، وتصفية مسائية تحسب المباع والمطلوب والذمة، ونموذجان (مندوب بعمولة وموزع مستقل)، وكشف عمولات وصرفها كمصروف، وربط الفاتورة بمندوب، وعرض المخزون الجاهز حسب الحجم مع العهدة."]},{"v":"1.1.1","date":"2026-12-09","items":["تنبيه المخزون السالب بعد المزامنة، ونسخ احتياطية قبل الانضمام لمساحة العمل (تنزيل واستعادة).","إدارة أعضاء مساحة العمل: تغيير الدور وإلغاء الصلاحية، والجهاز الملغى يمسح بيانات المساحة.","تشغيل كل الاختبارات تلقائياً على GitHub قبل بناء النسخ، واسم ملف أندرويد بالإصدار."]},{"v":"1.1.0","date":"2026-12-08","items":["المزامنة السحابية الاختيارية (Supabase) بنمط الأوفلاين أولاً مع قائمة انتظار وعزل كامل لكل مساحة عمل.","المستخدمون والصلاحيات: مالك وموظف برمز PIN، وإخفاء التكاليف والتركيبات عن الموظف، وتسجيل الدور في سجل التدقيق.","رسالة تأكيد عند إغلاق نسخة ويندوز."]}]});
+window.IC_BUILD=Object.freeze({"version":"1.2.0","date":"2026-12-10","changelog":[{"v":"1.2.0","date":"2026-12-10","items":["تنظيف الشريط العلوي: اسم البرنامج مع رقم الإصدار الحقيقي فقط، وبطاقة «حول البرنامج والإصدار» في الإعدادات.","اليورو (اختياري): سعره في الشريط العلوي، ويُستخدم في الفواتير وسندات القبض والدفع ومسحوبات المالك مع تحويل تلقائي.","مسحوبات المالك (للمالك فقط): تُخصم من النقدية وتبقى منفصلة عن مصاريف المصنع وصافي الربح.","عروض الأسعار: عدة أصناف بدون خصم من المخزون أو أثر على المبيعات والأرباح، مع الطباعة والواتساب وتحويل إلى فاتورة (الأقدم أولاً).","زر «إرسال عبر واتساب» بجانب كل فاتورة وعرض سعر، مع طباعة / حفظ PDF.","مواد التغليف في قاعدة المواد الخام (نوع التغليف، سعة العبوة بالمل، عبوات الكرتون) تظهر تلقائياً في «تنفيذ دفعة إنتاج»، و«خطوط التعبئة» لتقسيم الدفعة على عدة عبوات مع خيار الكرتون وحساب تكلفة كل خط، وقوائم بحث فوري بالكتابة (تجاهل الهمزات والتاء المربوطة)، وإصلاح تنسيق خيار «مادة متوفرة دائماً».","أوامر الشراء: «تعديل» و«حذف» (بتأكيد) للأوامر غير المستلمة، و«إلغاء / تصحيح» للأوامر المستلمة (يعكس المخزون وحساب المورد ويعيد سعر المادة ويُسجَّل بسبب في سجل التدقيق)، وتنبيه عند سعر يختلف عن المسجل أكثر من 3 أضعاف أو أقل من الثلث.","التوزيع والموزعون: بطاقة تحميل صباحية (عهدة لا تُحسب مبيعات)، وتصفية مسائية تحسب المباع والمطلوب والذمة، ونموذجان (مندوب بعمولة وموزع مستقل)، وكشف عمولات وصرفها كمصروف، وربط الفاتورة بمندوب، وعرض المخزون الجاهز حسب الحجم مع العهدة."]},{"v":"1.1.1","date":"2026-12-09","items":["تنبيه المخزون السالب بعد المزامنة، ونسخ احتياطية قبل الانضمام لمساحة العمل (تنزيل واستعادة).","إدارة أعضاء مساحة العمل: تغيير الدور وإلغاء الصلاحية، والجهاز الملغى يمسح بيانات المساحة.","تشغيل كل الاختبارات تلقائياً على GitHub قبل بناء النسخ، واسم ملف أندرويد بالإصدار."]},{"v":"1.1.0","date":"2026-12-08","items":["المزامنة السحابية الاختيارية (Supabase) بنمط الأوفلاين أولاً مع قائمة انتظار وعزل كامل لكل مساحة عمل.","المستخدمون والصلاحيات: مالك وموظف برمز PIN، وإخفاء التكاليف والتركيبات عن الموظف، وتسجيل الدور في سجل التدقيق.","رسالة تأكيد عند إغلاق نسخة ويندوز."]}]});
 </script>
 <script id="icV110js">
 /* =====================================================================
@@ -8115,6 +8117,27 @@ try{boot()}catch(e){warn('boot',e)}
 #icAboutCard .ic-cl ul{margin:0;padding-inline-start:20px;font-size:13px;line-height:1.7}
 /* employees may open Settings but see only the about card */
 body.ic-role-employee #settings>*:not(#icAboutCard){display:none!important}
+/* ---- v1.2.0: packaging fields, split-batch filling lines, searchable combobox, "always available" checkbox ---- */
+.field label:has(>input[type=checkbox]),label.ic-chk{display:inline-flex;align-items:center;gap:8px;cursor:pointer;width:auto}
+.field label>input[type=checkbox],label.ic-chk>input[type=checkbox]{width:auto;min-width:0;flex:none;margin:0;padding:0;accent-color:#087bce;transform:scale(1.25)}
+.icc{position:relative;width:100%}
+.icc-in{width:100%}
+.icc-list{position:absolute;z-index:60;inset-inline:0;top:100%;max-height:260px;overflow:auto;background:#fff;color:#0f172a;border:1px solid #94a3b8;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.icc-list[hidden]{display:none}
+.icc-opt{padding:7px 10px;cursor:pointer;border-bottom:1px solid #e2e8f0;font-size:.92em}
+.icc-opt:hover,.icc-opt.on{background:#dbeafe}
+.icc-opt small{color:#64748b}
+.icc-none{padding:8px 10px;color:#64748b}
+body.dark-mode .icc-list{background:#0f172a;color:#e2e8f0;border-color:#475569}
+body.dark-mode .icc-opt{border-color:#1e293b}
+body.dark-mode .icc-opt:hover,body.dark-mode .icc-opt.on{background:#1e3a5f}
+body.dark-mode .icc-opt small{color:#94a3b8}
+#matPackFields{border:1px dashed #94a3b8;border-radius:10px;padding:10px}
+#pdFillBox{margin-top:14px;border:1px solid #94a3b8;border-radius:12px;padding:12px}
+#pdFillBox table input{min-width:60px;width:78px}
+#pdFillBox table .icc{min-width:150px}
+#pdFillCounter{margin:8px 0}
+#pdFillCounter.bad{border-color:#dc2626}
 </style>
 <script id="ic_v120_10_about">
 // v1.2.0 — header version pill + Settings → «حول البرنامج والإصدار» (owner and employee)
@@ -9040,8 +9063,9 @@ function paint(){
   const rows=[...by.values()].filter(e=>e.f).sort((a,b)=>String(a.f.name).localeCompare(String(b.f.name),'ar')).map(e=>{
     const q=e.bs.reduce((a,b)=>a+num(b.qty),0),s=e.bs.reduce((a,b)=>a+num(b.sold),0),c=e.bs.reduce((a,b)=>a+num(b.custody),0),r=q-s-c;
     const who=Object.entries(held[e.f.id]||{}).map(k=>E(k[0])+': '+fmt(k[1],2)).join(' · ');
-    const det=e.bs.slice().sort((a,b)=>String(a.date).localeCompare(String(b.date))).map(b=>'<tr><td dir="ltr">'+E(b.lot)+'</td><td>'+E(b.date||'')+'</td><td>'+fmt(num(b.qty),2)+'</td><td>'+fmt(num(b.sold),2)+'</td><td>'+fmt(num(b.custody),2)+'</td><td><b>'+fmt(num(b.qty)-num(b.sold)-num(b.custody),2)+'</b></td></tr>').join('');
-    return '<tr><td><b>'+E(e.f.name)+'</b><details><summary>التشغيلات</summary><table><thead><tr><th>التشغيلة</th><th>التاريخ</th><th>المُنتَج</th><th>المباع</th><th>العهدة</th><th>المتبقي</th></tr></thead><tbody>'+det+'</tbody></table></details></td>'
+    const det=e.bs.slice().sort((a,b)=>String(a.date).localeCompare(String(b.date))).map(b=>'<tr><td dir="ltr">'+E(b.lot)+'</td><td>'+E(b.date||'')+'</td><td>'+fmt(num(b.qty),2)+'</td><td>'+fmt(num(b.sold),2)+'</td><td>'+fmt(num(b.custody),2)+'</td><td><b>'+fmt(num(b.qty)-num(b.sold)-num(b.custody),2)+'</b></td></tr>').map(function(h,k){return h}).join('');
+    const fills=e.bs.filter(b=>b.fillLines&&b.fillLines.length).map(b=>'<tr><td dir="ltr">'+E(b.lot)+'</td><td colspan="5">'+b.fillLines.map(x=>fmt(x.units,0)+' × '+E(x.packName)+(x.cartons?' (في '+fmt(x.cartons,0)+' كرتون)':' (فلت)')+' = '+fmt(x.qty,2)+' '+E(icBaseLabel(e.f))).join(' · ')+'</td></tr>').join('');
+    return '<tr><td><b>'+E(e.f.name)+'</b><details><summary>التشغيلات</summary><table><thead><tr><th>التشغيلة</th><th>التاريخ</th><th>المُنتَج</th><th>المباع</th><th>العهدة</th><th>المتبقي</th></tr></thead><tbody>'+det+fills+'</tbody></table></details></td>'
       +'<td>'+cell(e.f,q)+'</td><td>'+cell(e.f,s)+'</td><td>'+cell(e.f,c)+(who?'<br><small>'+who+'</small>':'')+'</td><td>'+cell(e.f,r,r<-1e-9)+'</td></tr>'});
   p.innerHTML='<h2>المنتجات الجاهزة — المخزون حسب الحجم</h2><p class="hint">المخزون الحقيقي بالتر/كغ لكل تشغيلة، وتحته ما يعادله بالقطعة والصندوق. <b>المتبقي الفعلي = المُنتَج − المباع − الموجود في عهدة الموزعين.</b></p>'
    +'<div class="table-wrap"><table><thead><tr><th>المنتج</th><th>المُنتَج</th><th>المباع</th><th>في عهدة الموزعين</th><th>المتبقي الفعلي في المستودع</th></tr></thead><tbody>'
@@ -9187,6 +9211,230 @@ window.icGuardOwnerFns(['editPO','icPoCancel','icPoCancelOpen']);
 const rb=window.renderBuy;
 if(typeof rb==='function')window.renderBuy=function(){const r=rb.apply(this,arguments);paintForm();return r};
 window.icPoCheck=check;
+})();
+</script>
+<script id="ic_v120_80_packfill">
+// v1.2.0 — packaging materials in the raw-material base, split-batch filling lines (per-line bottle + carton), searchable pickers.
+(function(){
+'use strict';
+const g=id=>document.getElementById(id);
+const E=s=>escapeHtml(s);
+const R9=x=>Math.round(x*1e9)/1e9;
+const PACK_CAT='تعبئة وتغليف';
+const TYPES=[['bottle','عبوة / غالون'],['carton','كرتون / صندوق'],['acc','غطاء / ستيكر / ملحقات']];
+const typeLabel=t=>(TYPES.find(x=>x[0]===t)||['','—'])[1];
+/* ---------------- pack catalog: old packaging items + raw materials of category «تعبئة وتغليف» ---------------- */
+const isPackMat=m=>!!m&&(m.category===PACK_CAT||/^packaging$/i.test(String(m.category||'')));
+function parseCap(name){const m=String(name||'').match(/(\d+(?:[.,]\d+)?)\s*(ml|مل|ملل|l\b|ل\b|لتر|ليتر|liter|litre)/i);if(!m)return 0;const v=parseFloat(m[1].replace(',','.'));return /^(ml|مل|ملل)$/i.test(m[2])?v:v*1000}
+function parsePerBox(name){const m=String(name||'').match(/(\d+)\s*(عبو|قطع|حبة|pcs|x\b)/i);return m?parseInt(m[1],10):0}
+const typeOfName=n=>{const s=icPackSub(n);return s==='carton'?'carton':(s==='sticker'||s==='cap')?'acc':'bottle'};
+function catalog(){
+  const out=[];
+  (db.packaging||[]).forEach(p=>out.push({key:'pkg:'+p.id,src:'pkg',id:p.id,name:p.name,stock:num(p.stock)||0,cost:num(p.cost)||0,type:p.pkgType||typeOfName(p.name),capMl:num(p.capMl)||parseCap(p.name),perBox:num(p.perBox)||parsePerBox(p.name),inf:false}));
+  (db.materials||[]).filter(isPackMat).forEach(m=>{const c=materialUnitCostUSD(m);
+    out.push({key:'mat:'+m.id,src:'mat',id:m.id,name:m.name,stock:num(m.stock)||0,cost:c===null?0:c,costKnown:c!==null,type:m.pkgType||typeOfName(m.name),capMl:num(m.capMl)||parseCap(m.name),perBox:num(m.perBox)||parsePerBox(m.name),inf:!!m.alwaysAvail})});
+  return out;
+}
+const byKey=k=>catalog().find(x=>x.key===k)||null;
+window.icPackCatalog=catalog;
+/* ---------------- material form: packaging fields ---------------- */
+function matFields(){
+  const cat=g('matCategory');if(!cat||g('matPackFields'))return;
+  const host=cat.closest('.field')||cat.parentElement;
+  const box=document.createElement('div');box.className='field';box.id='matPackFields';box.style.gridColumn='1/-1';box.hidden=true;
+  box.innerHTML='<label for="matPkgType">نوع التغليف (اختياري)</label><select id="matPkgType"><option value="">— غير محدد —</option>'+TYPES.map(t=>'<option value="'+t[0]+'">'+t[1]+'</option>').join('')+'</select>'
+   +'<div id="matPkgCapWrap" hidden style="margin-top:8px"><label for="matCapMl">سعة العبوة بالمل (mL) — مثل 750 أو 1000 أو 3500 أو 5000</label><input id="matCapMl" type="number" min="0" step="any" placeholder="1000"></div>'
+   +'<div id="matPkgBoxWrap" hidden style="margin-top:8px"><label for="matPerBox">السعة الافتراضية (عدد العبوات في الكرتون) — مثل 4 أو 6 أو 12</label><input id="matPerBox" type="number" min="0" step="1" placeholder="6"></div>'
+   +'<p class="hint">تظهر هذه المادة تلقائياً في قوائم التعبئة داخل «تنفيذ دفعة إنتاج» برصيدها الحالي. وحدة المخزون المناسبة: قطعة.</p>';
+  host.insertAdjacentElement('afterend',box);
+  const upd=()=>{const on=isPackMat({category:cat.value}),t=g('matPkgType').value;box.hidden=!on;g('matPkgCapWrap').hidden=!(on&&t==='bottle');g('matPkgBoxWrap').hidden=!(on&&t==='carton')};
+  cat.addEventListener('change',()=>{upd();if(isPackMat({category:cat.value})&&g('matUnit')&&['kg','L'].includes(g('matUnit').value)&&!g('materialId').value)g('matUnit').value='piece'});
+  g('matPkgType').addEventListener('change',upd);
+  g('materialForm').addEventListener('reset',()=>setTimeout(()=>{g('matPkgType').value='';g('matCapMl').value='';g('matPerBox').value='';upd()},0));
+  window.__icPackUpd=upd;upd();
+}
+window.icPackFieldsRead=function(obj){
+  if(!g('matPkgType'))return;
+  if(!isPackMat(obj)){delete obj.pkgType;delete obj.capMl;delete obj.perBox;return}
+  const t=g('matPkgType').value;if(t)obj.pkgType=t;else delete obj.pkgType;
+  const c=num(g('matCapMl').value),p=Math.floor(num(g('matPerBox').value));
+  if(t==='bottle'&&c>0)obj.capMl=c;else delete obj.capMl;
+  if(t==='carton'&&p>0)obj.perBox=p;else delete obj.perBox;
+};
+window.icPackFieldsLoad=function(m){
+  if(!g('matPkgType'))return;
+  g('matPkgType').value=m.pkgType||'';g('matCapMl').value=m.capMl||'';g('matPerBox').value=m.perBox||'';
+  if(window.__icPackUpd)window.__icPackUpd();
+};
+/* ---------------- searchable combobox (wraps an existing <select>; the select stays the source of truth) ---------------- */
+function enhance(sel){
+  if(!sel||sel.__icc)return;sel.__icc=1;
+  const wrap=document.createElement('div');wrap.className='icc';
+  const inp=document.createElement('input');inp.type='text';inp.className='icc-in';inp.autocomplete='off';inp.setAttribute('role','combobox');inp.setAttribute('aria-expanded','false');inp.placeholder='اكتب للبحث…';
+  if(sel.id)inp.id=sel.id+'_q';
+  const list=document.createElement('div');list.className='icc-list';list.hidden=true;list.setAttribute('role','listbox');
+  sel.insertAdjacentElement('afterend',wrap);wrap.appendChild(inp);wrap.appendChild(list);sel.style.display='none';
+  let hi=-1;
+  const opts=()=>[...sel.options];
+  const label=()=>{const o=sel.options[sel.selectedIndex];return o&&o.value!==''?o.textContent:''};
+  const sync=()=>{if(document.activeElement!==inp)inp.value=label()};
+  const paint=q=>{
+    const n=icSearchNorm(q||'');let shown=0;list.innerHTML='';hi=-1;
+    opts().forEach((o,i)=>{if(shown>=200)return;if(n&&!icSearchNorm(o.textContent+' '+(o.dataset.code||'')).includes(n))return;if(o.value===''&&n)return;
+      const d=document.createElement('div');d.className='icc-opt';d.setAttribute('role','option');d.dataset.i=i;d.textContent=o.value===''?'— بدون —':o.textContent;list.appendChild(d);shown++});
+    if(!shown){const d=document.createElement('div');d.className='icc-none';d.textContent='لا نتائج';list.appendChild(d)}
+  };
+  const open=()=>{paint(inp.value===label()?'':inp.value);list.hidden=false;inp.setAttribute('aria-expanded','true')};
+  const close=()=>{list.hidden=true;inp.setAttribute('aria-expanded','false');inp.value=label()};
+  const pick=i=>{sel.selectedIndex=i;sel.dispatchEvent(new Event('change',{bubbles:true}));close()};
+  inp.addEventListener('focus',()=>{inp.select();open()});
+  inp.addEventListener('input',()=>{paint(inp.value);list.hidden=false});
+  inp.addEventListener('keydown',e=>{const items=[...list.querySelectorAll('.icc-opt')];
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(list.hidden)open();hi=Math.max(0,Math.min(items.length-1,hi+(e.key==='ArrowDown'?1:-1)));items.forEach((x,k)=>x.classList.toggle('on',k===hi));if(items[hi])items[hi].scrollIntoView({block:'nearest'})}
+    else if(e.key==='Enter'){if(!list.hidden){e.preventDefault();const t=items[hi>=0?hi:0];if(t)pick(+t.dataset.i)}}
+    else if(e.key==='Escape'){if(!list.hidden){e.preventDefault();e.stopPropagation();close()}}});
+  list.addEventListener('mousedown',e=>{const t=e.target.closest('.icc-opt');if(t){e.preventDefault();pick(+t.dataset.i)}});
+  inp.addEventListener('blur',()=>setTimeout(close,120));
+  new MutationObserver(sync).observe(sel,{childList:true,subtree:true,attributes:true});
+  sel.addEventListener('change',sync);
+  const desc=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value');
+  try{Object.defineProperty(sel,'value',{get(){return desc.get.call(this)},set(v){desc.set.call(this,v);sync()},configurable:true})}catch(e){}
+  sync();
+  sel.__iccSync=sync;
+}
+window.icEnhanceSelect=enhance;
+const PICKERS=['ingredientSelect','poMat','subMissingMat','bpBottle','bpCap','bpSticker','bpBox','pdPkgItemSelect'];
+function enhanceAll(){PICKERS.forEach(id=>{const s=g(id);if(s)enhance(s)});document.querySelectorAll('#pdFillBox select[data-f]').forEach(enhance)}
+/* ---------------- split-batch filling lines ---------------- */
+let lines=[];
+const den=()=>num(g('pdDen')&&g('pdDen').value)||1;
+const curF=()=>db.formulas.find(f=>f.id===(g('pdFormula')||{}).value)||null;
+function batchBase(){const f=curF(),q=num(g('pdQty')&&g('pdQty').value);if(!f||!(q>0))return null;const b=toBasis(q,(g('pdUnit')||{}).value||'kg',f.basis,num(g('pdDen')&&g('pdDen').value));return Number.isFinite(b)&&b>0?b:null}
+const basisL=()=>{const f=curF();return f&&f.basis==='L'};
+const toLiters=q=>basisL()?q:q/den();
+const fromLiters=l=>basisL()?l:l*den();
+const baseWord=()=>basisL()?'لتر':'كغ';
+function panel(){
+  const run=g('pdInstant');if(!run||g('pdFillBox'))return;
+  const row=run.closest('.row')||run.parentElement;
+  const box=document.createElement('div');box.id='pdFillBox';
+  box.innerHTML='<h3 style="margin:0 0 6px">خطوط التعبئة (تقسيم الدفعة على عدة عبوات)</h3>'
+   +'<p class="hint">قسّم الدفعة على أحجام عبوات مختلفة، أو على نفس الحجم «في كراتين» و«فلت». أدخل الكمية أو عدد العبوات ويحسب البرنامج الآخر. عند وجود خطوط تُستعمل بدل «ملف التعبئة» و«خصم العبوات الفارغة».</p>'
+   +'<div id="pdFillCounter" class="result"></div>'
+   +'<div class="table-wrap"><table><thead><tr><th>العبوة</th><th>السعة mL</th><th id="flQtyHead">الكمية</th><th>عدد العبوات</th><th>الكرتون</th><th>عبوات/كرتون</th><th>عدد الكراتين</th><th></th></tr></thead><tbody id="pdFillBody"></tbody></table></div>'
+   +'<div class="row" style="margin-top:8px"><button type="button" class="soft" id="pdFillAdd">+ إضافة خط تعبئة</button></div><div id="pdFillCheck" style="margin-top:8px"></div>';
+  row.insertAdjacentElement('beforebegin',box);
+  g('pdFillAdd').addEventListener('click',()=>{lines.push({id:uid(),pack:'',cap:0,qty:'',units:'',carton:'',perBox:0});paintRows()});
+  const body=g('pdFillBody');
+  body.addEventListener('click',e=>{const d=e.target.closest('[data-del]');if(d){lines=lines.filter(l=>l.id!==d.dataset.del);paintRows()}});
+  body.addEventListener('change',e=>{const t=e.target,tr=t.closest('tr');if(!tr)return;const l=lines.find(x=>x.id===tr.dataset.id);if(!l)return;
+    if(t.dataset.f==='pack'){l.pack=t.value;const c=byKey(l.pack);l.cap=c?c.capMl:0;calcFromQty(l);paintRows()}
+    else if(t.dataset.f==='carton'){l.carton=t.value;const c=byKey(l.carton);l.perBox=c&&c.perBox?c.perBox:(l.carton?l.perBox:0);paintRows()}});
+  body.addEventListener('input',e=>{const t=e.target,tr=t.closest('tr');if(!tr||t.tagName!=='INPUT')return;const l=lines.find(x=>x.id===tr.dataset.id);if(!l)return;
+    const f=t.dataset.f;
+    if(f==='cap'){l.cap=num(t.value);calcFromQty(l)}
+    else if(f==='qty'){l.qty=t.value;calcFromQty(l)}
+    else if(f==='units'){l.units=t.value;calcFromUnits(l)}
+    else if(f==='perbox'){l.perBox=Math.floor(num(t.value))}
+    refreshCalc(tr,l)});
+  paintRows();
+}
+function calcFromQty(l){const q=num(l.qty);if(q>0&&l.cap>0)l.units=String(Math.round(toLiters(q)*1000/l.cap));else if(!(q>0))l.units=''}
+function calcFromUnits(l){const u=num(l.units);if(u>0&&l.cap>0)l.qty=String(Math.round(fromLiters(u*l.cap/1000)*1e6)/1e6);else if(!(u>0))l.qty=''}
+const boxesOf=l=>{const u=num(l.units);return l.carton&&l.perBox>0&&u>0?Math.ceil(u/l.perBox-1e-9):0};
+function paintRows(){
+  const body=g('pdFillBody');if(!body)return;
+  const cat=catalog();
+  const opt=(c,sel)=>'<option value="'+E(c.key)+'"'+(c.key===sel?' selected':'')+'>'+E(c.name)+(c.capMl?' — '+fmt(c.capMl,0)+' mL':'')+' — رصيد '+(c.inf?'∞':fmt(c.stock,0))+'</option>';
+  body.innerHTML=lines.length?lines.map(l=>{
+    const bottles=cat.filter(c=>c.type==='bottle'),cartons=cat.filter(c=>c.type==='carton');
+    return '<tr data-id="'+E(l.id)+'"><td><select data-f="pack"><option value="">— اختر العبوة —</option>'+bottles.map(c=>opt(c,l.pack)).join('')+'</select></td>'
+     +'<td><input data-f="cap" type="number" min="0" step="any" value="'+(l.cap||'')+'"></td>'
+     +'<td><input data-f="qty" type="number" min="0" step="any" value="'+E(l.qty)+'"></td>'
+     +'<td><input data-f="units" type="number" min="0" step="1" value="'+E(l.units)+'"></td>'
+     +'<td><select data-f="carton"><option value="">— بدون كرتون —</option>'+cartons.map(c=>opt(c,l.carton)).join('')+'</select></td>'
+     +'<td><input data-f="perbox" type="number" min="0" step="1" value="'+(l.perBox||'')+'"'+(l.carton?'':' disabled')+'></td>'
+     +'<td data-k="boxes">'+(boxesOf(l)||'—')+'</td><td><button type="button" class="danger small" data-del="'+E(l.id)+'">✕</button></td></tr>'}).join('')
+    :'<tr><td colspan="8" class="empty">لا خطوط تعبئة. اضغط «+ إضافة خط تعبئة»، أو اترك الجدول فارغاً لاستعمال «ملف التعبئة» القديم.</td></tr>';
+  const h=g('flQtyHead');if(h)h.textContent='الكمية ('+baseWord()+')';
+  enhanceAll();refreshCalc();
+}
+function refreshCalc(tr,l){
+  if(tr&&l){const ub=tr.querySelector('[data-f=units]'),qb=tr.querySelector('[data-f=qty]'),bx=tr.querySelector('[data-k=boxes]'),pb=tr.querySelector('[data-f=perbox]');
+    if(document.activeElement!==ub)ub.value=l.units;if(document.activeElement!==qb)qb.value=l.qty;if(bx)bx.textContent=boxesOf(l)||'—';if(pb&&document.activeElement!==pb&&l.perBox)pb.value=l.perBox}
+  const total=baseTotal(),B=batchBase(),c=g('pdFillCounter'),chk=g('pdFillCheck');if(!c)return;
+  if(B===null){c.className='result';c.textContent='اختر التركيبة وحجم الدفعة لعرض عدّاد التوزيع.';if(chk)chk.innerHTML='';return}
+  const rem=R9(B-total);
+  c.className='result'+(rem<-1e-6?' bad':'');
+  c.innerHTML='الموزّع من الدفعة: <b>'+fmt(total,3)+'</b> من <b>'+fmt(B,3)+'</b> '+baseWord()+' · المتبقي: <b>'+fmt(rem,3)+'</b>'+(rem<-1e-6?' — <span class="ic-bad">أكثر من حجم الدفعة!</span>':rem>1e-6&&lines.length?' (يبقى سائباً دون تعبئة)':'');
+  if(chk){const p=plan(false);chk.innerHTML=p&&p.problems.length?'<p class="notice">'+p.problems.map(E).join('<br>')+'</p>':(p&&lines.length?'<p class="hint">المطلوب: '+p.needs.map(n=>E(n.name)+' × '+fmt(n.need,0)+' (رصيد '+(n.inf?'∞':fmt(n.stock,0))+')').join(' · ')+'</p>':'')}
+}
+const baseTotal=()=>lines.reduce((a,l)=>a+(num(l.qty)||0),0);
+/* what the lines need from stock + validation */
+function plan(strict){
+  const B=batchBase(),problems=[],need=new Map();
+  lines.forEach((l,i)=>{const n='خط '+(i+1)+': ';const c=byKey(l.pack),u=num(l.units),q=num(l.qty);
+    if(!c){if(strict)problems.push(n+'اختر العبوة.');return}
+    if(!(l.cap>0)){problems.push(n+'أدخل سعة العبوة بالمل.');return}
+    if(!(q>0)||!(u>0)){if(strict)problems.push(n+'أدخل الكمية أو عدد العبوات.');return}
+    need.set(c.key,(need.get(c.key)||0)+u);
+    if(l.carton){const k=byKey(l.carton);if(!k)problems.push(n+'صنف الكرتون غير موجود.');else if(!(l.perBox>0))problems.push(n+'حدّد عدد العبوات في الكرتون.');else need.set(k.key,(need.get(k.key)||0)+boxesOf(l))}});
+  const needs=[...need.entries()].map(([k,v])=>{const c=byKey(k);return {key:k,name:c.name,need:v,stock:c.stock,inf:c.inf,c:c}});
+  needs.forEach(n=>{if(!n.inf&&n.need>n.stock+1e-9)problems.push('رصيد «'+n.name+'» ('+fmt(n.stock,0)+') لا يكفي؛ المطلوب '+fmt(n.need,0)+'.')});
+  if(B!==null&&baseTotal()>B+1e-6)problems.push('مجموع خطوط التعبئة ('+fmt(baseTotal(),3)+') أكبر من حجم الدفعة ('+fmt(B,3)+').');
+  return {problems:problems,needs:needs,B:B};
+}
+/* ---------------- run: wrap runBatch (outermost) ---------------- */
+const prevRun=window.runBatch;
+window.runBatch=function(){
+  const used=lines.filter(l=>l.pack||num(l.qty)>0||num(l.units)>0);
+  if(!used.length)return prevRun.apply(this,arguments);
+  const p=plan(true);
+  if(!p.problems.length&&p.B===null)p.problems.push('اختر التركيبة وحجم الدفعة.');
+  if(p.problems.length){message('🛑 لا يمكن بدء الإنتاج: '+p.problems.join(' | '),false);refreshCalc();return}
+  const f=curF();
+  const snapshot=used.map(l=>({l:l,c:byKey(l.pack),k:l.carton?byKey(l.carton):null,qty:num(l.qty),units:Math.round(num(l.units)),boxes:boxesOf(l),perBox:l.perBox,cap:l.cap}));
+  const prof=g('pdPackProfile'),profV=prof?prof.value:'',leg=g('pdPkgItemSelect'),legV=leg?leg.value:'';
+  if(prof)prof.value='';if(leg)leg.value='';
+  const before=db.batches.length;let r;
+  try{r=prevRun.apply(this,arguments)}finally{if(prof)prof.value=profV;if(leg)leg.value=legV}
+  if(db.batches.length<=before)return r;
+  const nb=db.batches[db.batches.length-1],rawCost=nb.cost===null||nb.cost===undefined?null:num(nb.cost),nq=num(nb.qty)||p.B;
+  // deduct every container / carton from its own stock (old packaging items or raw-material packs)
+  p.needs.forEach(n=>{const c=n.c;if(c.src==='pkg'){const o=(db.packaging||[]).find(x=>x.id===c.id);if(o)o.stock=R9(Math.max(0,num(o.stock)-n.need))}
+    else{const m=db.materials.find(x=>x.id===c.id);if(m&&!m.alwaysAvail)icTakeFromLots(m,n.need)}});
+  const fl=[],fc=[];
+  snapshot.forEach(s=>{
+    const liquid=rawCost===null?null:rawCost*(s.qty/nq),pack=s.units*s.c.cost+(s.k&&s.boxes?s.boxes*s.k.cost:0);
+    fl.push({packKey:s.c.key,packName:s.c.name,capMl:s.cap,qty:s.qty,units:s.units,cartonKey:s.k?s.k.key:'',cartonName:s.k?s.k.name:'',perBox:s.k?s.perBox:0,cartons:s.boxes});
+    fc.push({liquid:liquid===null?null:R9(liquid),pack:R9(pack),perUnit:liquid===null||!(s.units>0)?null:R9((liquid+pack)/s.units),cartonShare:s.k&&s.perBox>0?R9(s.k.cost/s.perBox):0});
+  });
+  nb.fillLines=fl;nb.fillCost=fc;nb.packedUnits=fl.reduce((a,x)=>a+x.units,0);nb.pkgCostUSD=R9(fc.reduce((a,x)=>a+x.pack,0));
+  nb.unpackedQty=R9(Math.max(0,nq-baseTotal()));
+  nb.deductedPackaging=fl.map(x=>x.units+' × '+x.packName+(x.cartons?' + '+x.cartons+' × '+x.cartonName:'')).join('، ');
+  try{recordAuditV19('خصم تغليف بخطوط تعبئة',nb.lot,nb.deductedPackaging)}catch(e){}
+  saveDB();lines=[];paintRows();renderAll();
+  message('📦 خُصم التغليف لخطوط التعبئة: '+nb.deductedPackaging+(nb.unpackedQty>1e-6?' — يبقى '+fmt(nb.unpackedQty,3)+' '+baseWord()+' سائباً':'')+'.');
+  return r;
+};
+window.icGuardOwnerFns(['runBatch']);
+/* ---------------- hooks ---------------- */
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.id&&/^(pdFormula|pdQty|pdUnit|pdDen)$/.test(t.id)){lines.forEach(calcFromQty);paintRows()}});
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.id&&/^(pdFormula|pdQty|pdUnit|pdDen)$/.test(t.id)){lines.forEach(calcFromQty);paintRows()}});
+const ra=window.renderAll;
+if(typeof ra==='function')window.renderAll=function(){const r=ra.apply(this,arguments);try{matFields();panel();enhanceAll();const b=g('pdFillBody');if(b&&!b.contains(document.activeElement))paintRows()}catch(e){}return r};
+/* instant filter above the stock-count table (الجرد) */
+function countFilter(){
+  const body=g('icCountBody');if(!body)return;
+  let f=g('icCountSearch');
+  if(!f){const wrap=body.closest('.table-wrap')||body.parentElement;f=document.createElement('input');f.id='icCountSearch';f.placeholder='ابحث في الجرد (اسم الصنف)…';f.setAttribute('aria-label','بحث في الجرد');f.style.maxWidth='320px';f.style.marginBottom='8px';wrap.insertAdjacentElement('beforebegin',f);f.addEventListener('input',applyCountFilter)}
+  applyCountFilter();
+}
+function applyCountFilter(){const f=g('icCountSearch'),body=g('icCountBody');if(!f||!body)return;const q=f.value;[...body.rows].forEach(tr=>{tr.style.display=!q||icSearchMatch(tr.textContent,q)?'':'none'})}
+const st2=window.showTab;
+if(typeof st2==='function')window.showTab=function(id){const r=st2.apply(this,arguments);try{if(id==='invcount')countFilter();if(id==='stock'){panel();paintRows()}}catch(e){}return r};
+window.icFill={lines:()=>lines,setLines:a=>{lines=a;paintRows()},plan:plan,render:paintRows};
+matFields();panel();enhanceAll();countFilter();
 })();
 </script>
 <!-- ===== v1.2.0 end ===== -->

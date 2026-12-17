@@ -23,7 +23,7 @@ let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  '+m)}else{fai
  ok(await tier('c2')==='wholesale','wholesale customer -> wholesale tier');
  ok(await tier('c3')==='distribution','distributor -> distribution tier');
  // 2) FIFO split: 8 kg => 5 from OLD, 3 from MID
- await p.selectOption('#invPickProd',S.fid);await p.fill('#invPickQty','8');await p.click('text=+ إضافة');
+ await p.selectOption('#invPickProd',S.fid);await p.fill('#invPickQty','8');await p.click('#invoice >> text=+ إضافة >> nth=0');
  let L=await p.evaluate(()=>icInvLines.map(l=>({lot:db.batches.find(b=>b.id===l.batchId).lot,q:+l.qty,bonus:!!l.bonus,price:l.price})));
  ok(L.length===2&&L[0].lot==='L-OLD'&&L[0].q===5&&L[1].lot==='L-MID'&&L[1].q===3,'FIFO: 8 kg split 5 (oldest) + 3 (next)');
  ok(L.every(x=>x.price==='6'),'price auto-filled from customer tier (distribution=6)');
@@ -33,7 +33,7 @@ let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  '+m)}else{fai
  // 3) bonus 10+1
  await p.evaluate(fid=>{db.formulas.find(f=>f.id===fid).bonus={buy:10,free:1};saveDB();icInvRenderPicker()},S.fid);
  await p.evaluate(()=>icInvReset());await p.selectOption('#invCust','c2');
- await p.selectOption('#invPickProd',S.fid);await p.fill('#invPickQty','20');await p.click('text=+ إضافة');
+ await p.selectOption('#invPickProd',S.fid);await p.fill('#invPickQty','20');await p.click('#invoice >> text=+ إضافة >> nth=0');
  const bl=await p.evaluate(()=>icInvLines.filter(l=>l.bonus).map(l=>({q:+l.qty,price:l.price})));
  ok(bl.length>=1&&bl.reduce((a,x)=>a+x.q,0)===2&&bl.every(x=>x.price==='0'),'20 kg with 10+1 -> 2 free kg at price 0');
  const cmp=await p.evaluate(()=>{const c=icInvCompute();const free=c.lines.filter(l=>l.bonus);return {gross:c.gross,cost:c.cost,freeCost:free.reduce((a,l)=>a+(l.cost||0),0),freeGross:free.reduce((a,l)=>a+l.gross,0),belowCost:free.some(l=>l.belowCost)}});
@@ -44,7 +44,7 @@ let pass=0,fail=0;const ok=(c,m)=>{if(c){pass++;console.log('  ok  '+m)}else{fai
  ok(await p.evaluate(()=>icInvLines.filter(l=>l.bonus).reduce((a,l)=>a+(+l.qty),0))===1,'bonus re-syncs after quantity edit (third line 10->5 kg gives 15 paid -> 1 free)');
  // save: bonus recorded as zero-revenue sale with cost
  await p.evaluate(()=>{icInvReset()});await p.selectOption('#invCust','c2');
- await p.selectOption('#invPickProd',S.fid);await p.fill('#invPickQty','10');await p.click('text=+ إضافة');
+ await p.selectOption('#invPickProd',S.fid);await p.fill('#invPickQty','10');await p.click('#invoice >> text=+ إضافة >> nth=0');
  const before=await p.evaluate(()=>({sales:db.sales.length,inv:(db.invoices||[]).length,sold:db.batches.reduce((a,b)=>a+b.sold,0)}));
  const inv=await p.evaluate(async()=>{const i=await icInvSave();return i?{no:i.no,lines:i.lines.map(l=>({bonus:!!l.bonus,rev:l.lineRev,q:l.baseQty})),net:i.netUSD}:null});
  const after=await p.evaluate(()=>({sales:db.sales.length,inv:(db.invoices||[]).length,sold:db.batches.reduce((a,b)=>a+b.sold,0),bonusSale:db.sales.filter(s=>s.bonus).map(s=>({rev:s.rev,cost:s.cost,qty:s.qty}))}));
