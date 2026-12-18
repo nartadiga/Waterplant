@@ -28,4 +28,21 @@ if (require.main === module) {
   require('child_process').execFileSync('node', [path.join(__dirname, 'inject-blocks.js')], { stdio: 'inherit' });
   console.log('stamped version ' + pkg.version);
 }
-module.exports = { build, parseChangelog };
+// Build-time stamp (CI / `npm run prepare:*`): the shipped file gets the real build moment and the git commit, so the installed
+// version can be verified from Settings -> About. The committed IdealClean.html keeps only the release date (no commit: a file
+// cannot contain the hash of the commit that contains it).
+function gitCommit() {
+  if (process.env.GITHUB_SHA && /^[0-9a-f]{7,40}$/i.test(process.env.GITHUB_SHA)) return process.env.GITHUB_SHA.slice(0, 7).toLowerCase();
+  try { return require('child_process').execFileSync('git', ['rev-parse', '--short=7', 'HEAD'], { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); } catch (e) { return ''; }
+}
+function stampBuiltHtml(html, now) {
+  const m = html.match(/window\.IC_BUILD=Object\.freeze\((\{[\s\S]*?\})\);/);
+  if (!m) return html;
+  const d = now || new Date();
+  const data = JSON.parse(m[1]);
+  data.date = d.toISOString().slice(0, 10);
+  data.builtAt = d.toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
+  const c = gitCommit(); if (c) data.commit = c; else delete data.commit;
+  return html.replace(m[0], () => 'window.IC_BUILD=Object.freeze(' + JSON.stringify(data) + ');');
+}
+module.exports = { build, parseChangelog, stampBuiltHtml, gitCommit };

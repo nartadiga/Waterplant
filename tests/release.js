@@ -49,4 +49,15 @@ ok(fs.readFileSync(path.join(ROOT,'src','v110','build.js'),'utf8')===stamp.build
 let injectOk=true;try{execFileSync('node',[path.join(ROOT,'scripts','inject-blocks.js'),'--check'],{stdio:'pipe'})}catch(e){injectOk=false}
 ok(injectOk,'IdealClean.html is exactly what src/ produces (run: node scripts/inject-blocks.js)');
 ok(!/^const V110='\d/m.test(fs.readFileSync(path.join(ROOT,'src','v110','main.js'),'utf8')),'no hard-coded version inside the sync/roles module');
+// build-time stamp: real date + commit are injected into the shipped copy only; the committed file stays commit-free
+const srcHtml=fs.readFileSync(path.join(ROOT,'IdealClean.html'),'utf8');
+ok(!/"commit"\s*:/.test(srcHtml.match(/window\.IC_BUILD=Object\.freeze\(\{[^\n]*/)[0]),'the committed IdealClean.html carries no commit hash (only the release date)');
+const st=stamp.stampBuiltHtml(srcHtml,new Date('2031-05-06T07:08:09Z'));
+const sb=JSON.parse(st.match(/window\.IC_BUILD=Object\.freeze\((\{[^\n]*?\})\);/)[1]);
+ok(sb.date==='2031-05-06'&&sb.builtAt==='2031-05-06 07:08 UTC'&&sb.version===require(path.join(ROOT,'package.json')).version,'stampBuiltHtml injects the build moment and keeps the version');
+ok(Array.isArray(sb.changelog)&&sb.changelog.length>=3,'changelog survives the build stamp');
+process.env.GITHUB_SHA='ABCDEF0123456789abcdef0123456789abcdef01';
+ok(stamp.gitCommit()==='abcdef0','short commit comes from GITHUB_SHA in CI');
+const sc=stamp.stampBuiltHtml(srcHtml,new Date());ok(/"commit":"abcdef0"/.test(sc),'the built copy carries the commit hash');
+ok(st.length>srcHtml.length-2000&&st.replace(/window\.IC_BUILD=[^\n]*/,'')===srcHtml.replace(/window\.IC_BUILD=[^\n]*/,''),'stamping changes only the IC_BUILD line');
 console.log(`release: ${pass} passed, ${fail} failed`);process.exit(fail?1:0);

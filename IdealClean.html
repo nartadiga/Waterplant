@@ -1157,13 +1157,22 @@ function addPO(force){force=(force===true);const s=db.suppliers.find(x=>x.id===$
   const eo=window.__poEditId?db.pos.find(x=>x.id===window.__poEditId&&x.st==='open'):null;
   if(eo){Object.assign(eo,{sid:s.id,sn:s.name,mid:m.id,mn:m.name,unit:m.unit,qty:q,usd});window.__poEditId=null;try{recordAuditV19('تعديل أمر شراء',s.name,m.name+' × '+fmt(q,3)+' = $'+fmt(q*usd,2))}catch(e){dbgWarn('po audit',e)}saveDB();renderAll();message('✔ عُدّل أمر الشراء.');return}
   db.pos.push({id:uid(),date:today(),sid:s.id,sn:s.name,mid:m.id,mn:m.name,unit:m.unit,qty:q,usd,st:'open'});try{recordAuditV19('أمر شراء',s.name,m.name+' × '+fmt(q,3)+' = $'+fmt(q*usd,2))}catch(e){dbgWarn('po audit',e)}saveDB();renderAll();message('أُنشئ أمر الشراء. عند استلامه وتسجيل رقم التشغيلة سيُحدّث سعر المادة.')}
-function rcvPO(id,force){force=(force===true);const o=db.pos.find(x=>x.id===id),m=o?db.materials.find(x=>x.id===o.mid):null;if(!o||o.st!=='open'){message('الأمر غير موجود أو مستلم سابقاً.',false);return}if(!m){message('المادة محذوفة.',false);return}const lot=$('pl_'+id).value.trim();if(!lot){message('أدخل رقم تشغيلة المورد عند الاستلام.',false);return}
+function icPoRcv(o){if(!o)return [];if(Array.isArray(o.rcv))return o.rcv;return o.st==='received'?[{id:'legacy',date:o.rcvDate||o.date,qty:num(o.qty),lot:o.lot||'',exp:o.exp||''}]:[]}
+function icPoRcvQty(o){return Math.round(icPoRcv(o).reduce(function(a,l){return a+(num(l.qty)||0)},0)*1e9)/1e9}
+function icPoStatusLabel(o){return o.st==='partial'?'مستلم جزئياً':o.st==='received'?'مكتمل':o.st==='cancelled'?'ملغى':'مفتوح'}
+function rcvPO(id,force){force=(force===true);const o=db.pos.find(x=>x.id===id),m=o?db.materials.find(x=>x.id===o.mid):null;if(!o||(o.st!=='open'&&o.st!=='partial')){message('الأمر غير موجود أو مكتمل الاستلام سابقاً.',false);return}if(!m){message('المادة محذوفة.',false);return}const lot=$('pl_'+id).value.trim();if(!lot){message('أدخل رقم تشغيلة المورد عند الاستلام.',false);return}
+  const had=icPoRcvQty(o),left=Math.round((num(o.qty)-had)*1e9)/1e9,qe=$('pq_'+id),q=(qe&&String(qe.value).trim()!=='')?num(qe.value):left;
+  if(!(q>0)||!Number.isFinite(q)||q>left+1e-9){message('الكمية المستلمة الآن يجب أن تكون أكبر من صفر ولا تزيد على المتبقية ('+fmt(left,3)+' '+unitLabel(o.unit)+').',false);return}
   if(!force){const cur=poSuspiciousPrice(num(o.usd),m);if(cur!==null){uiConfirm(poPriceWarnText(num(o.usd),cur),{okText:'متابعة الاستلام',cancelText:'مراجعة السعر'}).then(function(ok){if(ok)rcvPO(id,true)});return}}
-  const exp=$('pe_'+id).value;o.prev={price:m.price,currency:m.currency,packQty:m.packQty,priceStatus:m.priceStatus,supplier:m.supplier||''};o.lot=lot;o.exp=exp;o.rcvDate=today();
-  (m.lots=m.lots||[]).push({lot,exp:exp,qty:o.qty});m.stock=Math.round(((num(m.stock)||0)+o.qty)*1e9)/1e9;m.price=o.usd;m.currency='USD';m.packQty=1;m.priceStatus='confirmed';if(!m.supplier)m.supplier=o.sn;o.st='received';try{recordAuditV19('استلام أمر شراء',o.sn,o.mn+' × '+fmt(o.qty,3)+' = $'+fmt(o.qty*o.usd,2)+' · تشغيلة '+lot)}catch(e){dbgWarn('po audit',e)}saveDB();renderAll();message('استُلم الأمر وحُدّث سعر '+m.name+'.')}
+  const exp=$('pe_'+id).value;if(!Array.isArray(o.rcv))o.rcv=[];if(!o.prev)o.prev={price:m.price,currency:m.currency,packQty:m.packQty,priceStatus:m.priceStatus,supplier:m.supplier||''};
+  o.rcv.push({id:uid(),date:today(),qty:q,lot:lot,exp:exp});o.lot=lot;o.exp=exp;o.rcvDate=today();
+  (m.lots=m.lots||[]).push({lot,exp:exp,qty:q});m.stock=Math.round(((num(m.stock)||0)+q)*1e9)/1e9;m.price=o.usd;m.currency='USD';m.packQty=1;m.priceStatus='confirmed';if(!m.supplier)m.supplier=o.sn;
+  const nowQ=Math.round((had+q)*1e9)/1e9;o.st=nowQ>=num(o.qty)-1e-9?'received':'partial';
+  try{recordAuditV19(o.st==='received'?'استلام أمر شراء':'استلام جزئي لأمر شراء',o.sn,o.mn+' × '+fmt(q,3)+(o.st==='partial'?' (المستلم '+fmt(nowQ,3)+' من '+fmt(o.qty,3)+')':'')+' = $'+fmt(q*o.usd,2)+' · تشغيلة '+lot)}catch(e){dbgWarn('po audit',e)}saveDB();renderAll();message(o.st==='received'?'استُلم الأمر كاملاً وحُدّث سعر '+m.name+'.':'استُلم '+fmt(q,3)+' '+unitLabel(o.unit)+' جزئياً — المتبقي '+fmt(num(o.qty)-nowQ,3)+'، وحُدّث سعر '+m.name+'.')}
 async function delPO(id){const o=db.pos.find(x=>x.id===id);if(!o||o.st!=='open')return;if(!(await uiConfirm('حذف أمر الشراء غير المستلم؟\n'+o.mn+' × '+fmt(o.qty,3)+' — '+o.sn+' — $'+fmt(o.qty*o.usd,2),{danger:true,okText:'حذف الأمر'})))return;db.pos=db.pos.filter(x=>x.id!==id);if(window.__poEditId===id)window.__poEditId=null;try{recordAuditV19('حذف أمر شراء',o.sn,o.mn+' × '+fmt(o.qty,3)+' = $'+fmt(o.qty*o.usd,2))}catch(e){dbgWarn('po audit',e)}saveDB();renderBuy()}
 function printPO(id){const o=db.pos.find(x=>x.id===id);if(o)printDoc('أمر شراء',`المورد: ${escapeHtml(o.sn)} · ${o.date}`,`<table><tr><th>المادة</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th></tr><tr><td>${escapeHtml(o.mn)}</td><td>${fmt(o.qty,3)} ${unitLabel(o.unit)}</td><td>${money(o.usd)}</td><td>${money(o.usd*o.qty)}</td></tr></table>`)}
-function renderBuy(){const sel=(id,arr,f)=>{const s=$(id),o=s.value;s.innerHTML=arr.map(f).join('');if([...s.options].some(x=>x.value===o))s.value=o};sel('poSup',db.suppliers,s=>`<option value="${s.id}">${escapeHtml(s.name)}</option>`);sel('poMat',db.materials,m=>`<option value="${m.id}">${escapeHtml(m.name)} (${unitLabel(m.unit)})</option>`);$('supBody').innerHTML=db.suppliers.length?db.suppliers.map(s=>`<tr><td>${escapeHtml(s.name)}</td><td>${escapeHtml(s.phone||'—')}</td><td><button class="danger small" data-ev="click" data-act="delSup" data-args="${escapeHtml(JSON.stringify([String(s.id)]))}">حذف</button></td></tr>`).join(''):'<tr><td class="empty">لا موردون بعد.</td></tr>';$('poBody').innerHTML=db.pos.length?db.pos.slice().reverse().map(o=>`<tr${o.st==='cancelled'?' style="opacity:.6"':''}><td>${o.date}</td><td>${escapeHtml(o.sn)}</td><td>${escapeHtml(o.mn)}</td><td>${fmt(o.qty,3)} ${unitLabel(o.unit)}</td><td>${o.st==='cancelled'?`<s title="غير محتسب في المجاميع">${money(o.usd*o.qty)}</s>`:money(o.usd*o.qty)}</td><td>${o.st==='open'?`<div class="actions"><input id="pl_${o.id}" placeholder="رقم التشغيلة" style="width:110px"><input id="pe_${o.id}" type="date" style="width:140px"><button class="primary small" data-ev="click" data-act="rcvPO" data-args="${escapeHtml(JSON.stringify([String(o.id)]))}">استلام</button><button class="soft small" data-ev="click" data-act="printPO" data-args="${escapeHtml(JSON.stringify([String(o.id)]))}">طباعة</button><button class="soft small" data-ev="click" data-act="editPO" data-args="${escapeHtml(JSON.stringify([String(o.id)]))}">تعديل</button><button class="danger small" data-ev="click" data-act="delPO" data-args="${escapeHtml(JSON.stringify([String(o.id)]))}">حذف</button></div>`:o.st==='cancelled'?`<span class="tag out" title="${escapeHtml('سبب الإلغاء: '+((o.cancel&&o.cancel.reason)||'')+' · '+((o.cancel&&o.cancel.date)||''))}">ملغى</span><br><small class="hint">${escapeHtml((o.cancel&&o.cancel.reason)||'')}</small>`:`<div class="actions"><span class="tag">مستلم</span><button class="soft small" data-ev="click" data-act="icPoCancelOpen" data-args="${escapeHtml(JSON.stringify([String(o.id)]))}">إلغاء / تصحيح</button></div>`}</td></tr>`).join(''):'<tr><td colspan="6" class="empty">لا أوامر شراء.</td></tr>'}
+function icPoQtyCell(o){const u=unitLabel(o.unit);if(o.st==='open'||o.st==='partial'){const got=icPoRcvQty(o),left=Math.round((num(o.qty)-got)*1e9)/1e9;return `<div>مطلوب: <b>${fmt(o.qty,3)}</b> ${u}</div><div>مستلم سابقاً: <b>${fmt(got,3)}</b></div><div>متبقٍ: <b>${fmt(left,3)}</b></div>`+(got>0?`<small class="hint">${icPoRcv(o).map(function(l){return escapeHtml(l.date)+' · '+fmt(l.qty,3)+' · '+escapeHtml(l.lot||'')}).join('<br>')}</small>`:'')}if(o.st==='cancelled')return `${fmt(o.qty,3)} ${u}`;const rc=icPoRcv(o);return `${fmt(o.qty,3)} ${u}`+(rc.length>1?`<br><small class="hint">${rc.length} دفعات استلام</small>`:'')}
+function renderBuy(){const sel=(id,arr,f)=>{const s=$(id),o=s.value;s.innerHTML=arr.map(f).join('');if([...s.options].some(x=>x.value===o))s.value=o};sel('poSup',db.suppliers,s=>`<option value="${s.id}">${escapeHtml(s.name)}</option>`);sel('poMat',db.materials,m=>`<option value="${m.id}">${escapeHtml(m.name)} (${unitLabel(m.unit)})</option>`);$('supBody').innerHTML=db.suppliers.length?db.suppliers.map(s=>`<tr><td>${escapeHtml(s.name)}</td><td>${escapeHtml(s.phone||'—')}</td><td><button class="danger small" data-ev="click" data-act="delSup" data-args="${escapeHtml(JSON.stringify([String(s.id)]))}">حذف</button></td></tr>`).join(''):'<tr><td class="empty">لا موردون بعد.</td></tr>';$('poBody').innerHTML=db.pos.length?db.pos.slice().reverse().map(o=>`<tr${o.st==='cancelled'?' style="opacity:.6"':''}><td>${o.date}</td><td>${escapeHtml(o.sn)}</td><td>${escapeHtml(o.mn)}</td><td>${icPoQtyCell(o)}</td><td>${o.st==='cancelled'?`<s title="غير محتسب في المجاميع">${money(o.usd*(o.cancel&&o.cancel.qty!==undefined?o.cancel.qty:o.qty))}</s>`:o.st==='partial'?`${money(o.usd*icPoRcvQty(o))}<br><small class="hint">من ${money(o.usd*o.qty)}</small>`:money(o.usd*o.qty)}</td><td>${(o.st==='open'||o.st==='partial')?`<div class="actions"><input id="pl_${o.id}" placeholder="رقم التشغيلة" style="width:110px"><input id="pe_${o.id}" type="date" style="width:140px"><input id="pq_${o.id}" type="number" min="0" step="any" placeholder="المستلم الآن" title="الكمية المستلمة الآن (الافتراضي: كل المتبقي)" value="${Math.round((num(o.qty)-icPoRcvQty(o))*1e9)/1e9}" style="width:100px"><button class="primary small" data-ev="click" data-act="rcvPO" data-args="${escapeHtml(JSON.stringify([String(o.id)]))}">${o.st==='partial'?'استلام دفعة':'استلام'}</button><button class="soft small" data-ev="click" data-act="printPO" data-args="${escapeHtml(JSON.stringify([String(o.id)]))}">طباعة</button>${o.st==='open'?`<button class="soft small" data-ev="click" data-act="editPO" data-args="${escapeHtml(JSON.stringify([String(o.id)]))}">تعديل</button><button class="danger small" data-ev="click" data-act="delPO" data-args="${escapeHtml(JSON.stringify([String(o.id)]))}">حذف</button>`:`<span class="tag warn">مستلم جزئياً</span><button class="soft small" data-ev="click" data-act="icPoCloseShort" data-args="${escapeHtml(JSON.stringify([String(o.id)]))}" title="اعتبار المتبقي غير قادم وإغلاق الأمر على ما استُلم">إغلاق على المستلم</button><button class="soft small" data-ev="click" data-act="icPoCancelOpen" data-args="${escapeHtml(JSON.stringify([String(o.id)]))}">إلغاء / تصحيح</button>`}</div>`:o.st==='cancelled'?`<span class="tag out" title="${escapeHtml('سبب الإلغاء: '+((o.cancel&&o.cancel.reason)||'')+' · '+((o.cancel&&o.cancel.date)||''))}">ملغى</span><br><small class="hint">${escapeHtml((o.cancel&&o.cancel.reason)||'')}</small>`:`<div class="actions"><span class="tag">مكتمل</span><button class="soft small" data-ev="click" data-act="icPoCancelOpen" data-args="${escapeHtml(JSON.stringify([String(o.id)]))}">إلغاء / تصحيح</button></div>`}</td></tr>`).join(''):'<tr><td colspan="6" class="empty">لا أوامر شراء.</td></tr>'}
 const EN=`الرئيسية=Home
 المواد الخام=Raw Materials
 التركيبات=Formulas
@@ -4925,7 +4934,7 @@ async function icPinGate(id){
 /* ---- delegated actions (replace inline handlers that interpolate data) ---- */
 function icCopyText(t){try{navigator.clipboard&&navigator.clipboard.writeText(String(t))}catch(e){dbgWarn('clipboard',e)}message('تم نسخ الكود!')}
 function icFillValue(id,v){const el=document.getElementById(id);if(el)el.value=String(v)}
-const IC_ACTS=new Set(["editPO", "icPoCancelOpen", "addMachineHours", "adjPkg", "adjStock", "cancelBatch", "changeIngredientPct", "delCust", "delExpenseItem", "delPO", "delRate", "delSup", "deleteFormula", "deleteMaterial", "deleteQC", "doStep", "draftBookMaterial", "draftProduct", "editFormula", "editMaterial", "icCopyText", "icCountConfirmRow", "icFillValue", "openBatch", "printBatch", "printCoA", "printFormula", "printInv", "printLabel", "printPO", "quickEditAnyMaterialPrice", "rcvPO", "removeIngredient", "resetMachineMaint", "runAiBatchSuggestion", "setMin", "trialFrom", "uiAlert", "updateMaterialPriceInline", "updateV21MaterialPackTotal", "updateV21MaterialUnitPrice", "updateV21PackWeight"]);
+const IC_ACTS=new Set(["editPO", "icPoCancelOpen", "icPoCloseShort", "addMachineHours", "adjPkg", "adjStock", "cancelBatch", "changeIngredientPct", "delCust", "delExpenseItem", "delPO", "delRate", "delSup", "deleteFormula", "deleteMaterial", "deleteQC", "doStep", "draftBookMaterial", "draftProduct", "editFormula", "editMaterial", "icCopyText", "icCountConfirmRow", "icFillValue", "openBatch", "printBatch", "printCoA", "printFormula", "printInv", "printLabel", "printPO", "quickEditAnyMaterialPrice", "rcvPO", "removeIngredient", "resetMachineMaint", "runAiBatchSuggestion", "setMin", "trialFrom", "uiAlert", "updateMaterialPriceInline", "updateV21MaterialPackTotal", "updateV21MaterialUnitPrice", "updateV21PackWeight"]);
 function icDelegate(e){
   const el=e.target&&e.target.closest?e.target.closest('[data-act]'):null;
   if(!el||el.dataset.ev!==e.type)return;
@@ -6357,6 +6366,7 @@ async function icInvSave(opts){
   }
   const need=new Map();lines.forEach(function(l){need.set(l.b.id,(need.get(l.b.id)||0)+l.baseQty)});
   for(const [bid,q] of need){const b=db.batches.find(function(x){return x.id===bid});if(q>icBatchRemaining(b)+1e-9){message('الكمية المطلوبة من التشغيلة '+b.lot+' ('+fmt(q,3)+') أكبر من المتبقي ('+fmt(icBatchRemaining(b),3)+').',false);return null}}
+  {const pm=(typeof icPackCheck==='function')?icPackCheck(lines):'';if(pm){message(pm,false);return null}}
   if(c.gross<=0&&c.ship<=0){message('إجمالي الفاتورة صفر.',false);return null}
   const issues=[];lines.forEach(function(l,k){if(l.belowCost)issues.push('السطر '+(k+1)+': السعر أقل من التكلفة');if(l.belowLowest)issues.push('السطر '+(k+1)+': السعر أقل من أدنى سعر مسموح')});
   if(c.disc>0&&c.gross>0&&c.costKnown&&(c.net-c.ship)<c.cost-1e-9)issues.push('بعد الخصم صار صافي الفاتورة أقل من التكلفة');
@@ -6373,8 +6383,9 @@ async function icInvSave(opts){
     const b=l.b;const hasFull=b.fullCostPerUnit!==null&&b.fullCostPerUnit!==undefined;
     const sale={id:uid(),date:date,cid:cust.id,cn:cust.name,bid:b.id,lot:b.lot,name:b.name,basis:b.basis,qty:l.baseQty,rev:rev,cost:l.cost,costBasis:hasFull?'full':(b.cost===null?'none':'materials'),paid:paid,drumsLoaned:0,costEstimated:!!b.costEstimated,costEstShare:b.costEstShare||0,isEstimatedCost:!!b.costEstimated,soldUnit:l.L.unit,soldQty:l.qty,soldUnitPriceUSD:l.price,soldTier:inv.tier,belowCost:l.belowCost,belowLowest:l.belowLowest,unitCostUSD:l.costU,pkgCost:icSalePkgCost(l.f,l.L.unit,l.qty),paid0:paid,bonus:!!l.L.bonus,rateLL:c.rate,cur:disp(),invoiceId:invId,invoiceNo:seq.no,discountShare:c.disc*share,shipShare:c.ship*share};
     b.sold=(num(b.sold)||0)+l.baseQty;
+    const pkt=(typeof icPackSaleTag==='function')?icPackSaleTag(sale,l):null;
     db.sales.push(sale);
-    inv.lines.push({kind:'product',saleId:sale.id,bid:b.id,lot:b.lot,name:b.name,basis:b.basis,unit:l.L.unit,qty:l.qty,priceUSD:l.price,baseQty:l.baseQty,lineGross:l.gross,lineRev:rev,costUSD:l.cost,bonus:!!l.L.bonus});
+    inv.lines.push({kind:'product',saleId:sale.id,bid:b.id,lot:b.lot,name:pkt?pkt.name:b.name,packKey:pkt?pkt.packKey:undefined,packName:pkt?pkt.packName:undefined,packUnits:pkt?pkt.packUnits:undefined,basis:b.basis,unit:l.L.unit,qty:l.qty,priceUSD:l.price,baseQty:l.baseQty,lineGross:l.gross,lineRev:rev,costUSD:l.cost,bonus:!!l.L.bonus});
   });
   db.invoices=db.invoices||[];db.invoices.push(inv);
   try{if(typeof recordAuditV19==='function')recordAuditV19('فاتورة مبيعات',cust.name,seq.no+' — صافي $'+fmt(c.net,2)+' · مدفوع $'+fmt(c.paid,2))}catch(e){dbgWarn('invoice audit',e)}
@@ -6400,7 +6411,7 @@ function icApplyPrintPage(mode){
 function icInvoiceHtml(inv,mode){
   const r=inv.rate>0?inv.rate:icRateLL();const ll=function(v){return fmt(Math.round(v*r),0)+' L.L'};const usd=function(v){return '$'+fmt(v,2)};
   const E=escapeHtml,cust=db.customers.find(function(c){return c.id===inv.cid});
-  const uname=function(l){return l.unit==='psc'?'قطعة':(l.unit==='box'?'صندوق':(l.basis==='L'?'لتر':'كغ'))};
+  const uname=function(l){return l.packName?'عبوة':l.unit==='psc'?'قطعة':(l.unit==='box'?'صندوق':(l.basis==='L'?'لتر':'كغ'))};
   const is80=mode==='80',fs=is80?'11px':'12.5px';
   const head=icBrandHead(is80);
   const meta='<table style="width:100%;border-collapse:collapse;margin:8px 0;font-size:'+fs+'"><tr><td>رقم الفاتورة: <b>'+E(inv.no)+'</b></td><td>التاريخ: <b>'+E(inv.date)+'</b></td></tr><tr><td>العميل: <b>'+E(inv.cn)+'</b></td><td>الهاتف: <b dir="ltr">'+E(cust&&cust.phone?cust.phone:'—')+'</b></td></tr><tr><td colspan="2">سعر الصرف: 1$ = '+fmt(r,0)+' L.L</td></tr></table>';
@@ -6454,6 +6465,7 @@ function icRetSalesApply(){
     if(b&&dest==='stock')b.sold=Math.max(0,round9((num(b.sold)||0)-it.q));
     s.returnedQty=round9((num(s.returnedQty)||0)+it.q);
     const r={id:uid(),date:today(),cid:cid,cn:c.name,bid:s.bid,lot:s.lot,name:s.name,basis:s.basis,qty:-it.q,rev:-amount,cost:dest==='waste'?0:(cost===null?null:-cost),costBasis:s.costBasis,paid:-cash,isReturn:true,dest:dest,rateLL:s.rateLL,refSaleId:s.id,invoiceId:s.invoiceId||null,invoiceNo:s.invoiceNo||null,soldUnit:s.soldUnit,soldQty:s.soldUnit&&s.soldUnit!=='base'?-(num(s.soldQty)*frac):undefined,costEstimated:!!s.costEstimated,isEstimatedCost:!!s.costEstimated,pkgCost:s.pkgCost?-(num(s.pkgCost)*frac):undefined,note:note,mode:mode};
+    if(s.packKey&&dest==='stock'){r.packKey=s.packKey;r.packName=s.packName;r.packUnits=-(num(s.packUnits)*frac)}
     db.sales.push(r);total+=amount;refund+=cash;r.cnNo=cnNo;out.push({saleId:s.id,returnId:r.id,qty:it.q,amountUSD:amount,name:s.name,bid:s.bid,lot:s.lot,dest:dest});
     if(s.invoiceId){const inv=(db.invoices||[]).find(function(v){return v.id===s.invoiceId});if(inv){inv.returns=inv.returns||[];inv.returns.push({date:today(),saleId:s.id,qty:it.q,amountUSD:amount,mode:mode,refundUSD:cash})}}
   });
@@ -6466,8 +6478,8 @@ function icRetSalesApply(){
 }
 function icPrRender(){
   const s=document.getElementById('prPo');if(!s)return;const old=s.value;
-  const pos=(db.pos||[]).filter(function(o){return o.st==='received'&&num(o.qty)-(num(o.returned)||0)>1e-9});
-  s.innerHTML='<option value="">— اختر أمر الشراء —</option>'+pos.map(function(o){return '<option value="'+escapeHtml(o.id)+'">'+escapeHtml(o.date+' — '+o.sn+' — '+o.mn+' (متاح '+fmt(num(o.qty)-(num(o.returned)||0),3)+')')+'</option>'}).join('');
+  const pos=(db.pos||[]).filter(function(o){return (o.st==='received'||o.st==='partial')&&icPoRcvQty(o)-(num(o.returned)||0)>1e-9});
+  s.innerHTML='<option value="">— اختر أمر الشراء —</option>'+pos.map(function(o){return '<option value="'+escapeHtml(o.id)+'">'+escapeHtml(o.date+' — '+o.sn+' — '+o.mn+' (متاح '+fmt(icPoRcvQty(o)-(num(o.returned)||0),3)+')')+'</option>'}).join('');
   if(Array.prototype.some.call(s.options,function(x){return x.value===old}))s.value=old;
 }
 function icTakeFromLots(m,qty){
@@ -6481,7 +6493,7 @@ function icPrApply(){
   const o=(db.pos||[]).find(function(x){return x.id===document.getElementById('prPo').value});const q=num(document.getElementById('prQty').value),note=document.getElementById('prNote').value.trim();
   if(!o){message('اختر أمر الشراء المستلم.',false);return null}
   if(!(q>0)||!Number.isFinite(q)){message('أدخل كمية مرتجع صحيحة.',false);return null}
-  const avail=num(o.qty)-(num(o.returned)||0);if(q>avail+1e-9){message('الكمية أكبر من المتاح للإرجاع من هذا الأمر ('+fmt(avail,3)+').',false);return null}
+  const avail=icPoRcvQty(o)-(num(o.returned)||0);if(q>avail+1e-9){message('الكمية أكبر من المتاح للإرجاع من هذا الأمر ('+fmt(avail,3)+').',false);return null}
   const m=db.materials.find(function(x){return x.id===o.mid});if(!m){message('المادة محذوفة من النظام.',false);return null}
   const lotsSum=(m.lots||[]).reduce(function(a,l){return a+(num(l.qty)||0)},0);
   if(q>lotsSum+1e-9||q>(num(m.stock)||0)+1e-9){message('رصيد المادة الحالي ('+fmt(Math.min(lotsSum,num(m.stock)||0),3)+') لا يكفي لإرجاع هذه الكمية — استُهلك جزء منها.',false);return null}
@@ -6513,7 +6525,7 @@ function icCustBalance(cid){
 }
 function icSupBalance(sid){
   const sum=function(arr,f){return (arr||[]).filter(function(x){return x.sid===sid}).reduce(function(a,x){return a+f(x)},0)};
-  const received=(db.pos||[]).filter(function(o){return o.sid===sid&&o.st==='received'}).reduce(function(a,o){return a+num(o.qty)*num(o.usd)},0);
+  const received=(db.pos||[]).filter(function(o){return o.sid===sid&&(o.st==='received'||o.st==='partial')}).reduce(function(a,o){return a+icPoRcvQty(o)*num(o.usd)},0);
   const returns=sum(db.purchaseReturns,function(r){return num(r.amountUSD)}),paid=sum(db.supplierPayments,function(r){return num(r.amountUSD)}),refunds=sum(db.supplierReceipts,function(r){return num(r.amountUSD)});
   return {received:received,returns:returns,paid:paid,refunds:refunds,balance:received-returns-paid+refunds};
 }
@@ -6629,8 +6641,8 @@ function icStatement(type,id,from,to){
     (db.customerReceipts||[]).filter(function(r){return r.cid===id}).forEach(function(r){if(num(r.amountUSD)>0)ev.push({date:r.date,ord:4,seq:seq++,desc:'سند قبض '+(r.voucherNo||'')+(r.note&&r.note!=='سند قبض'?' — '+r.note:''),debit:0,credit:num(r.amountUSD),rate:num(r.rate)||undefined})});
     (db.customerPayouts||[]).filter(function(r){return r.cid===id}).forEach(function(r){ev.push({date:r.date,ord:5,seq:seq++,desc:'سند دفع '+(r.voucherNo||'')+(r.note&&r.note!=='سند دفع للزبون'?' — '+r.note:''),debit:num(r.amountUSD),credit:0})});
   }else{
-    (db.pos||[]).filter(function(o){return o.sid===id&&o.st==='received'}).forEach(function(o){ev.push({date:o.date,ord:1,seq:seq++,desc:'استلام '+o.mn+' × '+fmt(o.qty,3)+' '+unitLabel(o.unit),debit:0,credit:num(o.qty)*num(o.usd)})});
-    (db.pos||[]).filter(function(o){return o.sid===id&&o.st==='cancelled'&&o.cancel}).forEach(function(o){const v=num(o.qty)*num(o.usd);ev.push({date:o.date,ord:1,seq:seq++,desc:'استلام '+o.mn+' × '+fmt(o.qty,3)+' '+unitLabel(o.unit),debit:0,credit:v});ev.push({date:o.cancel.date||o.date,ord:2,seq:seq++,desc:'إلغاء استلام (قيد عكسي) '+o.mn+' × '+fmt(o.qty,3)+(o.cancel.reason?' — '+o.cancel.reason:''),debit:v,credit:0})});
+    (db.pos||[]).filter(function(o){return o.sid===id&&(o.st==='received'||o.st==='partial')}).forEach(function(o){const rc=icPoRcv(o);rc.forEach(function(l,k){ev.push({date:(rc.length>1||o.st==='partial')?(l.date||o.date):o.date,ord:1,seq:seq++,desc:'استلام '+(o.st==='partial'||rc.length>1?'(دفعة '+(k+1)+') ':'')+o.mn+' × '+fmt(l.qty,3)+' '+unitLabel(o.unit),debit:0,credit:num(l.qty)*num(o.usd)})})});
+    (db.pos||[]).filter(function(o){return o.sid===id&&o.st==='cancelled'&&o.cancel}).forEach(function(o){const cq=(o.cancel&&o.cancel.qty!==undefined)?num(o.cancel.qty):num(o.qty),v=cq*num(o.usd);ev.push({date:o.date,ord:1,seq:seq++,desc:'استلام '+o.mn+' × '+fmt(cq,3)+' '+unitLabel(o.unit),debit:0,credit:v});ev.push({date:o.cancel.date||o.date,ord:2,seq:seq++,desc:'إلغاء استلام (قيد عكسي) '+o.mn+' × '+fmt(cq,3)+(o.cancel.reason?' — '+o.cancel.reason:''),debit:v,credit:0})});
     (db.purchaseReturns||[]).filter(function(r){return r.sid===id}).forEach(function(r){ev.push({date:r.date,ord:2,seq:seq++,desc:'مرتجع مشتريات '+r.mn+' × '+fmt(r.qty,3),debit:num(r.amountUSD),credit:0})});
     (db.supplierPayments||[]).filter(function(r){return r.sid===id}).forEach(function(r){ev.push({date:r.date,ord:3,seq:seq++,desc:'سند دفع '+(r.voucherNo||'')+(r.note&&r.note!=='سند دفع للمورد'?' — '+r.note:''),debit:num(r.amountUSD),credit:0})});
     (db.supplierReceipts||[]).filter(function(r){return r.sid===id}).forEach(function(r){ev.push({date:r.date,ord:4,seq:seq++,desc:'سند قبض من المورد '+(r.voucherNo||''),debit:0,credit:num(r.amountUSD)})});
@@ -7150,7 +7162,7 @@ body.dark-mode #icSyncBadge[data-s="offline"],body.dark-mode #icSyncBadge[data-s
 </style>
 <script id="ic_v110_build">
 /* generated by scripts/stamp-version.js from package.json + CHANGELOG.md — do not edit by hand */
-window.IC_BUILD=Object.freeze({"version":"1.2.0","date":"2026-12-10","changelog":[{"v":"1.2.0","date":"2026-12-10","items":["تنظيف الشريط العلوي: اسم البرنامج مع رقم الإصدار الحقيقي فقط، وبطاقة «حول البرنامج والإصدار» في الإعدادات.","اليورو (اختياري): سعره في الشريط العلوي، ويُستخدم في الفواتير وسندات القبض والدفع ومسحوبات المالك مع تحويل تلقائي.","مسحوبات المالك (للمالك فقط): تُخصم من النقدية وتبقى منفصلة عن مصاريف المصنع وصافي الربح.","عروض الأسعار: عدة أصناف بدون خصم من المخزون أو أثر على المبيعات والأرباح، مع الطباعة والواتساب وتحويل إلى فاتورة (الأقدم أولاً).","زر «إرسال عبر واتساب» بجانب كل فاتورة وعرض سعر، مع طباعة / حفظ PDF.","مواد التغليف في قاعدة المواد الخام (نوع التغليف، سعة العبوة بالمل، عبوات الكرتون) تظهر تلقائياً في «تنفيذ دفعة إنتاج»، و«خطوط التعبئة» لتقسيم الدفعة على عدة عبوات مع خيار الكرتون وحساب تكلفة كل خط، وقوائم بحث فوري بالكتابة (تجاهل الهمزات والتاء المربوطة)، وإصلاح تنسيق خيار «مادة متوفرة دائماً».","أوامر الشراء: «تعديل» و«حذف» (بتأكيد) للأوامر غير المستلمة، و«إلغاء / تصحيح» للأوامر المستلمة (يعكس المخزون وحساب المورد ويعيد سعر المادة ويُسجَّل بسبب في سجل التدقيق)، وتنبيه عند سعر يختلف عن المسجل أكثر من 3 أضعاف أو أقل من الثلث.","التوزيع والموزعون: بطاقة تحميل صباحية (عهدة لا تُحسب مبيعات)، وتصفية مسائية تحسب المباع والمطلوب والذمة، ونموذجان (مندوب بعمولة وموزع مستقل)، وكشف عمولات وصرفها كمصروف، وربط الفاتورة بمندوب، وعرض المخزون الجاهز حسب الحجم مع العهدة."]},{"v":"1.1.1","date":"2026-12-09","items":["تنبيه المخزون السالب بعد المزامنة، ونسخ احتياطية قبل الانضمام لمساحة العمل (تنزيل واستعادة).","إدارة أعضاء مساحة العمل: تغيير الدور وإلغاء الصلاحية، والجهاز الملغى يمسح بيانات المساحة.","تشغيل كل الاختبارات تلقائياً على GitHub قبل بناء النسخ، واسم ملف أندرويد بالإصدار."]},{"v":"1.1.0","date":"2026-12-08","items":["المزامنة السحابية الاختيارية (Supabase) بنمط الأوفلاين أولاً مع قائمة انتظار وعزل كامل لكل مساحة عمل.","المستخدمون والصلاحيات: مالك وموظف برمز PIN، وإخفاء التكاليف والتركيبات عن الموظف، وتسجيل الدور في سجل التدقيق.","رسالة تأكيد عند إغلاق نسخة ويندوز."]}]});
+window.IC_BUILD=Object.freeze({"version":"1.2.1","date":"2026-12-18","changelog":[{"v":"1.2.1","date":"2026-12-18","items":["تاريخ البناء ورقم الـ commit يُحقنان تلقائياً وقت البناء ويظهران في «حول البرنامج والإصدار» (مثال: v1.2.1 · commit abc1234).","استلام جزئي لأوامر الشراء (مفتوح ← مستلم جزئياً ← مكتمل) مع الكمية المطلوبة والمستلمة والمتبقية.","التكلفة الكاملة للدفعة وللوحدة (سائل + عبوة + حصة الكرتون) في سجل الدفعات وسجل التشغيلة.","المخزون الجاهز والفواتير حسب شكل العبوة (غالون مبروم / مربع / فلت): بيع بالعبوة يخصم من رصيد شكلها ويحسب تكلفتها الكاملة في الربح.","تعميم القوائم القابلة للبحث على الفواتير وأوامر الشراء واختيار التركيبة."]},{"v":"1.2.0","date":"2026-12-10","items":["تنظيف الشريط العلوي: اسم البرنامج مع رقم الإصدار الحقيقي فقط، وبطاقة «حول البرنامج والإصدار» في الإعدادات.","اليورو (اختياري): سعره في الشريط العلوي، ويُستخدم في الفواتير وسندات القبض والدفع ومسحوبات المالك مع تحويل تلقائي.","مسحوبات المالك (للمالك فقط): تُخصم من النقدية وتبقى منفصلة عن مصاريف المصنع وصافي الربح.","عروض الأسعار: عدة أصناف بدون خصم من المخزون أو أثر على المبيعات والأرباح، مع الطباعة والواتساب وتحويل إلى فاتورة (الأقدم أولاً).","زر «إرسال عبر واتساب» بجانب كل فاتورة وعرض سعر، مع طباعة / حفظ PDF.","مواد التغليف في قاعدة المواد الخام (نوع التغليف، سعة العبوة بالمل، عبوات الكرتون) تظهر تلقائياً في «تنفيذ دفعة إنتاج»، و«خطوط التعبئة» لتقسيم الدفعة على عدة عبوات مع خيار الكرتون وحساب تكلفة كل خط، وقوائم بحث فوري بالكتابة (تجاهل الهمزات والتاء المربوطة)، وإصلاح تنسيق خيار «مادة متوفرة دائماً».","أوامر الشراء: «تعديل» و«حذف» (بتأكيد) للأوامر غير المستلمة، و«إلغاء / تصحيح» للأوامر المستلمة (يعكس المخزون وحساب المورد ويعيد سعر المادة ويُسجَّل بسبب في سجل التدقيق)، وتنبيه عند سعر يختلف عن المسجل أكثر من 3 أضعاف أو أقل من الثلث.","التوزيع والموزعون: بطاقة تحميل صباحية (عهدة لا تُحسب مبيعات)، وتصفية مسائية تحسب المباع والمطلوب والذمة، ونموذجان (مندوب بعمولة وموزع مستقل)، وكشف عمولات وصرفها كمصروف، وربط الفاتورة بمندوب، وعرض المخزون الجاهز حسب الحجم مع العهدة."]},{"v":"1.1.1","date":"2026-12-09","items":["تنبيه المخزون السالب بعد المزامنة، ونسخ احتياطية قبل الانضمام لمساحة العمل (تنزيل واستعادة).","إدارة أعضاء مساحة العمل: تغيير الدور وإلغاء الصلاحية، والجهاز الملغى يمسح بيانات المساحة.","تشغيل كل الاختبارات تلقائياً على GitHub قبل بناء النسخ، واسم ملف أندرويد بالإصدار."]},{"v":"1.1.0","date":"2026-12-08","items":["المزامنة السحابية الاختيارية (Supabase) بنمط الأوفلاين أولاً مع قائمة انتظار وعزل كامل لكل مساحة عمل.","المستخدمون والصلاحيات: مالك وموظف برمز PIN، وإخفاء التكاليف والتركيبات عن الموظف، وتسجيل الدور في سجل التدقيق.","رسالة تأكيد عند إغلاق نسخة ويندوز."]}]});
 </script>
 <script id="icV110js">
 /* =====================================================================
@@ -8138,6 +8150,12 @@ body.dark-mode .icc-opt small{color:#94a3b8}
 #pdFillBox table .icc{min-width:150px}
 #pdFillCounter{margin:8px 0}
 #pdFillCounter.bad{border-color:#dc2626}
+/* v1.2.1 full costing table */
+.ic-fcs{font-size:13px;line-height:1.7}.ic-fc{font-size:12.5px}.ic-fc td,.ic-fc th{padding:6px 8px}
+#batchBody details{margin-top:4px}#batchBody details summary{cursor:pointer}
+.ic-packs{font-size:12.5px;margin-top:6px;width:100%}.ic-packs td,.ic-packs th{padding:4px 8px}
+.icc-native{position:absolute!important;opacity:0!important;width:1px!important;height:1px!important;min-width:0!important;margin:0!important;padding:0!important;border:0!important;overflow:hidden!important;pointer-events:none!important}
+.icc.grow{flex:1 1 auto}
 </style>
 <script id="ic_v120_10_about">
 // v1.2.0 — header version pill + Settings → «حول البرنامج والإصدار» (owner and employee)
@@ -8159,7 +8177,7 @@ function render(){
   const sec=document.getElementById('settings');if(!sec)return;
   let card=document.getElementById('icAboutCard');
   if(!card){card=el('div',{class:'panel',id:'icAboutCard'});sec.insertBefore(card,sec.firstChild)}
-  const rows=[['الإصدار','v'+B.version],['تاريخ البناء',B.date],['بيئة التشغيل',env()],['حالة المزامنة',syncText()],['المستخدم الحالي',roleName()]];
+  const built=!!B.commit,rows=[['الإصدار','v'+B.version+(B.commit?' · commit '+B.commit:'')],['تاريخ البناء',built?(B.builtAt||B.date):B.date+' (تاريخ الإصدار — نسخة غير مبنية)'],['بيئة التشغيل',env()],['حالة المزامنة',syncText()],['المستخدم الحالي',roleName()]];
   const dl=el('dl',{class:'ic-about-grid'});
   rows.forEach(r=>{dl.appendChild(el('dt',{text:r[0]}));dl.appendChild(el('dd',{text:r[1]}))});
   const cl=el('div',{class:'ic-cl'});
@@ -8544,7 +8562,7 @@ window.icQuotesUI={save:save,add:add,reset:reset,render:init,state:()=>({editId:
 (function(){
 'use strict';
 const E=s=>escapeHtml(s);
-const unitName=l=>l.unit==='psc'?'قطعة':(l.unit==='box'?'صندوق':(l.basis==='L'?'لتر':'كغ'));
+const unitName=l=>l.packName?'عبوة':l.unit==='psc'?'قطعة':(l.unit==='box'?'صندوق':(l.basis==='L'?'لتر':'كغ'));
 const dual=(usd,rate)=>icDual(usd,rate);
 window.icWaShow=function(text,phone,opts){
   opts=opts||{};const old=document.getElementById('icWaOverlay');if(old)old.remove();
@@ -9065,7 +9083,8 @@ function paint(){
     const who=Object.entries(held[e.f.id]||{}).map(k=>E(k[0])+': '+fmt(k[1],2)).join(' · ');
     const det=e.bs.slice().sort((a,b)=>String(a.date).localeCompare(String(b.date))).map(b=>'<tr><td dir="ltr">'+E(b.lot)+'</td><td>'+E(b.date||'')+'</td><td>'+fmt(num(b.qty),2)+'</td><td>'+fmt(num(b.sold),2)+'</td><td>'+fmt(num(b.custody),2)+'</td><td><b>'+fmt(num(b.qty)-num(b.sold)-num(b.custody),2)+'</b></td></tr>').map(function(h,k){return h}).join('');
     const fills=e.bs.filter(b=>b.fillLines&&b.fillLines.length).map(b=>'<tr><td dir="ltr">'+E(b.lot)+'</td><td colspan="5">'+b.fillLines.map(x=>fmt(x.units,0)+' × '+E(x.packName)+(x.cartons?' (في '+fmt(x.cartons,0)+' كرتون)':' (فلت)')+' = '+fmt(x.qty,2)+' '+E(icBaseLabel(e.f))).join(' · ')+'</td></tr>').join('');
-    return '<tr><td><b>'+E(e.f.name)+'</b><details><summary>التشغيلات</summary><table><thead><tr><th>التشغيلة</th><th>التاريخ</th><th>المُنتَج</th><th>المباع</th><th>العهدة</th><th>المتبقي</th></tr></thead><tbody>'+det+fills+'</tbody></table></details></td>'
+    const packs=typeof window.icPackStockHtml==='function'?window.icPackStockHtml(e.f,e.bs):'';
+    return '<tr><td><b>'+E(e.f.name)+'</b>'+packs+'<details><summary>التشغيلات</summary><table><thead><tr><th>التشغيلة</th><th>التاريخ</th><th>المُنتَج</th><th>المباع</th><th>العهدة</th><th>المتبقي</th></tr></thead><tbody>'+det+fills+'</tbody></table></details></td>'
       +'<td>'+cell(e.f,q)+'</td><td>'+cell(e.f,s)+'</td><td>'+cell(e.f,c)+(who?'<br><small>'+who+'</small>':'')+'</td><td>'+cell(e.f,r,r<-1e-9)+'</td></tr>'});
   p.innerHTML='<h2>المنتجات الجاهزة — المخزون حسب الحجم</h2><p class="hint">المخزون الحقيقي بالتر/كغ لكل تشغيلة، وتحته ما يعادله بالقطعة والصندوق. <b>المتبقي الفعلي = المُنتَج − المباع − الموجود في عهدة الموزعين.</b></p>'
    +'<div class="table-wrap"><table><thead><tr><th>المنتج</th><th>المُنتَج</th><th>المباع</th><th>في عهدة الموزعين</th><th>المتبقي الفعلي في المستودع</th></tr></thead><tbody>'
@@ -9094,13 +9113,20 @@ function check(id){
   const o=poById(id);
   if(!o)return {ok:false,msg:'أمر الشراء غير موجود.'};
   if(o.st==='cancelled')return {ok:false,msg:'هذا الأمر ملغى سابقاً.'};
-  if(o.st!=='received')return {ok:false,msg:'الأمر غير مستلم؛ استعمل «تعديل» أو «حذف».'};
-  const q=num(o.qty),m=matOf(o);
+  if(o.st!=='received'&&o.st!=='partial')return {ok:false,msg:'الأمر غير مستلم؛ استعمل «تعديل» أو «حذف».'};
+  const q=icPoRcvQty(o),m=matOf(o);
   if(num(o.returned)>1e-9)return {ok:false,o:o,msg:'عليه مرتجع شراء ('+fmt(num(o.returned),3)+' '+unitLabel(o.unit)+')؛ لا يمكن إلغاؤه كاملاً. أبقِ المرتجع كما هو أو صحّح المبلغ بسند مع المورد.'};
   if(!m)return {ok:false,o:o,msg:'المادة محذوفة من النظام؛ لا يمكن عكس المخزون.'};
   const lots=m.lots||[];
-  const own=o.lot?lots.filter(l=>l.lot===o.lot&&String(l.exp||'')===String(o.exp||'')):null;
-  const lotQty=own?own.reduce((a,l)=>a+(num(l.qty)||0),0):lots.reduce((a,l)=>a+(num(l.qty)||0),0);
+  // every receipt of this order created (or topped up) a lot; the quantity of each must still be there
+  const rc=icPoRcv(o),keyOf=l=>(l.lot||'')+'\u0000'+String(l.exp||'');
+  const hasLots=rc.length>0&&rc.every(l=>l.lot);
+  const need={};rc.forEach(l=>{need[keyOf(l)]=R9((need[keyOf(l)]||0)+num(l.qty))});
+  let own=null,lotQty=0;
+  if(hasLots){own=[];lotQty=0;
+    Object.keys(need).forEach(k=>{const ls=lots.filter(l=>keyOf(l)===k),have=ls.reduce((a,l)=>a+(num(l.qty)||0),0);own.push({lots:ls,need:need[k],have:have});lotQty+=Math.min(have,need[k])});
+    lotQty=R9(lotQty);
+  }else lotQty=lots.reduce((a,l)=>a+(num(l.qty)||0),0);
   const stock=num(m.stock)||0,avail=Math.min(lotQty,stock);
   if(q>avail+1e-9)return {ok:false,o:o,m:m,avail:avail,msg:'لا يمكن الإلغاء: المتاح حالياً '+fmt(Math.max(0,avail),3)+' '+unitLabel(o.unit)+' من أصل '+fmt(q,3)+' مستلمة؛ استُهلك '+fmt(Math.max(0,q-avail),3)+' منها (في التصنيع أو غيره).'};
   return {ok:true,o:o,m:m,avail:avail,own:own};
@@ -9108,7 +9134,7 @@ function check(id){
 /* ---------- latest valid received order for a material (excluding one) ---------- */
 function latestValid(mid,exceptId){
   let best=null,bi=-1;
-  (db.pos||[]).forEach((p,i)=>{if(p.id===exceptId||p.mid!==mid||p.st!=='received')return;
+  (db.pos||[]).forEach((p,i)=>{if(p.id===exceptId||p.mid!==mid||(p.st!=='received'&&p.st!=='partial'))return;
     if(!best||String(p.date)>String(best.date)||(String(p.date)===String(best.date)&&i>bi)){best=p;bi=i}});
   return best;
 }
@@ -9117,9 +9143,9 @@ window.icPoCancel=function(id,opt){
   opt=opt||{};const reason=String(opt.reason||'').trim().slice(0,200);
   if(!reason){message('اكتب سبب الإلغاء.',false);return null}
   const c=check(id);if(!c.ok){message(c.msg,false);return null}
-  const o=c.o,m=c.m,q=num(o.qty),val=R9(q*num(o.usd));
+  const o=c.o,m=c.m,q=icPoRcvQty(o),val=R9(q*num(o.usd));
   // 1) stock: take the quantity back from the lot this order created (oldest-expiry fallback for orders received before lots were recorded)
-  if(c.own){let rem=q;c.own.forEach(l=>{if(rem<=1e-12)return;const t=Math.min(num(l.qty)||0,rem);l.qty=R9((num(l.qty)||0)-t);rem=R9(rem-t)});m.lots=(m.lots||[]).filter(l=>(num(l.qty)||0)>1e-9);m.stock=R9(Math.max(0,(num(m.stock)||0)-q))}
+  if(c.own){c.own.forEach(g=>{let rem=g.need;g.lots.forEach(l=>{if(rem<=1e-12)return;const t=Math.min(num(l.qty)||0,rem);l.qty=R9((num(l.qty)||0)-t);rem=R9(rem-t)})});m.lots=(m.lots||[]).filter(l=>(num(l.qty)||0)>1e-9);m.stock=R9(Math.max(0,(num(m.stock)||0)-q))}
   else icTakeFromLots(m,q);
   // 2) price: only re-derive when this order is what the material price currently comes from
   let priceNote='السعر لم يتأثر (لم يعد من هذا الأمر)';
@@ -9159,17 +9185,17 @@ window.icPoCancelOpen=function(id){
   const old=g('icPoCnOv');if(old)old.remove();
   const ov=document.createElement('div');ov.className='ic-modal-ov';ov.id='icPoCnOv';
   const box=document.createElement('div');box.className='ic-modal';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.style.maxWidth='520px';
-  const val=num(o.qty)*num(o.usd);
+  const oq=icPoRcvQty(o),val=oq*num(o.usd);
   box.innerHTML='<h3 style="margin:0 0 8px">إلغاء / تصحيح أمر شراء مستلم</h3>'
    +'<table style="width:100%;margin-bottom:8px"><tbody>'
    +'<tr><th style="text-align:right">المادة</th><td>'+E(o.mn)+'</td></tr>'
    +'<tr><th style="text-align:right">المورد</th><td>'+E(o.sn)+'</td></tr>'
-   +'<tr><th style="text-align:right">الكمية</th><td>'+fmt(num(o.qty),3)+' '+unitLabel(o.unit)+'</td></tr>'
+   +'<tr><th style="text-align:right">'+(o.st==='partial'?'المستلم فعلياً (من '+fmt(num(o.qty),3)+')':'الكمية')+'</th><td>'+fmt(oq,3)+' '+unitLabel(o.unit)+'</td></tr>'
    +'<tr><th style="text-align:right">سعر الوحدة</th><td dir="ltr">$'+fmt(num(o.usd),4)+'</td></tr>'
    +'<tr><th style="text-align:right">الإجمالي</th><td><b>'+icDual(val)+'</b></td></tr>'
    +(o.lot?'<tr><th style="text-align:right">التشغيلة</th><td dir="ltr">'+E(o.lot)+'</td></tr>':'')
    +'</tbody></table>'
-   +(c.ok?'<p class="hint" style="margin:0 0 8px">سيُخصم '+fmt(num(o.qty),3)+' '+unitLabel(o.unit)+' من المخزون، ويُعكس المبلغ من حساب المورد بقيد عكسي، ويُعاد حساب سعر المادة. يبقى الأمر في الجدول بحالة «ملغى».</p>'
+   +(c.ok?'<p class="hint" style="margin:0 0 8px">سيُخصم '+fmt(oq,3)+' '+unitLabel(o.unit)+' من المخزون، ويُعكس المبلغ من حساب المورد بقيد عكسي، ويُعاد حساب سعر المادة. يبقى الأمر في الجدول بحالة «ملغى».</p>'
       :'<p class="notice" id="icPoCnErr" style="margin:0 0 8px;color:#b91c1c">'+E(c.msg)+'</p>')
    +'<div class="field"><label for="icPoCnReason">سبب الإلغاء (إجباري)</label><input id="icPoCnReason" maxlength="200" autocomplete="off"'+(c.ok?'':' disabled')+'></div>'
    +'<div class="ic-actions" style="flex-wrap:wrap"><button class="danger" id="icPoCnOk" type="button"'+(c.ok?'':' disabled')+'>تأكيد الإلغاء</button>'
@@ -9207,7 +9233,16 @@ function paintForm(){
   if(editing&&!c){c=document.createElement('button');c.className='soft';c.id='poEditCancel';c.type='button';c.textContent='إلغاء التعديل';c.addEventListener('click',()=>{window.__poEditId=null;g('poQty').value='';g('poPrice').value='';paintForm()});btn.insertAdjacentElement('afterend',c)}
   if(!editing&&c)c.remove();
 }
-window.icGuardOwnerFns(['editPO','icPoCancel','icPoCancelOpen']);
+/* ---------- close a partially received order on what arrived ---------- */
+window.icPoCloseShort=async function(id){
+  const o=poById(id);if(!o||o.st!=='partial'){message('هذا الأمر ليس مستلماً جزئياً.',false);return}
+  const got=icPoRcvQty(o),left=R9(num(o.qty)-got);
+  if(!(await uiConfirm('إغلاق الأمر على ما استُلم؟\n'+o.mn+' — '+o.sn+'\nالمطلوب '+fmt(o.qty,3)+' · المستلم '+fmt(got,3)+' · المتبقي الذي لن يصل '+fmt(left,3)+' '+unitLabel(o.unit)+'\nيصبح الأمر «مكتمل» بالكمية المستلمة فقط ولا يتغيّر المخزون ولا حساب المورد.',{okText:'إغلاق على المستلم'})))return;
+  o.orderQty=num(o.qty);o.qty=got;o.st='received';o.closedShort={date:today(),left:left};
+  try{recordAuditV19('إغلاق أمر شراء على المستلم',o.sn,o.mn+' — المستلم '+fmt(got,3)+' من '+fmt(o.orderQty,3))}catch(e){}
+  saveDB();renderAll();message('أُغلق الأمر على '+fmt(got,3)+' '+unitLabel(o.unit)+' (لن يصل '+fmt(left,3)+').');
+};
+window.icGuardOwnerFns(['editPO','icPoCancel','icPoCancelOpen','icPoCloseShort']);
 const rb=window.renderBuy;
 if(typeof rb==='function')window.renderBuy=function(){const r=rb.apply(this,arguments);paintForm();return r};
 window.icPoCheck=check;
@@ -9273,7 +9308,12 @@ function enhance(sel){
   const inp=document.createElement('input');inp.type='text';inp.className='icc-in';inp.autocomplete='off';inp.setAttribute('role','combobox');inp.setAttribute('aria-expanded','false');inp.placeholder='اكتب للبحث…';
   if(sel.id)inp.id=sel.id+'_q';
   const list=document.createElement('div');list.className='icc-list';list.hidden=true;list.setAttribute('role','listbox');
-  sel.insertAdjacentElement('afterend',wrap);wrap.appendChild(inp);wrap.appendChild(list);sel.style.display='none';
+  sel.insertAdjacentElement('afterend',wrap);wrap.appendChild(inp);wrap.appendChild(list);
+  // the select stays in the page (visually hidden, not display:none) so scripts and tests can still drive it; the box replaces it for people
+  sel.classList.add('icc-native');sel.tabIndex=-1;sel.setAttribute('aria-hidden','true');
+  if(sel.classList.contains('grow'))wrap.classList.add('grow');
+  if(sel.style.width)wrap.style.width=sel.style.width;if(sel.style.maxWidth)wrap.style.maxWidth=sel.style.maxWidth;if(sel.style.minWidth)wrap.style.minWidth=sel.style.minWidth;
+  if(sel.getAttribute('aria-label'))inp.setAttribute('aria-label',sel.getAttribute('aria-label'));
   let hi=-1;
   const opts=()=>[...sel.options];
   const label=()=>{const o=sel.options[sel.selectedIndex];return o&&o.value!==''?o.textContent:''};
@@ -9296,14 +9336,16 @@ function enhance(sel){
   list.addEventListener('mousedown',e=>{const t=e.target.closest('.icc-opt');if(t){e.preventDefault();pick(+t.dataset.i)}});
   inp.addEventListener('blur',()=>setTimeout(close,120));
   new MutationObserver(sync).observe(sel,{childList:true,subtree:true,attributes:true});
-  sel.addEventListener('change',sync);
+  sel.addEventListener('change',()=>{inp.value=label()});
   const desc=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value');
   try{Object.defineProperty(sel,'value',{get(){return desc.get.call(this)},set(v){desc.set.call(this,v);sync()},configurable:true})}catch(e){}
   sync();
   sel.__iccSync=sync;
 }
 window.icEnhanceSelect=enhance;
-const PICKERS=['ingredientSelect','poMat','subMissingMat','bpBottle','bpCap','bpSticker','bpBox','pdPkgItemSelect'];
+const PICKERS=['ingredientSelect','poMat','subMissingMat','bpBottle','bpCap','bpSticker','bpBox','pdPkgItemSelect',
+  // v1.2.1: the long customer / product / supplier / formula lists
+  'invCust','invPickProd','poSup','pdFormula','costFormula','trFormula','qtFormula','qtCust','slCust','lblFormula','mrpSelF'];
 function enhanceAll(){PICKERS.forEach(id=>{const s=g(id);if(s)enhance(s)});document.querySelectorAll('#pdFillBox select[data-f]').forEach(enhance)}
 /* ---------------- split-batch filling lines ---------------- */
 let lines=[];
@@ -9406,11 +9448,17 @@ window.runBatch=function(){
   const fl=[],fc=[];
   snapshot.forEach(s=>{
     const liquid=rawCost===null?null:rawCost*(s.qty/nq),pack=s.units*s.c.cost+(s.k&&s.boxes?s.boxes*s.k.cost:0);
-    fl.push({packKey:s.c.key,packName:s.c.name,capMl:s.cap,qty:s.qty,units:s.units,cartonKey:s.k?s.k.key:'',cartonName:s.k?s.k.name:'',perBox:s.k?s.perBox:0,cartons:s.boxes});
-    fc.push({liquid:liquid===null?null:R9(liquid),pack:R9(pack),perUnit:liquid===null||!(s.units>0)?null:R9((liquid+pack)/s.units),cartonShare:s.k&&s.perBox>0?R9(s.k.cost/s.perBox):0});
+    fl.push({packKey:s.c.key,packName:s.c.name,capMl:s.cap,qty:s.qty,units:s.units,cartonKey:s.k?s.k.key:'',cartonName:s.k?s.k.name:'',perBox:s.k?s.perBox:0,cartons:s.boxes,baseUnit:R9(fromLiters(s.cap/1000))});
+    // full cost of ONE ready unit = its liquid + the empty container + its share of a carton (carton price ÷ units per carton)
+    const share=s.k&&s.perBox>0?s.k.cost/s.perBox:0,liqU=liquid===null||!(s.units>0)?null:liquid/s.units,bottle=num(s.c.cost)||0;
+    const unitFull=liqU===null?null:liqU+bottle+share;
+    fc.push({liquid:liquid===null?null:R9(liquid),pack:R9(pack),bottle:R9(bottle),cartonShare:R9(share),liquidPerUnit:liqU===null?null:R9(liqU),perUnit:unitFull===null?null:R9(unitFull),
+      total:liquid===null?null:R9(liquid+pack),refill:bottle===0&&!s.k,
+      // an incomplete last carton costs a whole carton: the difference from the per-unit share is tracked, not hidden
+      cartonWaste:R9(Math.max(0,pack-s.units*(bottle+share)))});
   });
   nb.fillLines=fl;nb.fillCost=fc;nb.packedUnits=fl.reduce((a,x)=>a+x.units,0);nb.pkgCostUSD=R9(fc.reduce((a,x)=>a+x.pack,0));
-  nb.unpackedQty=R9(Math.max(0,nq-baseTotal()));
+  nb.unpackedQty=R9(Math.max(0,nq-baseTotal()));nb.looseCost=rawCost===null?null:R9(rawCost*nb.unpackedQty/nq);
   nb.deductedPackaging=fl.map(x=>x.units+' × '+x.packName+(x.cartons?' + '+x.cartons+' × '+x.cartonName:'')).join('، ');
   try{recordAuditV19('خصم تغليف بخطوط تعبئة',nb.lot,nb.deductedPackaging)}catch(e){}
   saveDB();lines=[];paintRows();renderAll();
@@ -9435,6 +9483,185 @@ const st2=window.showTab;
 if(typeof st2==='function')window.showTab=function(id){const r=st2.apply(this,arguments);try{if(id==='invcount')countFilter();if(id==='stock'){panel();paintRows()}}catch(e){}return r};
 window.icFill={lines:()=>lines,setLines:a=>{lines=a;paintRows()},plan:plan,render:paintRows};
 matFields();panel();enhanceAll();countFilter();
+})();
+</script>
+<script id="ic_v120_85_fullcost">
+// v1.2.1 — full cost of a batch and of every ready unit: (liquid + packaging = total) shown in «سجل الدفعات» and in the batch record.
+// Unit cost of a filling line = liquid in the container + the empty container + (carton price ÷ containers per carton).
+// Refill lines (container price 0) carry the liquid only. Batches saved before v1.2.1 simply show what they stored.
+(function(){
+'use strict';
+const E=s=>escapeHtml(s);
+const R9=x=>Math.round(x*1e9)/1e9;
+const has=x=>x!==null&&x!==undefined&&Number.isFinite(Number(x));
+window.icBatchCost=function(b){
+  if(!b)return null;
+  const mat=has(b.cost)?num(b.cost):null,fc=Array.isArray(b.fillCost)?b.fillCost:[],fl=Array.isArray(b.fillLines)?b.fillLines:[];
+  if(mat===null&&!fc.length)return null;
+  const pkg=has(b.pkgCostUSD)?num(b.pkgCostUSD):0;
+  const lines=fl.map((l,i)=>{const c=fc[i]||{};return {name:l.packName||'',units:l.units,capMl:l.capMl,qty:l.qty,carton:l.cartonName||'',perBox:l.perBox||0,cartons:l.cartons||0,
+    liquid:c.liquid,pack:c.pack,bottle:c.bottle,share:c.cartonShare,perUnit:c.perUnit,liqU:c.liquidPerUnit,total:c.total,refill:!!c.refill,waste:c.cartonWaste||0}});
+  return {material:mat,pkg:pkg,total:mat===null?null:R9(mat+pkg),lines:lines,loose:has(b.unpackedQty)?num(b.unpackedQty):0,looseCost:has(b.looseCost)?num(b.looseCost):null};
+};
+const m4=v=>has(v)?money(num(v)):'—';
+function linesTable(c){
+  if(!c.lines.length)return '';
+  return '<div class="table-wrap"><table class="ic-fc"><thead><tr><th>خط التعبئة</th><th>العبوات</th><th>سائل / وحدة</th><th>عبوة فارغة</th><th>حصة الكرتون</th><th>تكلفة الوحدة الكاملة</th><th>إجمالي الخط</th></tr></thead><tbody>'
+   +c.lines.map(l=>'<tr><td>'+E(l.name)+(l.capMl?' <small class="hint">('+fmt(l.capMl,0)+' مل)</small>':'')+(l.carton?'<br><small class="hint">'+E(l.carton)+' · '+fmt(l.perBox,0)+' في الكرتون · '+fmt(l.cartons,0)+' كرتونة</small>':'')+(l.refill?'<br><small class="hint">إعادة تعبئة — السائل فقط</small>':'')+'</td>'
+     +'<td>'+fmt(l.units,0)+'</td><td>'+m4(l.liqU)+'</td><td>'+(l.refill?'—':m4(l.bottle))+'</td><td>'+(l.carton?m4(l.share):'—')+'</td><td><b>'+m4(l.perUnit)+'</b></td>'
+     +'<td>'+m4(l.total)+(l.waste>1e-9?'<br><small class="hint">منها كرتون غير مكتمل '+m4(l.waste)+'</small>':'')+'</td></tr>').join('')
+   +(c.loose>1e-9?'<tr><td>سائب / فلت</td><td colspan="5">'+fmt(c.loose,3)+'</td><td>'+m4(c.looseCost)+'</td></tr>':'')
+   +'</tbody></table></div>';
+}
+function summary(c){
+  return 'مواد/سائل <b>'+m4(c.material)+'</b>'+(c.lines.length||c.pkg>0?' + تغليف <b>'+m4(c.pkg)+'</b> = إجمالي <b>'+m4(c.total)+'</b>':'');
+}
+/* «سجل الدفعات» — the cost column becomes the breakdown (the owner only: employees do not receive cost fields) */
+function paintLog(){
+  const tb=document.getElementById('batchBody');if(!tb||!Array.isArray(db.batches))return;
+  const rows=tb.querySelectorAll('tr'),bs=db.batches.slice().reverse();
+  rows.forEach((tr,i)=>{const b=bs[i];if(!b||tr.cells.length<6)return;const c=window.icBatchCost(b);if(!c||(!c.lines.length&&!(c.pkg>0)))return;
+    tr.cells[4].innerHTML='<div class="ic-fcs">'+summary(c)+'</div>'+(c.lines.length?'<details><summary class="hint">تكلفة كل وحدة جاهزة</summary>'+linesTable(c)+'</details>':'')});
+}
+const rs=window.renderStock;
+if(typeof rs==='function')window.renderStock=function(){const r=rs.apply(this,arguments);try{paintLog()}catch(e){dbgWarn('fullcost log',e)}return r};
+/* the batch record («سجل التشغيلة») */
+const rm=window.renderMbr;
+if(typeof rm==='function')window.renderMbr=function(){
+  const r=rm.apply(this,arguments);
+  try{const p=document.getElementById('mbrPanel'),b=(db.batches||[]).find(x=>x.id===window.curB||x.id===(typeof curB!=='undefined'?curB:null));
+    if(p&&b&&!p.classList.contains('hidden')&&!p.querySelector('#icBatchCostBox')){const c=window.icBatchCost(b);
+      if(c&&(c.lines.length||c.pkg>0))p.insertAdjacentHTML('beforeend','<div id="icBatchCostBox"><h3>التكلفة الكاملة للدفعة</h3><p>'+summary(c)+'</p>'+linesTable(c)+'</div>')}}catch(e){dbgWarn('fullcost mbr',e)}
+  return r};
+})();
+</script>
+<script id="ic_v120_90_packsales">
+// v1.2.1 — finished stock and sales bound to the PACK FORM (product + container): «غالون 3.5 لتر مبروم» ≠ «غالون 3.5 لتر مربع» ≠ «فلت / إعادة تعبئة».
+// The true stock stays in L/kg per batch. The stock of one pack form is DERIVED (made on the batch's filling lines − sold on invoices),
+// so it needs no extra counter and stays correct when two devices sync. An invoice line may now be sold by the container:
+// unit «pk:<packKey>» → qty = number of containers, price = per container, cost = the FULL unit cost (liquid + container + carton share).
+(function(){
+'use strict';
+const g=id=>document.getElementById(id);
+const E=s=>escapeHtml(s);
+const R9=x=>Math.round(x*1e9)/1e9;
+const isPk=u=>typeof u==='string'&&u.indexOf('pk:')===0;
+const keyOf=u=>u.slice(3);
+const fillsOf=(b,key)=>(b&&Array.isArray(b.fillLines)?b.fillLines:[]).map((l,i)=>({l:l,c:(Array.isArray(b.fillCost)?b.fillCost[i]:null)||null})).filter(x=>x.l.packKey===key);
+/* base units (L or kg) in ONE container of this form */
+function perOf(b,key){
+  const fs=fillsOf(b,key);if(!fs.length)return 0;
+  const withBase=fs.filter(x=>num(x.l.baseUnit)>0);if(withBase.length)return num(withBase[0].l.baseUnit);
+  const u=fs.reduce((a,x)=>a+num(x.l.units),0),q=fs.reduce((a,x)=>a+num(x.l.qty),0);
+  return u>0?q/u:0;   // batches filled before v1.2.1 carry no exact figure
+}
+function soldOf(b,key){return (db.sales||[]).reduce((a,s)=>s.bid===b.id&&s.packKey===key?a+num(s.packUnits):a,0)}
+/* containers of this form still in stock on this batch */
+window.icPackStock=function(b,key){
+  const per=perOf(b,key);if(!(per>0))return 0;
+  const made=fillsOf(b,key).reduce((a,x)=>a+num(x.l.units),0);
+  const byBase=Math.floor(Math.max(0,icBatchRemaining(b))/per+1e-9);
+  return Math.max(0,Math.min(Math.round(made-soldOf(b,key)),byBase));
+};
+/* the pack forms of a product with their real stock, over the sellable batches */
+window.icPackForms=function(f){
+  const out=new Map();
+  (db.batches||[]).filter(b=>b.fid===f.id&&typeof icSellable==='function'&&icSellable(b)).forEach(b=>{
+    (Array.isArray(b.fillLines)?b.fillLines:[]).forEach(l=>{if(!l.packKey)return;
+      const e=out.get(l.packKey)||{key:l.packKey,name:l.packName||'عبوة',per:0,stock:0,batches:[]};
+      if(!e.batches.includes(b)){e.stock+=window.icPackStock(b,l.packKey);e.batches.push(b)}
+      if(!(e.per>0))e.per=perOf(b,l.packKey);out.set(l.packKey,e)})});
+  return [...out.values()].filter(e=>e.per>0);
+};
+const formOf=(f,key)=>f?window.icPackForms(f).find(e=>e.key===key)||null:null;
+/* full unit cost (liquid + container + carton share) of one container of this form on this batch */
+function fullUnit(b,key){
+  const fs=fillsOf(b,key);if(!fs.length)return null;
+  let u=0,t=0;
+  for(const x of fs){if(!x.c||x.c.perUnit===null||x.c.perUnit===undefined)return null;u+=num(x.l.units);t+=num(x.c.perUnit)*num(x.l.units)}
+  return u>0?t/u:null;
+}
+/* ---- plug the new unit into the existing invoice machinery ---- */
+const uf=window.icUnitFactor;
+window.icUnitFactor=function(f,unit){if(isPk(unit)){const e=formOf(f,keyOf(unit));if(e)return e.per;
+    // a form with no stock left still has a factor (to show an old line): read it from any batch
+    const b=(db.batches||[]).find(x=>x.fid===(f&&f.id)&&fillsOf(x,keyOf(unit)).length);return b?perOf(b,keyOf(unit)):0}
+  return uf.apply(this,arguments)};
+const uc=window.icSaleUnitCost;
+window.icSaleUnitCost=function(f,b,unit){if(isPk(unit))return b?fullUnit(b,keyOf(unit)):null;return uc.apply(this,arguments)};
+const pc=window.icPricingCell;
+window.icPricingCell=function(f,unit,tier){
+  if(isPk(unit)){const base=pc(f,'base',tier),per=window.icUnitFactor(f,unit);return base===null||!(per>0)?null:Math.round(base*per*1e6)/1e6}
+  return pc.apply(this,arguments)};
+// container units are offered only inside the invoice screen (its picker and its lines); the quick-sale and scan flows keep the old units
+const so=window.icSalesUnitOptions;let pkOn=false;
+const withPk=fn=>function(){const was=pkOn;pkOn=true;try{return fn.apply(this,arguments)}finally{pkOn=was}};
+window.icSalesUnitOptions=function(f){
+  const o=so.apply(this,arguments);if(!f||!pkOn)return o;
+  try{window.icPackForms(f).forEach(e=>o.push(['pk:'+e.key,'عبوة: '+e.name+' (متوفر '+fmt(e.stock,0)+')']))}catch(x){}
+  return o};
+/* allocation by container, oldest batch first, never more than the stock of that form */
+const reservedPk=new WeakMap();
+const ia=window.icInvAllocate;
+window.icInvAllocate=function(f,unit,qty,bonus,reserved){
+  if(!isPk(unit))return ia.apply(this,arguments);
+  const key=keyOf(unit),out=[];if(!(qty>0))return {lines:out,short:0};
+  let mine=reservedPk.get(reserved);if(!mine){mine=new Map();icInvLines.forEach(L=>{if(L.bonus&&!bonus)return;if(isPk(L.unit)&&L.batchId){const k=L.batchId+'|'+keyOf(L.unit);mine.set(k,(mine.get(k)||0)+num(L.qty))}});reservedPk.set(reserved,mine)}
+  let need=Math.floor(qty+1e-9);
+  icFifoBatches(f.id).forEach(b=>{
+    if(need<=0)return;const per=perOf(b,key);if(!(per>0))return;
+    const k=b.id+'|'+key,avPack=window.icPackStock(b,key)-(mine.get(k)||0),avBase=Math.floor((icBatchRemaining(b)-(reserved[b.id]||0))/per+1e-9),av=Math.min(avPack,avBase);
+    if(av<=0)return;const take=Math.min(av,need);
+    reserved[b.id]=(reserved[b.id]||0)+take*per;mine.set(k,(mine.get(k)||0)+take);need-=take;
+    out.push({batchId:b.id,unit:unit,qty:String(take),price:bonus?'0':'',auto:true,bonus:!!bonus});
+  });
+  return {lines:out,short:need>0?need:0};
+};
+window.icInvUnitOpts=withPk(window.icInvUnitOpts);
+/* what a saved invoice line records (called from icInvSave) */
+window.icPackSaleTag=function(sale,l){
+  const u=l.L.unit;if(!isPk(u))return null;
+  const key=keyOf(u),e=formOf(l.f,key),nm=e?e.name:(fillsOf(l.b,key)[0]||{l:{}}).l.packName||'عبوة';
+  sale.packKey=key;sale.packName=nm;sale.packUnits=l.qty;sale.pkgCost=0;   // packaging is already inside the full unit cost: never counted twice
+  return {packKey:key,packName:nm,packUnits:l.qty,name:l.b.name+' — '+fmt(l.qty,0)+' × '+nm};
+};
+/* refuse a line that asks for more containers than exist, or a fraction of a container */
+window.icPackCheck=function(lines){
+  const need=new Map();
+  for(const l of lines){const u=l.L.unit;if(!isPk(u))continue;
+    if(Math.abs(l.qty-Math.round(l.qty))>1e-9)return 'عدد العبوات يجب أن يكون رقماً صحيحاً ('+fmt(l.qty,3)+').';
+    const k=l.b.id+'|'+keyOf(u);need.set(k,(need.get(k)||0)+l.qty)}
+  for(const [k,q] of need){const [bid,key]=k.split('|');const b=db.batches.find(x=>x.id===bid),have=window.icPackStock(b,key),nm=(fillsOf(b,key)[0]||{l:{}}).l.packName||'عبوة';
+    if(q>have+1e-9)return 'المطلوب '+fmt(q,0)+' من «'+nm+'» في التشغيلة '+b.lot+' والمتوفر من هذا الشكل '+fmt(have,0)+' فقط.'}
+  return '';
+};
+/* live hint under a container line in the invoice */
+const rc=window.icInvRecalc;
+window.icInvRecalc=function(){
+  const c=rc.apply(this,arguments);
+  try{const tb=g('invLines');if(tb&&c&&c.lines)c.lines.forEach(l=>{if(!isPk(l.L.unit)||!l.b)return;const tr=tb.querySelector('tr[data-i="'+l.i+'"]');if(!tr)return;const h=tr.querySelector('[data-hint]');if(!h)return;
+    const have=window.icPackStock(l.b,keyOf(l.L.unit)),bad=l.qty>have+1e-9||Math.abs(l.qty-Math.round(l.qty))>1e-9;
+    h.insertAdjacentHTML('beforeend','<div class="'+(bad?'ic-bad':'hint')+'">متوفر من هذا الشكل: '+fmt(have,0)+(l.qty>0?' · طلب '+fmt(l.qty,3):'')+' · سعر العبوة الواحدة</div>')})}catch(e){}
+  return c};
+/* ---- the finished-goods panel: stock per product + pack form ---- */
+window.icPackStockHtml=function(f,bs){
+  const forms=new Map();let loose=0;
+  bs.forEach(b=>{let packBase=0;
+    (Array.isArray(b.fillLines)?b.fillLines:[]).forEach(l=>{if(!l.packKey)return;const e=forms.get(l.packKey)||{name:l.packName||'عبوة',made:0,sold:0,left:0};
+      if(!e.__b)e.__b=new Set();if(!e.__b.has(b.id)){e.__b.add(b.id);e.made+=fillsOf(b,l.packKey).reduce((a,x)=>a+num(x.l.units),0);e.sold+=soldOf(b,l.packKey);const st=window.icPackStock(b,l.packKey);e.left+=st;packBase+=st*perOf(b,l.packKey)}
+      forms.set(l.packKey,e)});
+    loose+=Math.max(0,icBatchRemaining(b)-packBase)});
+  if(!forms.size)return '';
+  const rows=[...forms.values()].map(e=>'<tr><td>'+E(e.name)+'</td><td>'+fmt(e.made,0)+'</td><td>'+fmt(e.sold,0)+'</td><td><b>'+fmt(e.left,0)+'</b></td></tr>');
+  rows.push('<tr><td>إعادة تعبئة / فلت ('+E(icBaseLabel(f))+')</td><td colspan="2">—</td><td><b>'+fmt(loose,2)+'</b></td></tr>');
+  return '<table class="ic-packs"><thead><tr><th>شكل العبوة</th><th>المُنتَج</th><th>المباع</th><th>المتبقي (عبوة)</th></tr></thead><tbody>'+rows.join('')+'</tbody></table>';
+};
+/* the product picker shows the pack stock too */
+const rp=withPk(window.icInvRenderPicker);
+window.icInvRenderPicker=function(){const r=rp.apply(this,arguments);
+  try{const ps=g('invPickProd'),inf=g('invPickInfo');if(!ps||!inf)return r;const f=db.formulas.find(x=>x.id===ps.value);
+    if(f){const fm=window.icPackForms(f);if(fm.length)inf.textContent=(inf.textContent?inf.textContent+' · ':'')+'الأشكال المتوفرة: '+fm.map(e=>e.name+' ×'+fmt(e.stock,0)).join(' | ')}}catch(e){}
+  return r};
 })();
 </script>
 <!-- ===== v1.2.0 end ===== -->

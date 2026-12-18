@@ -57,7 +57,12 @@ function enhance(sel){
   const inp=document.createElement('input');inp.type='text';inp.className='icc-in';inp.autocomplete='off';inp.setAttribute('role','combobox');inp.setAttribute('aria-expanded','false');inp.placeholder='اكتب للبحث…';
   if(sel.id)inp.id=sel.id+'_q';
   const list=document.createElement('div');list.className='icc-list';list.hidden=true;list.setAttribute('role','listbox');
-  sel.insertAdjacentElement('afterend',wrap);wrap.appendChild(inp);wrap.appendChild(list);sel.style.display='none';
+  sel.insertAdjacentElement('afterend',wrap);wrap.appendChild(inp);wrap.appendChild(list);
+  // the select stays in the page (visually hidden, not display:none) so scripts and tests can still drive it; the box replaces it for people
+  sel.classList.add('icc-native');sel.tabIndex=-1;sel.setAttribute('aria-hidden','true');
+  if(sel.classList.contains('grow'))wrap.classList.add('grow');
+  if(sel.style.width)wrap.style.width=sel.style.width;if(sel.style.maxWidth)wrap.style.maxWidth=sel.style.maxWidth;if(sel.style.minWidth)wrap.style.minWidth=sel.style.minWidth;
+  if(sel.getAttribute('aria-label'))inp.setAttribute('aria-label',sel.getAttribute('aria-label'));
   let hi=-1;
   const opts=()=>[...sel.options];
   const label=()=>{const o=sel.options[sel.selectedIndex];return o&&o.value!==''?o.textContent:''};
@@ -80,14 +85,16 @@ function enhance(sel){
   list.addEventListener('mousedown',e=>{const t=e.target.closest('.icc-opt');if(t){e.preventDefault();pick(+t.dataset.i)}});
   inp.addEventListener('blur',()=>setTimeout(close,120));
   new MutationObserver(sync).observe(sel,{childList:true,subtree:true,attributes:true});
-  sel.addEventListener('change',sync);
+  sel.addEventListener('change',()=>{inp.value=label()});
   const desc=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value');
   try{Object.defineProperty(sel,'value',{get(){return desc.get.call(this)},set(v){desc.set.call(this,v);sync()},configurable:true})}catch(e){}
   sync();
   sel.__iccSync=sync;
 }
 window.icEnhanceSelect=enhance;
-const PICKERS=['ingredientSelect','poMat','subMissingMat','bpBottle','bpCap','bpSticker','bpBox','pdPkgItemSelect'];
+const PICKERS=['ingredientSelect','poMat','subMissingMat','bpBottle','bpCap','bpSticker','bpBox','pdPkgItemSelect',
+  // v1.2.1: the long customer / product / supplier / formula lists
+  'invCust','invPickProd','poSup','pdFormula','costFormula','trFormula','qtFormula','qtCust','slCust','lblFormula','mrpSelF'];
 function enhanceAll(){PICKERS.forEach(id=>{const s=g(id);if(s)enhance(s)});document.querySelectorAll('#pdFillBox select[data-f]').forEach(enhance)}
 /* ---------------- split-batch filling lines ---------------- */
 let lines=[];
@@ -190,11 +197,17 @@ window.runBatch=function(){
   const fl=[],fc=[];
   snapshot.forEach(s=>{
     const liquid=rawCost===null?null:rawCost*(s.qty/nq),pack=s.units*s.c.cost+(s.k&&s.boxes?s.boxes*s.k.cost:0);
-    fl.push({packKey:s.c.key,packName:s.c.name,capMl:s.cap,qty:s.qty,units:s.units,cartonKey:s.k?s.k.key:'',cartonName:s.k?s.k.name:'',perBox:s.k?s.perBox:0,cartons:s.boxes});
-    fc.push({liquid:liquid===null?null:R9(liquid),pack:R9(pack),perUnit:liquid===null||!(s.units>0)?null:R9((liquid+pack)/s.units),cartonShare:s.k&&s.perBox>0?R9(s.k.cost/s.perBox):0});
+    fl.push({packKey:s.c.key,packName:s.c.name,capMl:s.cap,qty:s.qty,units:s.units,cartonKey:s.k?s.k.key:'',cartonName:s.k?s.k.name:'',perBox:s.k?s.perBox:0,cartons:s.boxes,baseUnit:R9(fromLiters(s.cap/1000))});
+    // full cost of ONE ready unit = its liquid + the empty container + its share of a carton (carton price ÷ units per carton)
+    const share=s.k&&s.perBox>0?s.k.cost/s.perBox:0,liqU=liquid===null||!(s.units>0)?null:liquid/s.units,bottle=num(s.c.cost)||0;
+    const unitFull=liqU===null?null:liqU+bottle+share;
+    fc.push({liquid:liquid===null?null:R9(liquid),pack:R9(pack),bottle:R9(bottle),cartonShare:R9(share),liquidPerUnit:liqU===null?null:R9(liqU),perUnit:unitFull===null?null:R9(unitFull),
+      total:liquid===null?null:R9(liquid+pack),refill:bottle===0&&!s.k,
+      // an incomplete last carton costs a whole carton: the difference from the per-unit share is tracked, not hidden
+      cartonWaste:R9(Math.max(0,pack-s.units*(bottle+share)))});
   });
   nb.fillLines=fl;nb.fillCost=fc;nb.packedUnits=fl.reduce((a,x)=>a+x.units,0);nb.pkgCostUSD=R9(fc.reduce((a,x)=>a+x.pack,0));
-  nb.unpackedQty=R9(Math.max(0,nq-baseTotal()));
+  nb.unpackedQty=R9(Math.max(0,nq-baseTotal()));nb.looseCost=rawCost===null?null:R9(rawCost*nb.unpackedQty/nq);
   nb.deductedPackaging=fl.map(x=>x.units+' × '+x.packName+(x.cartons?' + '+x.cartons+' × '+x.cartonName:'')).join('، ');
   try{recordAuditV19('خصم تغليف بخطوط تعبئة',nb.lot,nb.deductedPackaging)}catch(e){}
   saveDB();lines=[];paintRows();renderAll();

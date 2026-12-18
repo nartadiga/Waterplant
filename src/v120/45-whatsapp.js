@@ -3,7 +3,7 @@
 (function(){
 'use strict';
 const E=s=>escapeHtml(s);
-const unitName=l=>l.unit==='psc'?'قطعة':(l.unit==='box'?'صندوق':(l.basis==='L'?'لتر':'كغ'));
+const unitName=l=>l.packName?'عبوة':l.unit==='psc'?'قطعة':(l.unit==='box'?'صندوق':(l.basis==='L'?'لتر':'كغ'));
 const dual=(usd,rate)=>icDual(usd,rate);
 window.icWaShow=function(text,phone,opts){
   opts=opts||{};const old=document.getElementById('icWaOverlay');if(old)old.remove();

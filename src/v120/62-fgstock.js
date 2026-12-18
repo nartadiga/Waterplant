@@ -19,7 +19,8 @@ function paint(){
     const who=Object.entries(held[e.f.id]||{}).map(k=>E(k[0])+': '+fmt(k[1],2)).join(' · ');
     const det=e.bs.slice().sort((a,b)=>String(a.date).localeCompare(String(b.date))).map(b=>'<tr><td dir="ltr">'+E(b.lot)+'</td><td>'+E(b.date||'')+'</td><td>'+fmt(num(b.qty),2)+'</td><td>'+fmt(num(b.sold),2)+'</td><td>'+fmt(num(b.custody),2)+'</td><td><b>'+fmt(num(b.qty)-num(b.sold)-num(b.custody),2)+'</b></td></tr>').map(function(h,k){return h}).join('');
     const fills=e.bs.filter(b=>b.fillLines&&b.fillLines.length).map(b=>'<tr><td dir="ltr">'+E(b.lot)+'</td><td colspan="5">'+b.fillLines.map(x=>fmt(x.units,0)+' × '+E(x.packName)+(x.cartons?' (في '+fmt(x.cartons,0)+' كرتون)':' (فلت)')+' = '+fmt(x.qty,2)+' '+E(icBaseLabel(e.f))).join(' · ')+'</td></tr>').join('');
-    return '<tr><td><b>'+E(e.f.name)+'</b><details><summary>التشغيلات</summary><table><thead><tr><th>التشغيلة</th><th>التاريخ</th><th>المُنتَج</th><th>المباع</th><th>العهدة</th><th>المتبقي</th></tr></thead><tbody>'+det+fills+'</tbody></table></details></td>'
+    const packs=typeof window.icPackStockHtml==='function'?window.icPackStockHtml(e.f,e.bs):'';
+    return '<tr><td><b>'+E(e.f.name)+'</b>'+packs+'<details><summary>التشغيلات</summary><table><thead><tr><th>التشغيلة</th><th>التاريخ</th><th>المُنتَج</th><th>المباع</th><th>العهدة</th><th>المتبقي</th></tr></thead><tbody>'+det+fills+'</tbody></table></details></td>'
       +'<td>'+cell(e.f,q)+'</td><td>'+cell(e.f,s)+'</td><td>'+cell(e.f,c)+(who?'<br><small>'+who+'</small>':'')+'</td><td>'+cell(e.f,r,r<-1e-9)+'</td></tr>'});
   p.innerHTML='<h2>المنتجات الجاهزة — المخزون حسب الحجم</h2><p class="hint">المخزون الحقيقي بالتر/كغ لكل تشغيلة، وتحته ما يعادله بالقطعة والصندوق. <b>المتبقي الفعلي = المُنتَج − المباع − الموجود في عهدة الموزعين.</b></p>'
    +'<div class="table-wrap"><table><thead><tr><th>المنتج</th><th>المُنتَج</th><th>المباع</th><th>في عهدة الموزعين</th><th>المتبقي الفعلي في المستودع</th></tr></thead><tbody>'

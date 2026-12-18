@@ -45,7 +45,7 @@ const near=(a,b,e=1e-6)=>Math.abs(a-b)<=e;
  ok(sr.a&&sr.b&&sr.c,'search ignores أ/إ/ا and ة/ه and works across all categories even with a category filter set');
  // ---- combobox
  await p.evaluate(()=>showTab('buy'));
- ok(await p.evaluate(()=>!!document.querySelector('#poMat_q')&&getComputedStyle(document.getElementById('poMat')).display==='none'),'the purchase-order material picker is a searchable combobox');
+ ok(await p.evaluate(()=>!!document.querySelector('#poMat_q')&&document.getElementById('poMat').classList.contains('icc-native')),'the purchase-order material picker is a searchable combobox');
  await p.fill('#poMat_q','غالون');await p.waitForTimeout(100);
  const lst=await p.evaluate(()=>[...document.querySelectorAll('.icc-opt')].map(x=>x.textContent));
  ok(lst.length===1&&/غالون 5 لتر/.test(lst[0]),'typing part of a name narrows the list instantly');
@@ -88,9 +88,21 @@ const near=(a,b,e=1e-6)=>Math.abs(a-b)<=e;
  ok(R.fl.length===2&&R.fl[0].cartons===0&&R.fl[1].cartons===9&&R.fl[1].units===50&&R.packed===60,'every filling line is recorded on the batch (same lot): units, cartons, total 60 containers');
  // costs: liquid $2/L. gallons: 50 L=$100 + 10×0.5=$5 ; bottles: 50 L=$100 + 50×0.25 + 9×0.9
  ok(near(R.fc[0].liquid,100)&&near(R.fc[0].pack,5)&&near(R.fc[0].perUnit,10.5),'gallon line cost: $100 liquid + $5 containers = $10.50 per gallon');
- ok(near(R.fc[1].liquid,100)&&near(R.fc[1].pack,12.5+8.1)&&near(R.fc[1].perUnit,(100+20.6)/50),'bottle line cost: $100 liquid + $12.50 bottles + $8.10 cartons = $2.412 per bottle (carton share included)');
+ ok(near(R.fc[1].liquid,100)&&near(R.fc[1].pack,12.5+8.1)&&near(R.fc[1].perUnit,2.40)&&near(R.fc[1].liquidPerUnit,2)&&near(R.fc[1].bottle,0.25)&&near(R.fc[1].cartonShare,0.15),'bottle line: unit cost = liquid $2.00 + bottle $0.25 + carton share $0.90÷6 = $2.40');
+ ok(near(R.fc[1].cartonWaste,0.6)&&near(R.fc[1].total,120.6),'the incomplete 9th carton ($0.60 over the per-unit share) is tracked as waste, not hidden; line total $120.60');
  ok(near(R.pkg,25.6)&&R.un===0&&R.aud,'total packaging cost $25.60, nothing left loose, and the deduction is audited');
  ok(await p.evaluate(()=>icFill.lines().length===0),'the filling table is cleared after a successful run');
+ // ---- v1.2.1: the breakdown in «سجل الدفعات» and in the batch record
+ const bc=await p.evaluate(()=>{showTab('stock');renderAll();const tr=document.querySelector('#batchBody tr');return {t:tr.cells[4].innerText.replace(/\s+/g,' '),d:!!tr.cells[4].querySelector('details'),det:tr.cells[4].querySelector('details').textContent.replace(/\s+/g,' ')}});
+ ok(/مواد\/سائل/.test(bc.t)&&/تغليف/.test(bc.t)&&/إجمالي/.test(bc.t)&&bc.d,'«سجل الدفعات» shows materials + packaging = total with a per-unit detail');
+ ok(/غالون 5 لتر شفاف/.test(bc.det)&&/عبوة 1 لتر أبيض/.test(bc.det)&&/كرتون غير مكتمل/.test(bc.det),'the detail lists every filling line with its unit cost and the incomplete-carton note');
+ ok(await p.evaluate(()=>{openBatch(db.batches[db.batches.length-1].id);const b=document.getElementById('icBatchCostBox');return !!b&&/التكلفة الكاملة للدفعة/.test(b.innerText)&&/2\.4/.test(b.innerText)}),'the batch record carries «التكلفة الكاملة للدفعة» with the $2.40 bottle unit cost');
+ // ---- refill line (container price 0): liquid only
+ await p.evaluate(()=>showTab('materials'));await addMat('إعادة تعبئة فلت','bottle',1000,0,0,100);await p.evaluate(()=>showTab('stock'));
+ await p.evaluate(()=>{const cat=icPackCatalog();const rf=cat.find(c=>c.name==='إعادة تعبئة فلت');document.getElementById('pdQty').value='20';document.getElementById('pdQty').dispatchEvent(new Event('input',{bubbles:true}));icFill.setLines([{id:'r',pack:rf.key,cap:1000,qty:'20',units:'20',carton:'',perBox:0}])});
+ await p.evaluate(()=>runBatch());await p.waitForTimeout(250);
+ const RF=await p.evaluate(()=>{const nb=db.batches[db.batches.length-1];return {n:db.batches.length,fc:nb.fillCost&&nb.fillCost[0],pk:nb.pkgCostUSD}});
+ ok(RF.n===2&&RF.fc&&RF.fc.refill===true&&near(RF.fc.pack,0)&&near(RF.fc.perUnit,2)&&near(RF.pk,0),'refill item (price 0): unit cost is the liquid only ($2.00), packaging cost 0');
  // ---- finished goods panel shows the lines
  await p.evaluate(()=>{db.batches[0].st='released';saveDB();renderAll();showTab('stock');icFgStockRender()});
  ok(await p.evaluate(()=>/10 × غالون 5 لتر شفاف \(فلت\)/.test(document.getElementById('icFgStock').innerText.replace(/\s+/g,' '))||/فلت/.test(document.getElementById('icFgStock').innerHTML)),'finished-goods stock lists the filling lines of the batch (loose vs in cartons)');
@@ -107,7 +119,7 @@ const near=(a,b,e=1e-6)=>Math.abs(a-b)<=e;
  ok(/لا يكفي/.test(bad.m2)&&bad.same2,'insufficient container stock refuses the batch and deducts nothing');
  // ---- legacy path still works when no lines are used
  await p.evaluate(()=>{icFill.setLines([]);const m=db.materials.find(x=>x.name==='غالون 5 لتر شفاف');m.stock=100;pdQty.value='10';runBatch()});await p.waitForTimeout(200);
- ok(await p.evaluate(()=>db.batches.length===2&&!db.batches[1].fillLines),'with an empty table the old behaviour (single batch, no filling lines) is unchanged');
+ ok(await p.evaluate(()=>db.batches.length===3&&!db.batches[2].fillLines),'with an empty table the old behaviour (single batch, no filling lines) is unchanged');
  ok(await p.evaluate(()=>{showTab('invcount');return !!document.getElementById('icCountSearch')}),'the stock-count screen has an instant search box');
  ok(errs.length===0,'no page errors'+(errs.length?' → '+errs.slice(0,3).join(' | '):''));
  console.log('\n'+pass+' passed, '+fail+' failed');await b.close();process.exit(fail?1:0);

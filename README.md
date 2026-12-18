@@ -90,6 +90,13 @@ node tests/sql.js              # supabase/schema.sql on a local PostgreSQL (skip
   - Old van records stay read-only under «سجل الفان القديم».
 - **Supabase:** re-run `supabase/schema.sql` once (adds `custody` counter and owner-only `reps`, `ownerDraws`, `repPayouts`).
 
+## v1.2.1 — costing, pack forms, partial receipt
+- **Build stamp:** the shipped copy gets the real build time + short commit (`scripts/stamp-version.js` → `stampBuiltHtml`, applied by `prepare-www.js` for owner/client builds only, so the customer file still equals the Vendor Tool output). Settings → About shows `v1.2.1 · commit abc1234`.
+- **Partial PO receipt:** `po.rcv[]` (one entry per delivery), status `open → partial → received`; stock, supplier balance, statement, returns and cancel/correct all work per delivery. Legacy `received` orders (no `rcv`) read as one full delivery.
+- **Full costing:** unit = liquid + container + carton price ÷ units per carton; incomplete cartons tracked as `cartonWaste`.
+- **Pack forms:** finished stock per product + container, derived from `fillLines` minus sales `packUnits` (no new counter, sync-safe). Invoice unit `pk:<packKey>` sells containers at the full unit cost.
+- **Searchable lists** on invoice / PO / production / cost / transfer / quote screens.
+
 ## Tests
 
 Needs Node and Playwright (`npm i playwright`, or the preinstalled one).

@@ -15,6 +15,7 @@ if (kind === 'vendor') {
 } else {
   html = fs.readFileSync(path.join(root, 'IdealClean.html'), 'utf8'); dir = path.join(root, 'www');
 }
+if (kind !== 'vendor') html = require('./stamp-version').stampBuiltHtml(html); // real build date + commit shown in Settings -> About
 if (!/<html/i.test(html) || html.length < 15000) { console.error('output looks wrong'); process.exit(1); }
 fs.rmSync(dir, { recursive: true, force: true });
 fs.mkdirSync(dir, { recursive: true });

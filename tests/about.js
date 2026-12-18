@@ -23,6 +23,11 @@ const html=fs.readFileSync(FILE,'utf8'),cl=fs.readFileSync(path.join(ROOT,'CHANG
   const a=await p.evaluate(()=>{const c=document.getElementById('icAboutCard');if(!c)return null;const r=c.getBoundingClientRect();return {t:c.innerText,first:document.getElementById('settings').firstElementChild===c,vis:r.width>0&&r.height>0,items:c.querySelectorAll('.ic-cl li').length,secs:c.querySelectorAll('.ic-cl h4').length}});
   ok(a&&a.vis&&a.first,'«حول البرنامج والإصدار» card is the first card in Settings'+t);
   ok(a&&a.t.includes('v'+pkg.version)&&a.t.includes(h.ver.date)&&/بيئة التشغيل/.test(a.t)&&/حالة المزامنة/.test(a.t)&&/مالك/.test(a.t),'card shows version, build date, environment, sync status and role'+t);
+  ok(a&&/نسخة غير مبنية/.test(a.t)&&!/commit/.test(a.t),'development copy shows the release date and no commit'+t);
+  if(!dark){const q=await b.newPage();await q.addInitScript(()=>{});const st=require('../scripts/stamp-version').stampBuiltHtml(html,new Date('2031-05-06T07:08:09Z'));const tmp=require('path').join(require('os').tmpdir(),'ic-built-'+process.pid+'.html');require('fs').writeFileSync(tmp,st.replace('"date":"'+h.ver.date+'"','"date":"2031-05-06"'));
+    await q.goto('file://'+tmp);await q.waitForTimeout(900);await q.evaluate(()=>showTab('settings'));await q.waitForTimeout(300);
+    const bt=await q.evaluate(()=>document.getElementById('icAboutCard').innerText);
+    ok(/v\d+\.\d+\.\d+ · commit [0-9a-f]{7}/.test(bt)&&/2031-05-06 07:08 UTC/.test(bt),'a built copy shows «vX · commit hash» and the real build time');await q.close();require('fs').unlinkSync(tmp)}
   ok(a&&a.secs>=3&&a.items>=5,'card carries the changelog ('+(a&&a.secs)+' releases, '+(a&&a.items)+' items)'+t);
   const c=await p.evaluate(()=>{const e=document.getElementById('safeExitBtn'),cs=getComputedStyle(e);const rgb=s=>s.match(/\d+(\.\d+)?/g).slice(0,3).map(Number);const L=([r,g,b])=>{const f=x=>{x/=255;return x<=.03928?x/12.92:Math.pow((x+.055)/1.055,2.4)};return .2126*f(r)+.7152*f(g)+.0722*f(b)};const a=L(rgb(cs.color)),bg=L(rgb(cs.backgroundColor));return {color:cs.color,ratio:(Math.max(a,bg)+.05)/(Math.min(a,bg)+.05)}});
   ok(c.color==='rgb(255, 255, 255)'&&c.ratio>=3,'icon of the blue button beside English is white, contrast '+c.ratio.toFixed(1)+':1'+t);

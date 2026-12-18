@@ -13,13 +13,20 @@ function check(id){
   const o=poById(id);
   if(!o)return {ok:false,msg:'أمر الشراء غير موجود.'};
   if(o.st==='cancelled')return {ok:false,msg:'هذا الأمر ملغى سابقاً.'};
-  if(o.st!=='received')return {ok:false,msg:'الأمر غير مستلم؛ استعمل «تعديل» أو «حذف».'};
-  const q=num(o.qty),m=matOf(o);
+  if(o.st!=='received'&&o.st!=='partial')return {ok:false,msg:'الأمر غير مستلم؛ استعمل «تعديل» أو «حذف».'};
+  const q=icPoRcvQty(o),m=matOf(o);
   if(num(o.returned)>1e-9)return {ok:false,o:o,msg:'عليه مرتجع شراء ('+fmt(num(o.returned),3)+' '+unitLabel(o.unit)+')؛ لا يمكن إلغاؤه كاملاً. أبقِ المرتجع كما هو أو صحّح المبلغ بسند مع المورد.'};
   if(!m)return {ok:false,o:o,msg:'المادة محذوفة من النظام؛ لا يمكن عكس المخزون.'};
   const lots=m.lots||[];
-  const own=o.lot?lots.filter(l=>l.lot===o.lot&&String(l.exp||'')===String(o.exp||'')):null;
-  const lotQty=own?own.reduce((a,l)=>a+(num(l.qty)||0),0):lots.reduce((a,l)=>a+(num(l.qty)||0),0);
+  // every receipt of this order created (or topped up) a lot; the quantity of each must still be there
+  const rc=icPoRcv(o),keyOf=l=>(l.lot||'')+'\u0000'+String(l.exp||'');
+  const hasLots=rc.length>0&&rc.every(l=>l.lot);
+  const need={};rc.forEach(l=>{need[keyOf(l)]=R9((need[keyOf(l)]||0)+num(l.qty))});
+  let own=null,lotQty=0;
+  if(hasLots){own=[];lotQty=0;
+    Object.keys(need).forEach(k=>{const ls=lots.filter(l=>keyOf(l)===k),have=ls.reduce((a,l)=>a+(num(l.qty)||0),0);own.push({lots:ls,need:need[k],have:have});lotQty+=Math.min(have,need[k])});
+    lotQty=R9(lotQty);
+  }else lotQty=lots.reduce((a,l)=>a+(num(l.qty)||0),0);
   const stock=num(m.stock)||0,avail=Math.min(lotQty,stock);
   if(q>avail+1e-9)return {ok:false,o:o,m:m,avail:avail,msg:'لا يمكن الإلغاء: المتاح حالياً '+fmt(Math.max(0,avail),3)+' '+unitLabel(o.unit)+' من أصل '+fmt(q,3)+' مستلمة؛ استُهلك '+fmt(Math.max(0,q-avail),3)+' منها (في التصنيع أو غيره).'};
   return {ok:true,o:o,m:m,avail:avail,own:own};
@@ -27,7 +34,7 @@ function check(id){
 /* ---------- latest valid received order for a material (excluding one) ---------- */
 function latestValid(mid,exceptId){
   let best=null,bi=-1;
-  (db.pos||[]).forEach((p,i)=>{if(p.id===exceptId||p.mid!==mid||p.st!=='received')return;
+  (db.pos||[]).forEach((p,i)=>{if(p.id===exceptId||p.mid!==mid||(p.st!=='received'&&p.st!=='partial'))return;
     if(!best||String(p.date)>String(best.date)||(String(p.date)===String(best.date)&&i>bi)){best=p;bi=i}});
   return best;
 }
@@ -36,9 +43,9 @@ window.icPoCancel=function(id,opt){
   opt=opt||{};const reason=String(opt.reason||'').trim().slice(0,200);
   if(!reason){message('اكتب سبب الإلغاء.',false);return null}
   const c=check(id);if(!c.ok){message(c.msg,false);return null}
-  const o=c.o,m=c.m,q=num(o.qty),val=R9(q*num(o.usd));
+  const o=c.o,m=c.m,q=icPoRcvQty(o),val=R9(q*num(o.usd));
   // 1) stock: take the quantity back from the lot this order created (oldest-expiry fallback for orders received before lots were recorded)
-  if(c.own){let rem=q;c.own.forEach(l=>{if(rem<=1e-12)return;const t=Math.min(num(l.qty)||0,rem);l.qty=R9((num(l.qty)||0)-t);rem=R9(rem-t)});m.lots=(m.lots||[]).filter(l=>(num(l.qty)||0)>1e-9);m.stock=R9(Math.max(0,(num(m.stock)||0)-q))}
+  if(c.own){c.own.forEach(g=>{let rem=g.need;g.lots.forEach(l=>{if(rem<=1e-12)return;const t=Math.min(num(l.qty)||0,rem);l.qty=R9((num(l.qty)||0)-t);rem=R9(rem-t)})});m.lots=(m.lots||[]).filter(l=>(num(l.qty)||0)>1e-9);m.stock=R9(Math.max(0,(num(m.stock)||0)-q))}
   else icTakeFromLots(m,q);
   // 2) price: only re-derive when this order is what the material price currently comes from
   let priceNote='السعر لم يتأثر (لم يعد من هذا الأمر)';
@@ -78,17 +85,17 @@ window.icPoCancelOpen=function(id){
   const old=g('icPoCnOv');if(old)old.remove();
   const ov=document.createElement('div');ov.className='ic-modal-ov';ov.id='icPoCnOv';
   const box=document.createElement('div');box.className='ic-modal';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.style.maxWidth='520px';
-  const val=num(o.qty)*num(o.usd);
+  const oq=icPoRcvQty(o),val=oq*num(o.usd);
   box.innerHTML='<h3 style="margin:0 0 8px">إلغاء / تصحيح أمر شراء مستلم</h3>'
    +'<table style="width:100%;margin-bottom:8px"><tbody>'
    +'<tr><th style="text-align:right">المادة</th><td>'+E(o.mn)+'</td></tr>'
    +'<tr><th style="text-align:right">المورد</th><td>'+E(o.sn)+'</td></tr>'
-   +'<tr><th style="text-align:right">الكمية</th><td>'+fmt(num(o.qty),3)+' '+unitLabel(o.unit)+'</td></tr>'
+   +'<tr><th style="text-align:right">'+(o.st==='partial'?'المستلم فعلياً (من '+fmt(num(o.qty),3)+')':'الكمية')+'</th><td>'+fmt(oq,3)+' '+unitLabel(o.unit)+'</td></tr>'
    +'<tr><th style="text-align:right">سعر الوحدة</th><td dir="ltr">$'+fmt(num(o.usd),4)+'</td></tr>'
    +'<tr><th style="text-align:right">الإجمالي</th><td><b>'+icDual(val)+'</b></td></tr>'
    +(o.lot?'<tr><th style="text-align:right">التشغيلة</th><td dir="ltr">'+E(o.lot)+'</td></tr>':'')
    +'</tbody></table>'
-   +(c.ok?'<p class="hint" style="margin:0 0 8px">سيُخصم '+fmt(num(o.qty),3)+' '+unitLabel(o.unit)+' من المخزون، ويُعكس المبلغ من حساب المورد بقيد عكسي، ويُعاد حساب سعر المادة. يبقى الأمر في الجدول بحالة «ملغى».</p>'
+   +(c.ok?'<p class="hint" style="margin:0 0 8px">سيُخصم '+fmt(oq,3)+' '+unitLabel(o.unit)+' من المخزون، ويُعكس المبلغ من حساب المورد بقيد عكسي، ويُعاد حساب سعر المادة. يبقى الأمر في الجدول بحالة «ملغى».</p>'
       :'<p class="notice" id="icPoCnErr" style="margin:0 0 8px;color:#b91c1c">'+E(c.msg)+'</p>')
    +'<div class="field"><label for="icPoCnReason">سبب الإلغاء (إجباري)</label><input id="icPoCnReason" maxlength="200" autocomplete="off"'+(c.ok?'':' disabled')+'></div>'
    +'<div class="ic-actions" style="flex-wrap:wrap"><button class="danger" id="icPoCnOk" type="button"'+(c.ok?'':' disabled')+'>تأكيد الإلغاء</button>'
@@ -126,7 +133,16 @@ function paintForm(){
   if(editing&&!c){c=document.createElement('button');c.className='soft';c.id='poEditCancel';c.type='button';c.textContent='إلغاء التعديل';c.addEventListener('click',()=>{window.__poEditId=null;g('poQty').value='';g('poPrice').value='';paintForm()});btn.insertAdjacentElement('afterend',c)}
   if(!editing&&c)c.remove();
 }
-window.icGuardOwnerFns(['editPO','icPoCancel','icPoCancelOpen']);
+/* ---------- close a partially received order on what arrived ---------- */
+window.icPoCloseShort=async function(id){
+  const o=poById(id);if(!o||o.st!=='partial'){message('هذا الأمر ليس مستلماً جزئياً.',false);return}
+  const got=icPoRcvQty(o),left=R9(num(o.qty)-got);
+  if(!(await uiConfirm('إغلاق الأمر على ما استُلم؟\n'+o.mn+' — '+o.sn+'\nالمطلوب '+fmt(o.qty,3)+' · المستلم '+fmt(got,3)+' · المتبقي الذي لن يصل '+fmt(left,3)+' '+unitLabel(o.unit)+'\nيصبح الأمر «مكتمل» بالكمية المستلمة فقط ولا يتغيّر المخزون ولا حساب المورد.',{okText:'إغلاق على المستلم'})))return;
+  o.orderQty=num(o.qty);o.qty=got;o.st='received';o.closedShort={date:today(),left:left};
+  try{recordAuditV19('إغلاق أمر شراء على المستلم',o.sn,o.mn+' — المستلم '+fmt(got,3)+' من '+fmt(o.orderQty,3))}catch(e){}
+  saveDB();renderAll();message('أُغلق الأمر على '+fmt(got,3)+' '+unitLabel(o.unit)+' (لن يصل '+fmt(left,3)+').');
+};
+window.icGuardOwnerFns(['editPO','icPoCancel','icPoCancelOpen','icPoCloseShort']);
 const rb=window.renderBuy;
 if(typeof rb==='function')window.renderBuy=function(){const r=rb.apply(this,arguments);paintForm();return r};
 window.icPoCheck=check;

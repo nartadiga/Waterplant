@@ -35,3 +35,9 @@ body.dark-mode .icc-opt small{color:#94a3b8}
 #pdFillBox table .icc{min-width:150px}
 #pdFillCounter{margin:8px 0}
 #pdFillCounter.bad{border-color:#dc2626}
+/* v1.2.1 full costing table */
+.ic-fcs{font-size:13px;line-height:1.7}.ic-fc{font-size:12.5px}.ic-fc td,.ic-fc th{padding:6px 8px}
+#batchBody details{margin-top:4px}#batchBody details summary{cursor:pointer}
+.ic-packs{font-size:12.5px;margin-top:6px;width:100%}.ic-packs td,.ic-packs th{padding:4px 8px}
+.icc-native{position:absolute!important;opacity:0!important;width:1px!important;height:1px!important;min-width:0!important;margin:0!important;padding:0!important;border:0!important;overflow:hidden!important;pointer-events:none!important}
+.icc.grow{flex:1 1 auto}

@@ -17,7 +17,7 @@ function render(){
   const sec=document.getElementById('settings');if(!sec)return;
   let card=document.getElementById('icAboutCard');
   if(!card){card=el('div',{class:'panel',id:'icAboutCard'});sec.insertBefore(card,sec.firstChild)}
-  const rows=[['الإصدار','v'+B.version],['تاريخ البناء',B.date],['بيئة التشغيل',env()],['حالة المزامنة',syncText()],['المستخدم الحالي',roleName()]];
+  const built=!!B.commit,rows=[['الإصدار','v'+B.version+(B.commit?' · commit '+B.commit:'')],['تاريخ البناء',built?(B.builtAt||B.date):B.date+' (تاريخ الإصدار — نسخة غير مبنية)'],['بيئة التشغيل',env()],['حالة المزامنة',syncText()],['المستخدم الحالي',roleName()]];
   const dl=el('dl',{class:'ic-about-grid'});
   rows.forEach(r=>{dl.appendChild(el('dt',{text:r[0]}));dl.appendChild(el('dd',{text:r[1]}))});
   const cl=el('div',{class:'ic-cl'});
