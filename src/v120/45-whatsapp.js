@@ -22,7 +22,7 @@ window.icWaShow=function(text,phone,opts){
   const close=mk('icWaClose','إغلاق','soft');
   box.appendChild(act);ov.appendChild(box);document.body.appendChild(ov);
   open_.addEventListener('click',()=>{window.open('https://wa.me/'+ph+'?text='+encodeURIComponent(ta.value),'_blank');if(typeof opts.onSent==='function')opts.onSent()});
-  copy.addEventListener('click',()=>{try{if(navigator.clipboard)navigator.clipboard.writeText(ta.value)}catch(e){}message('تم نسخ النص.')});
+  copy.addEventListener('click',()=>{try{if(navigator.clipboard)navigator.clipboard.writeText(ta.value)}catch(e){dbgWarn('ignored',e)}message('تم نسخ النص.')});
   close.addEventListener('click',()=>ov.remove());
   return ov;
 };
@@ -41,7 +41,7 @@ window.icInvoiceWaText=function(inv){
 window.icInvWa=function(id){
   const inv=(db.invoices||[]).find(v=>v.id===id);if(!inv){message('الفاتورة غير موجودة.',false);return null}
   const c=(db.customers||[]).find(x=>x.id===inv.cid);
-  try{recordAuditV19('إرسال فاتورة واتساب',inv.no,inv.cn)}catch(e){}
+  try{recordAuditV19('إرسال فاتورة واتساب',inv.no,inv.cn)}catch(e){dbgWarn('ignored',e)}
   return icWaShow(icInvoiceWaText(inv),c&&c.phone,{title:'إرسال الفاتورة '+inv.no+' عبر واتساب',print:()=>icInvPrint(id,'a4')});
 };
 IC_ACTS.add('icInvWa');

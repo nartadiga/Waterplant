@@ -14,7 +14,7 @@ function statement(rep){
   if(rep.model==='A'){
     (db.vanLoads||[]).filter(v=>v.repId===rep.id&&v.status==='settled').forEach(v=>items.push({date:v.settledAt||v.date,desc:(collected?'تحصيل تصفية ':'تصفية (مباع) ')+v.no,base:num(collected?v.cashUSD:v.soldUSD)}));
     if(collected)(db.customerReceipts||[]).filter(r=>r.cid&&r.cid===rep.cid).forEach(r=>items.push({date:r.date,desc:'سند قبض '+(r.voucherNo||''),base:num(r.amountUSD)}));
-    (db.invoices||[]).filter(i=>i.repId===rep.id&&!i.vanLoadId).forEach(i=>{
+    (db.invoices||[]).filter(i=>i.repId===rep.id&&!i.vanLoadId&&!i.cancelled).forEach(i=>{
       let base;
       if(collected){const ids=new Set((i.lines||[]).map(l=>l.saleId));base=(db.sales||[]).filter(s=>ids.has(s.id)).reduce((a,s)=>a+(s.paid!==undefined?num(s.paid):num(s.rev)),0)}
       else base=Math.max(0,num(i.netUSD)-(i.returns||[]).reduce((a,r)=>a+num(r.amountUSD),0));
@@ -37,14 +37,14 @@ window.icRepPayout=function(repId,o){
   const rec={id:uid(),date:o.date||today(),repId:rep.id,repName:rep.name,amountOrig:num(o.amount),cur:cur,amountUSD:R2(usd),note:String(o.note||'').trim().slice(0,200),void:false,expId:uid()};
   (db.repPayouts=db.repPayouts||[]).push(rec);
   (db.expensesList=db.expensesList||[]).push({id:rec.expId,date:rec.date,title:'عمولة مندوب — '+rep.name+(rec.note?' ('+rec.note+')':''),cat:'عمولات المندوبين',amt:rec.amountUSD,ref:'repPayout:'+rec.id});
-  try{recordAuditV19('صرف عمولة مندوب',rep.name,icDual(rec.amountUSD)+(rec.amountUSD>st.balance+0.005?' (أكبر من المستحق)':''))}catch(e){}
+  try{recordAuditV19('صرف عمولة مندوب',rep.name,icDual(rec.amountUSD)+(rec.amountUSD>st.balance+0.005?' (أكبر من المستحق)':''))}catch(e){dbgWarn('ignored',e)}
   saveDB();renderAll();message('✔ صُرفت عمولة '+rep.name+': '+icDual(rec.amountUSD)+' وسُجّلت كمصروف');return rec;
 };
 window.icRepPayoutVoid=async function(id){
   const p=(db.repPayouts||[]).find(x=>x.id===id);if(!p||p.void)return false;
   if(!(await uiConfirm('إلغاء صرف العمولة هذا؟ يُحذف مصروفه من دفتر المصاريف ويبقى مشطوباً هنا.',{danger:true,okText:'إلغاء الصرف'})))return false;
   p.void=true;db.expensesList=(db.expensesList||[]).filter(x=>x.id!==p.expId);
-  try{recordAuditV19('إلغاء صرف عمولة',p.repName,icDual(p.amountUSD))}catch(e){}
+  try{recordAuditV19('إلغاء صرف عمولة',p.repName,icDual(p.amountUSD))}catch(e){dbgWarn('ignored',e)}
   saveDB();renderAll();return true;
 };
 window.icGuardOwnerFns(['icRepPayout','icRepPayoutVoid']);
@@ -100,7 +100,7 @@ const save0=window.icInvSave;
 if(typeof save0==='function')window.icInvSave=async function(){
   const rid=window.__icDistBusy?'':(g('invRep')&&g('invRep').value)||'';
   const inv=await save0.apply(this,arguments);
-  if(inv&&rid&&repById(rid)){inv.repId=rid;try{recordAuditV19('ربط فاتورة بمندوب',inv.no,(repById(rid)||{}).name)}catch(e){}saveDB();if(g('invRep'))g('invRep').value=''}
+  if(inv&&rid&&repById(rid)){inv.repId=rid;try{recordAuditV19('ربط فاتورة بمندوب',inv.no,(repById(rid)||{}).name)}catch(e){dbgWarn('ignored',e)}saveDB();if(g('invRep'))g('invRep').value=''}
   return inv;
 };
 const st=window.showTab;

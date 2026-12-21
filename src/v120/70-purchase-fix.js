@@ -60,7 +60,7 @@ window.icPoCancel=function(id,opt){
   o.st='cancelled';
   o.cancel={date:today(),reason:reason,qty:q,amountUSD:val,by:(typeof icCurrentRole==='function'?icCurrentRole():''),price:priceNote};
   const bal=icSupBalance(o.sid).balance;
-  try{recordAuditV19('إلغاء أمر شراء مستلم',o.sn,o.mn+' × '+fmt(q,3)+' = $'+fmt(val,2)+' — السبب: '+reason+' — '+priceNote)}catch(e){}
+  try{recordAuditV19('إلغاء أمر شراء مستلم',o.sn,o.mn+' × '+fmt(q,3)+' = $'+fmt(val,2)+' — السبب: '+reason+' — '+priceNote)}catch(e){dbgWarn('ignored',e)}
   saveDB();renderAll();
   message('✔ أُلغي أمر الشراء: خُصمت '+fmt(q,3)+' '+unitLabel(o.unit)+' من '+m.name+' وعُكس $'+fmt(val,2)+' من حساب '+o.sn+' (الرصيد الآن '+icDual(bal)+'). '+priceNote+'.');
   return {po:o,balance:bal,priceNote:priceNote};
@@ -73,7 +73,7 @@ function reenter(o){
     sup.value=o.sid;mat.value=o.mid;q.value=String(o.qty);
     const fx=rate(disp())||1;pr.value=String(Math.round(num(o.usd)*fx*1e6)/1e6);
     window.__poEditId=null;paintForm();
-    try{g('poSaveBtn').scrollIntoView({block:'center'})}catch(e){}
+    try{g('poSaveBtn').scrollIntoView({block:'center'})}catch(e){dbgWarn('ignored',e)}
     pr.focus();pr.select&&pr.select();
     message('عُدّل المخزون والحساب. صحّح السعر في النموذج ثم اضغط «إنشاء أمر الشراء».');
   },50);
@@ -121,7 +121,7 @@ window.editPO=function(id){
   sup.value=o.sid;mat.value=o.mid;g('poQty').value=String(o.qty);
   const fx=rate(disp())||1;g('poPrice').value=String(Math.round(num(o.usd)*fx*1e6)/1e6);
   paintForm();
-  try{g('poSaveBtn').scrollIntoView({block:'center'})}catch(e){}
+  try{g('poSaveBtn').scrollIntoView({block:'center'})}catch(e){dbgWarn('ignored',e)}
   g('poQty').focus();
 };
 function paintForm(){
@@ -139,7 +139,7 @@ window.icPoCloseShort=async function(id){
   const got=icPoRcvQty(o),left=R9(num(o.qty)-got);
   if(!(await uiConfirm('إغلاق الأمر على ما استُلم؟\n'+o.mn+' — '+o.sn+'\nالمطلوب '+fmt(o.qty,3)+' · المستلم '+fmt(got,3)+' · المتبقي الذي لن يصل '+fmt(left,3)+' '+unitLabel(o.unit)+'\nيصبح الأمر «مكتمل» بالكمية المستلمة فقط ولا يتغيّر المخزون ولا حساب المورد.',{okText:'إغلاق على المستلم'})))return;
   o.orderQty=num(o.qty);o.qty=got;o.st='received';o.closedShort={date:today(),left:left};
-  try{recordAuditV19('إغلاق أمر شراء على المستلم',o.sn,o.mn+' — المستلم '+fmt(got,3)+' من '+fmt(o.orderQty,3))}catch(e){}
+  try{recordAuditV19('إغلاق أمر شراء على المستلم',o.sn,o.mn+' — المستلم '+fmt(got,3)+' من '+fmt(o.orderQty,3))}catch(e){dbgWarn('ignored',e)}
   saveDB();renderAll();message('أُغلق الأمر على '+fmt(got,3)+' '+unitLabel(o.unit)+' (لن يصل '+fmt(left,3)+').');
 };
 window.icGuardOwnerFns(['editPO','icPoCancel','icPoCancelOpen','icPoCloseShort']);

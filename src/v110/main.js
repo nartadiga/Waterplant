@@ -5,17 +5,17 @@
 (function(){
 'use strict';
 const V110=(window.IC_BUILD&&window.IC_BUILD.version)||'';
-function warn(w,e){try{dbgWarn('v110 '+w,e)}catch(x){}}
+function warn(w,e){try{dbgWarn('v110 '+w,e)}catch(x){dbgWarn('ignored',x)}}
 const LS={
   get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){warn('ls '+k,e);return false}},
-  del(k){try{localStorage.removeItem(k)}catch(e){}}
+  del(k){try{localStorage.removeItem(k)}catch(e){dbgWarn('ignored',e)}}
 };
 const nowIso=()=>new Date().toISOString();
 const r9=x=>Math.round(x*1e9)/1e9;
 const numv=v=>{const n=Number(v);return Number.isFinite(n)?n:0};
 function h(tag,props,kids){const e=document.createElement(tag);if(props)for(const k in props){if(k==='text')e.textContent=props[k];else if(k==='on')for(const ev in props.on)e.addEventListener(ev,props.on[ev]);else if(k==='class')e.className=props[k];else e.setAttribute(k,props[k])}(kids||[]).forEach(c=>{if(c!=null)e.appendChild(typeof c==='string'?document.createTextNode(c):c)});return e}
-function msg(s,ok){try{message(s,ok!==false)}catch(e){}}
+function msg(s,ok){try{message(s,ok!==false)}catch(e){dbgWarn('ignored',e)}}
 function audit(action,entity,details){try{if(typeof window.recordAuditV19==='function')window.recordAuditV19(action,entity,details)}catch(e){warn('audit',e)}}
 
 /* =====================================================================
@@ -154,7 +154,7 @@ function showLock(){
   const submit=function(){
     const u=(rolesCfg()||{users:[]}).users.find(x=>x.id===lockSel);
     if(!u){err.textContent='اختر المستخدم أولاً.';return}
-    if(!checkPin(u,pin.value)){err.textContent='رمز PIN غير صحيح.';pin.value='';pin.focus();audit('دخول فاشل',u.name,'');try{saveDB()}catch(e){}return}
+    if(!checkPin(u,pin.value)){err.textContent='رمز PIN غير صحيح.';pin.value='';pin.focus();audit('دخول فاشل',u.name,'');try{saveDB()}catch(e){dbgWarn('ignored',e)}return}
     login(u);
   };
   go.addEventListener('click',submit);
@@ -180,7 +180,7 @@ function lockNow(){
   if(!rolesCfg())return;
   if(session)audit('قفل / تبديل مستخدم',session.name,'');
   session=null;db.currentUser={username:'—',role:'locked'};
-  try{saveDB()}catch(e){}
+  try{saveDB()}catch(e){dbgWarn('ignored',e)}
   showLock();renderRoleBtn();
 }
 window.icLockNow=lockNow;
@@ -551,7 +551,7 @@ function renderNeg(){
   if(fresh.length){
     msg('⚠️ صار مخزون '+fresh.length+' عنصر بالسالب (غالباً بيع من جهازين دون إنترنت) — راجع التنبيه في الرئيسية.',false);
     fresh.forEach(x=>audit('مخزون بالسالب',x.kind+': '+x.name,'الكمية '+fmt(x.qty,3)+' '+x.unit));
-    setTimeout(function(){try{saveDB()}catch(e){}},0);
+    setTimeout(function(){try{saveDB()}catch(e){dbgWarn('ignored',e)}},0);
   }
   if(!dash)return list;
   if(!list.length){if(card)card.remove();return list}
@@ -576,7 +576,7 @@ async function bkAll(){const d=await bkOpen();return new Promise(function(res){c
 async function bkTx(fn){const d=await bkOpen();return new Promise(function(res){try{const tx=d.transaction('b','readwrite');fn(tx.objectStore('b'));tx.oncomplete=()=>res(true);tx.onerror=()=>res(false)}catch(e){res(false)}})}
 async function bkList(){
   const all=await bkAll();
-  return all.map(function(x){let o=null;try{o=JSON.parse(x.val)}catch(e){}const d=o&&o.data||{};return {key:x.key,label:(o&&o.label)||String(x.key).replace(/_\d+$/,''),savedAt:(o&&o.savedAt)||null,inv:(d.invoices||[]).length,cust:(d.customers||[]).length,obj:o}})
+  return all.map(function(x){let o=null;try{o=JSON.parse(x.val)}catch(e){dbgWarn('ignored',e)}const d=o&&o.data||{};return {key:x.key,label:(o&&o.label)||String(x.key).replace(/_\d+$/,''),savedAt:(o&&o.savedAt)||null,inv:(d.invoices||[]).length,cust:(d.customers||[]).length,obj:o}})
     .filter(x=>x.obj&&x.obj.data).sort((a,b)=>tms(b.savedAt)-tms(a.savedAt));
 }
 async function backupLocal(label){
@@ -610,8 +610,8 @@ async function bkRestore(key){
   cand.settings.roles=roles||{enabled:false,users:[]};
   db=cand;
   try{migrate()}catch(e){warn('restore migrate',e)}
-  saveDB();try{renderAll()}catch(e){}
-  if(typeof window.checkCommercialLicenseGate==='function')try{window.checkCommercialLicenseGate()}catch(e){}
+  saveDB();try{renderAll()}catch(e){dbgWarn('ignored',e)}
+  if(typeof window.checkCommercialLicenseGate==='function')try{window.checkCommercialLicenseGate()}catch(e){dbgWarn('ignored',e)}
   audit('استعادة نسخة محلية محفوظة',BK_LABEL[x.label]||x.label,x.savedAt||'');saveDB();
   applyRoleUi();renderSettingsPanels();msg('✔ استُعيدت النسخة المحفوظة.');
   return true;
@@ -735,9 +735,9 @@ async function revoked(){
   applying=true;try{saveDB()}finally{applying=false}
   audit('إلغاء صلاحية هذا الجهاز','مساحة العمل '+name,'مُسحت بيانات مساحة العمل من الجهاز');
   applying=true;try{saveDB()}finally{applying=false}
-  try{renderAll()}catch(e){}
+  try{renderAll()}catch(e){dbgWarn('ignored',e)}
   applyRoleUi();renderBadge();renderSettingsPanels();scheduleNeg();
-  setTimeout(function(){try{uiAlert('⚠️ ألغى المالك صلاحية هذا الجهاز في مساحة العمل «'+name+'». مُسحت بيانات مساحة العمل من هذا الجهاز وتوقفت المزامنة.')}catch(e){}},0);
+  setTimeout(function(){try{uiAlert('⚠️ ألغى المالك صلاحية هذا الجهاز في مساحة العمل «'+name+'». مُسحت بيانات مساحة العمل من هذا الجهاز وتوقفت المزامنة.')}catch(e){dbgWarn('ignored',e)}},0);
 }
 async function roleChanged(r){
   try{await push()}catch(e){warn('push before role change',e)}
@@ -808,7 +808,7 @@ async function connectTo(ws,wsName,r,prefix,replace){
   if(!replace)track();
   audit('ربط الجهاز بمساحة عمل',wsName||ws,'دور السحابة: '+(r==='employee'?'موظف':'مالك'));
   await syncNow();
-  try{renderAll()}catch(e){}
+  try{renderAll()}catch(e){dbgWarn('ignored',e)}
   applyRoleUi();renderSettingsPanels();
 }
 async function syJoin(){

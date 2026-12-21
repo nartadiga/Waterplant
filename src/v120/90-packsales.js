@@ -60,7 +60,7 @@ const so=window.icSalesUnitOptions;let pkOn=false;
 const withPk=fn=>function(){const was=pkOn;pkOn=true;try{return fn.apply(this,arguments)}finally{pkOn=was}};
 window.icSalesUnitOptions=function(f){
   const o=so.apply(this,arguments);if(!f||!pkOn)return o;
-  try{window.icPackForms(f).forEach(e=>o.push(['pk:'+e.key,'عبوة: '+e.name+' (متوفر '+fmt(e.stock,0)+')']))}catch(x){}
+  try{window.icPackForms(f).forEach(e=>o.push(['pk:'+e.key,'عبوة: '+e.name+' (متوفر '+fmt(e.stock,0)+')']))}catch(x){dbgWarn('ignored',x)}
   return o};
 /* allocation by container, oldest batch first, never more than the stock of that form */
 const reservedPk=new WeakMap();
@@ -103,7 +103,7 @@ window.icInvRecalc=function(){
   const c=rc.apply(this,arguments);
   try{const tb=g('invLines');if(tb&&c&&c.lines)c.lines.forEach(l=>{if(!isPk(l.L.unit)||!l.b)return;const tr=tb.querySelector('tr[data-i="'+l.i+'"]');if(!tr)return;const h=tr.querySelector('[data-hint]');if(!h)return;
     const have=window.icPackStock(l.b,keyOf(l.L.unit)),bad=l.qty>have+1e-9||Math.abs(l.qty-Math.round(l.qty))>1e-9;
-    h.insertAdjacentHTML('beforeend','<div class="'+(bad?'ic-bad':'hint')+'">متوفر من هذا الشكل: '+fmt(have,0)+(l.qty>0?' · طلب '+fmt(l.qty,3):'')+' · سعر العبوة الواحدة</div>')})}catch(e){}
+    h.insertAdjacentHTML('beforeend','<div class="'+(bad?'ic-bad':'hint')+'">متوفر من هذا الشكل: '+fmt(have,0)+(l.qty>0?' · طلب '+fmt(l.qty,3):'')+' · سعر العبوة الواحدة</div>')})}catch(e){dbgWarn('ignored',e)}
   return c};
 /* ---- the finished-goods panel: stock per product + pack form ---- */
 window.icPackStockHtml=function(f,bs){
@@ -122,6 +122,6 @@ window.icPackStockHtml=function(f,bs){
 const rp=withPk(window.icInvRenderPicker);
 window.icInvRenderPicker=function(){const r=rp.apply(this,arguments);
   try{const ps=g('invPickProd'),inf=g('invPickInfo');if(!ps||!inf)return r;const f=db.formulas.find(x=>x.id===ps.value);
-    if(f){const fm=window.icPackForms(f);if(fm.length)inf.textContent=(inf.textContent?inf.textContent+' · ':'')+'الأشكال المتوفرة: '+fm.map(e=>e.name+' ×'+fmt(e.stock,0)).join(' | ')}}catch(e){}
+    if(f){const fm=window.icPackForms(f);if(fm.length)inf.textContent=(inf.textContent?inf.textContent+' · ':'')+'الأشكال المتوفرة: '+fm.map(e=>e.name+' ×'+fmt(e.stock,0)).join(' | ')}}catch(e){dbgWarn('ignored',e)}
   return r};
 })();

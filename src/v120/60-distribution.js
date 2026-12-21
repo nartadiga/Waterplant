@@ -39,10 +39,10 @@ window.icRepSave=function(x){
   // each rep has a customer account (type «موزع») so settlements, debts, receipts and statements use the normal customer machinery
   db.customers=db.customers||[];let c=db.customers.find(k=>k.id===r.cid);
   if(!c){c={id:uid(),name:name,type:'موزع',phone:body.phone};db.customers.push(c);r.cid=c.id}else{c.name=name;c.phone=body.phone}
-  try{recordAuditV19(x.id?'تعديل موزع':'إضافة موزع',name,modelLabel(r))}catch(e){}
+  try{recordAuditV19(x.id?'تعديل موزع':'إضافة موزع',name,modelLabel(r))}catch(e){dbgWarn('ignored',e)}
   saveDB();renderAll();return r;
 };
-window.icRepSetActive=function(id,on){const r=repById(id);if(!r)return false;r.inactive=!on;try{recordAuditV19(on?'تفعيل موزع':'إيقاف موزع',r.name,'')}catch(e){}saveDB();paint();return true};
+window.icRepSetActive=function(id,on){const r=repById(id);if(!r)return false;r.inactive=!on;try{recordAuditV19(on?'تفعيل موزع':'إيقاف موزع',r.name,'')}catch(e){dbgWarn('ignored',e)}saveDB();paint();return true};
 function priceFor(rep,f,unit){
   let v=null;
   if(rep.model==='B'){
@@ -57,7 +57,7 @@ function stockProducts(){
   return (db.formulas||[]).filter(f=>ids.has(f.id)).sort((a,b)=>String(a.name).localeCompare(String(b.name),'ar'));
 }
 const prodByName=n=>stockProducts().find(f=>f.name===String(n||'').trim());
-function unitsOf(f){const u=[['base',icBaseLabel(f)]];try{if(icUnitsCfg(f).pscQty>0)u.push(['psc','قطعة']);if(icUnitFactor(f,'box')>0)u.push(['box','صندوق'])}catch(e){}return u}
+function unitsOf(f){const u=[['base',icBaseLabel(f)]];try{if(icUnitsCfg(f).pscQty>0)u.push(['psc','قطعة']);if(icUnitFactor(f,'box')>0)u.push(['box','صندوق'])}catch(e){dbgWarn('ignored',e)}return u}
 const factorOf=(f,u)=>u==='base'?1:icUnitFactor(f,u);
 const unitName=(f,u)=>{const x=f?unitsOf(f).find(k=>k[0]===u):null;return x?x[1]:(u==='psc'?'قطعة':u==='box'?'صندوق':'وحدة')};
 function nextNo(){
@@ -94,7 +94,7 @@ window.icVanSaveLoad=function(){
     lines:draft.lines.map(l=>Object.assign({},l)),loadedUSD:R2(loadValue(draft.lines)),note:(g('vlNote')&&g('vlNote').value||'').trim().slice(0,200)};
   for(const id in need){const b=db.batches.find(k=>k.id===id);b.custody=R6((num(b.custody)||0)+need[id])}
   (db.vanLoads=db.vanLoads||[]).push(v);
-  try{recordAuditV19('بطاقة تحميل (عهدة)',v.no,rep.name+' — '+v.lines.length+' سطر — '+icDual(v.loadedUSD))}catch(e){}
+  try{recordAuditV19('بطاقة تحميل (عهدة)',v.no,rep.name+' — '+v.lines.length+' سطر — '+icDual(v.loadedUSD))}catch(e){dbgWarn('ignored',e)}
   saveDB();draft={repId:rep.id,lines:[]};renderAll();
   message('✔ حُمّلت العهدة '+v.no+' على '+rep.name+' (لا تُحسب مبيعات ولا أرباحاً بعد)');return v;
 };
@@ -103,7 +103,7 @@ window.icVanCancel=async function(id){
   if(!(await uiConfirm('إلغاء بطاقة التحميل '+v.no+' وإرجاع كل الكميات للمستودع؟',{danger:true,okText:'إلغاء البطاقة'})))return false;
   v.lines.forEach(l=>{const b=db.batches.find(k=>k.id===l.batchId);if(b)b.custody=Math.max(0,R6((num(b.custody)||0)-l.baseQty))});
   v.status='void';v.voidAt=today();
-  try{recordAuditV19('إلغاء بطاقة تحميل',v.no,v.repName)}catch(e){}
+  try{recordAuditV19('إلغاء بطاقة تحميل',v.no,v.repName)}catch(e){dbgWarn('ignored',e)}
   saveDB();renderAll();return true;
 };
 /* ---------- settlement ---------- */
@@ -116,7 +116,7 @@ function calc(v,ret,cashUSD,carExp){
     const pct=rep.model==='A'?pctAt(rep,v.date):0;
     out.commission=rep.model==='A'?R2(pct*(rep.commissionBasis==='collected'?cash:soldUSD)/100):0;
     let cost=0,known=true;
-    lines.forEach(x=>{if(!(x.sold>0))return;const f=(db.formulas||[]).find(k=>k.id===x.l.ref),b=(db.batches||[]).find(k=>k.id===x.l.batchId);let u=null;try{u=icSaleUnitCost(f,b,x.l.unit)}catch(e){}if(u===null||u===undefined||!Number.isFinite(u))known=false;else cost+=u*x.sold});
+    lines.forEach(x=>{if(!(x.sold>0))return;const f=(db.formulas||[]).find(k=>k.id===x.l.ref),b=(db.batches||[]).find(k=>k.id===x.l.batchId);let u=null;try{u=icSaleUnitCost(f,b,x.l.unit)}catch(e){dbgWarn('ignored',e)}if(u===null||u===undefined||!Number.isFinite(u))known=false;else cost+=u*x.sold});
     out.cost=known?R2(cost):null;out.carExp=rep.model==='A'?Math.max(0,num(carExp)||0):0;
     out.plantProfit=known?R2(soldUSD-cost-out.commission-out.carExp):null;
     if(rep.model==='B'){let m=0,ok=true;lines.forEach(x=>{if(!(x.sold>0))return;const f=(db.formulas||[]).find(k=>k.id===x.l.ref);const rt=f?icPricingCell(f,x.l.unit,'retail'):null;if(rt===null)ok=false;else m+=(rt-num(x.l.price))*x.sold});out.distProfit=ok?R2(m):null}
@@ -152,7 +152,7 @@ window.icVanSettle=async function(id,o){
     v.carExpUSD=R2(c.carExp);
     (db.expensesList=db.expensesList||[]).push({id:uid(),date:today(),title:'مصروف سيارة التوزيع — '+rep.name+' ('+v.no+')',cat:'نقل وتوزيع',amt:R2(c.carExp),ref:'van:'+v.id});
   }
-  try{recordAuditV19('تصفية موزع',v.no,rep.name+' — مباع '+icDual(v.soldUSD)+' · مرتجع '+icDual(v.retUSD)+' · نقداً '+icDual(v.cashUSD))}catch(e){}
+  try{recordAuditV19('تصفية موزع',v.no,rep.name+' — مباع '+icDual(v.soldUSD)+' · مرتجع '+icDual(v.retUSD)+' · نقداً '+icDual(v.cashUSD))}catch(e){dbgWarn('ignored',e)}
   saveDB();sel={id:null,ret:{}};renderAll();
   message('✔ صُفّيت '+v.no+' — المطلوب '+icDual(v.soldUSD)+(v.remainingUSD>0.005?' · المتبقي ذمة '+icDual(v.remainingUSD):' · مسدّد بالكامل'));
   return v;
@@ -184,7 +184,7 @@ async function sellToRep(v,rep,c,cur,cashOrig){
   }finally{
     icInvLines=keep.lines;for(const i in keep.vals)if(f0(i))f0(i).value=keep.vals[i];
     if(bonus&&bonusWas!==null)bonus.checked=bonusWas;
-    try{icInvRenderLines();icInvRecalc();if(typeof icInvPickRender==='function')icInvPickRender()}catch(e){}
+    try{icInvRenderLines();icInvRecalc();if(typeof icInvPickRender==='function')icInvPickRender()}catch(e){dbgWarn('ignored',e)}
   }
 }
 /* ---------- print ---------- */
@@ -334,7 +334,7 @@ if(typeof st==='function')window.showTab=function(id){const r=st.apply(this,argu
 const ra=window.renderAll;
 if(typeof ra==='function')window.renderAll=function(){const r=ra.apply(this,arguments);if(g('dsLoad'))paint();return r};
 window.icGuardOwnerFns(['icRepSave','icRepSetActive']);
-['icVanPrint','icVanCancel'].forEach(n=>{try{IC_ACTS.add(n)}catch(e){}});
+['icVanPrint','icVanCancel'].forEach(n=>{try{IC_ACTS.add(n)}catch(e){dbgWarn('ignored',e)}});
 legacy();
 window.icDist={reps:reps,repById:repById,priceFor:priceFor,state:()=>({draft:draft,sel:sel}),setDraftRep:id=>{draft.repId=id;if(g('vlRep'))g('vlRep').value=id},render:init,paint:paint,sheet:sheet};
 })();

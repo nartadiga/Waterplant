@@ -10,6 +10,7 @@ const FILE = path.join(ROOT, 'IdealClean.html');
 const BLOCKS = [
   { name: 'v1.1.0', dir: 'src/v110', ids: { 'style.css': 'icV110css', 'main.js': 'icV110js' } },
   { name: 'v1.2.0', dir: 'src/v120', ids: {} },
+  { name: 'v1.3.0', dir: 'src/v130', ids: {} },
 ];
 function render(b) {
   const dir = path.join(ROOT, b.dir);

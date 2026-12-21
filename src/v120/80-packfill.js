@@ -87,7 +87,7 @@ function enhance(sel){
   new MutationObserver(sync).observe(sel,{childList:true,subtree:true,attributes:true});
   sel.addEventListener('change',()=>{inp.value=label()});
   const desc=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value');
-  try{Object.defineProperty(sel,'value',{get(){return desc.get.call(this)},set(v){desc.set.call(this,v);sync()},configurable:true})}catch(e){}
+  try{Object.defineProperty(sel,'value',{get(){return desc.get.call(this)},set(v){desc.set.call(this,v);sync()},configurable:true})}catch(e){dbgWarn('ignored',e)}
   sync();
   sel.__iccSync=sync;
 }
@@ -209,7 +209,7 @@ window.runBatch=function(){
   nb.fillLines=fl;nb.fillCost=fc;nb.packedUnits=fl.reduce((a,x)=>a+x.units,0);nb.pkgCostUSD=R9(fc.reduce((a,x)=>a+x.pack,0));
   nb.unpackedQty=R9(Math.max(0,nq-baseTotal()));nb.looseCost=rawCost===null?null:R9(rawCost*nb.unpackedQty/nq);
   nb.deductedPackaging=fl.map(x=>x.units+' × '+x.packName+(x.cartons?' + '+x.cartons+' × '+x.cartonName:'')).join('، ');
-  try{recordAuditV19('خصم تغليف بخطوط تعبئة',nb.lot,nb.deductedPackaging)}catch(e){}
+  try{recordAuditV19('خصم تغليف بخطوط تعبئة',nb.lot,nb.deductedPackaging)}catch(e){dbgWarn('ignored',e)}
   saveDB();lines=[];paintRows();renderAll();
   message('📦 خُصم التغليف لخطوط التعبئة: '+nb.deductedPackaging+(nb.unpackedQty>1e-6?' — يبقى '+fmt(nb.unpackedQty,3)+' '+baseWord()+' سائباً':'')+'.');
   return r;
@@ -219,7 +219,7 @@ window.icGuardOwnerFns(['runBatch']);
 document.addEventListener('input',e=>{const t=e.target;if(t&&t.id&&/^(pdFormula|pdQty|pdUnit|pdDen)$/.test(t.id)){lines.forEach(calcFromQty);paintRows()}});
 document.addEventListener('change',e=>{const t=e.target;if(t&&t.id&&/^(pdFormula|pdQty|pdUnit|pdDen)$/.test(t.id)){lines.forEach(calcFromQty);paintRows()}});
 const ra=window.renderAll;
-if(typeof ra==='function')window.renderAll=function(){const r=ra.apply(this,arguments);try{matFields();panel();enhanceAll();const b=g('pdFillBody');if(b&&!b.contains(document.activeElement))paintRows()}catch(e){}return r};
+if(typeof ra==='function')window.renderAll=function(){const r=ra.apply(this,arguments);try{matFields();panel();enhanceAll();const b=g('pdFillBody');if(b&&!b.contains(document.activeElement))paintRows()}catch(e){dbgWarn('ignored',e)}return r};
 /* instant filter above the stock-count table (الجرد) */
 function countFilter(){
   const body=g('icCountBody');if(!body)return;
@@ -229,7 +229,7 @@ function countFilter(){
 }
 function applyCountFilter(){const f=g('icCountSearch'),body=g('icCountBody');if(!f||!body)return;const q=f.value;[...body.rows].forEach(tr=>{tr.style.display=!q||icSearchMatch(tr.textContent,q)?'':'none'})}
 const st2=window.showTab;
-if(typeof st2==='function')window.showTab=function(id){const r=st2.apply(this,arguments);try{if(id==='invcount')countFilter();if(id==='stock'){panel();paintRows()}}catch(e){}return r};
+if(typeof st2==='function')window.showTab=function(id){const r=st2.apply(this,arguments);try{if(id==='invcount')countFilter();if(id==='stock'){panel();paintRows()}}catch(e){dbgWarn('ignored',e)}return r};
 window.icFill={lines:()=>lines,setLines:a=>{lines=a;paintRows()},plan:plan,render:paintRows};
 matFields();panel();enhanceAll();countFilter();
 })();

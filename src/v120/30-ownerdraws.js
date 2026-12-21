@@ -40,14 +40,14 @@ window.icAddOwnerDraw=function(r){
   if(!icPayCurrencies().some(o=>o[0]===cur)){message('هذه العملة غير مفعّلة.',false);return null}
   const rec={id:uid(),date:r.date||today(),amountOrig:num(r.amount),cur:cur,amountUSD:usd,fx:cur==='USD'?1:cur==='LBP'?icRateLL():rate(cur),note:String(r.note||'').trim().slice(0,200),void:false};
   db.ownerDraws=db.ownerDraws||[];db.ownerDraws.push(rec);
-  try{recordAuditV19('مسحوب مالك',rec.note||'—',fmt(rec.amountOrig,2)+' '+cur+' ≈ $'+fmt(usd,2))}catch(e){}
+  try{recordAuditV19('مسحوب مالك',rec.note||'—',fmt(rec.amountOrig,2)+' '+cur+' ≈ $'+fmt(usd,2))}catch(e){dbgWarn('ignored',e)}
   saveDB();draw();message('✔ سُجّل مسحوب المالك: '+icDual(usd));return rec;
 };
 window.icVoidOwnerDraw=async function(id){
   const d=(db.ownerDraws||[]).find(x=>x.id===id);if(!d||d.void)return false;
   if(!(await uiConfirm('إلغاء هذا المسحوب؟ يبقى ظاهراً مشطوباً في السجل ولا يُحذف.',{danger:true,okText:'إلغاء المسحوب'})))return false;
   d.void=true;d.voidAt=today();
-  try{recordAuditV19('إلغاء مسحوب مالك',d.note||'—',fmt(d.amountOrig,2)+' '+d.cur)}catch(e){}
+  try{recordAuditV19('إلغاء مسحوب مالك',d.note||'—',fmt(d.amountOrig,2)+' '+d.cur)}catch(e){dbgWarn('ignored',e)}
   saveDB();draw();return true;
 };
 const st=window.showTab;

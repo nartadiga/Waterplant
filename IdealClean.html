@@ -5894,7 +5894,7 @@ function icAgeingRender(){
 /* ---- WhatsApp-ready statement ---- */
 function icWaStatementText(cid){
   const c=(db.customers||[]).find(function(x){return x.id===cid});if(!c)return '';
-  const d=new Date();d.setDate(d.getDate()-30);const from=d.toISOString().slice(0,10);
+  const d=new Date();d.setDate(d.getDate()-30);const from=localISO(d);
   const st=icStatement('customer',cid,from,''),all=icStatement('customer',cid,'',''),r=icRateLL();
   const inv=all.rows.filter(function(x){return x.debit>0&&/فاتورة|بيع/.test(x.desc)}).slice(-5).map(function(x){return '• '+x.date+' — '+x.desc+': $'+fmt(x.debit,2)}).join('\n');
   const pay=all.rows.filter(function(x){return x.credit>0}).slice(-5).map(function(x){return '• '+x.date+' — '+x.desc+': $'+fmt(x.credit,2)}).join('\n');
@@ -6209,7 +6209,7 @@ function icBeep(ok){
   try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;const c=window.__icAudio||(window.__icAudio=new AC());if(c.state==='suspended'&&c.resume)c.resume();
     const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=ok?1040:220;g.gain.value=.12;o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+(ok?.09:.28));window.__icBeeps=(window.__icBeeps||0)+1;return true}catch(e){return false}
 }
-function icInvScanFocus(){const e=$('invScan');if(e)setTimeout(function(){try{e.focus()}catch(x){}},30)}
+function icInvScanFocus(){const e=$('invScan');if(e)setTimeout(function(){try{e.focus()}catch(x){dbgWarn('ignored',x)}},30)}
 function icInvScan(code){
   const msg=function(t,okk){const e=$('invScanMsg');if(e){e.textContent=t;e.style.color=okk?'#087bce':'#c53e4c'}};
   code=String(code==null?'':code).trim();if(!code)return null;
@@ -6239,7 +6239,7 @@ document.addEventListener('keydown',function(e){
 
 /* ===== v1.0.1: storage safety (IndexedDB fallback when localStorage is full, newest copy wins on load) ===== */
 {const prevSave=window.saveDB;window.saveDB=function(){
-  try{db.__savedAt=Date.now()}catch(e){}
+  try{db.__savedAt=Date.now()}catch(e){dbgWarn('ignored',e)}
   const ok=prevSave.apply(this,arguments);
   if(ok){if(window.__icLsFull){window.__icLsFull=false}return true}
   if(typeof indexedDB!=='undefined'&&!window.__icIdbFail){
@@ -6262,7 +6262,7 @@ function icCheckNewerIdb(){
             renderAll();message('✅ استُعيدت أحدث بيانات محفوظة من قاعدة IndexedDB.');
           }
         }catch(e){dbgWarn('idb newer',e)}
-        try{idb.close()}catch(e){}
+        try{idb.close()}catch(e){dbgWarn('ignored',e)}
       };
     }catch(e){dbgWarn('idb read',e)}
   });
@@ -6374,8 +6374,9 @@ async function icInvSave(opts){
   if(issues.length){const ok=await uiConfirm('⚠️ '+issues.join('\n')+'\nهل تريد حفظ الفاتورة بهذه الأسعار؟',{danger:true,okText:'حفظ الفاتورة'});if(!ok)return null}
   // re-check after the await (state may have changed)
   const c2=icInvCompute();if(Math.abs(c2.net-c.net)>1e-9||c2.lines.length!==c.lines.length){message('تغيّرت بيانات الفاتورة أثناء التأكيد — راجعها ثم أعد الحفظ.',false);return null}
-  const seq=icInvNextNo();db.settings.invSeq[seq.key]=seq.n;
-  const invId=uid(),date=g('invDate').value||today(),inv={id:invId,no:seq.no,date:date,cid:cust.id,cn:cust.name,tier:icInvTier(),payMode:c.payMode,rate:c.rate,cur:disp(),rateLL:c.rate,rateCur:rate(disp())||1,lines:[],gross:c.gross,discountType:c.discType,discountValue:c.discValue,discountUSD:c.disc,shipUSD:c.ship,netUSD:c.net,paidUSD:c.paid,remainingUSD:c.remaining,note:g('invNote').value.trim(),createdAt:new Date().toISOString(),returns:[]};
+  const ed=window.__icInvReuse||null;   // editing a saved invoice: same id / number / date
+  const seq=ed?{no:ed.no}:icInvNextNo();if(!ed)db.settings.invSeq[seq.key]=seq.n;
+  const invId=ed?ed.id:uid(),date=ed?ed.date:(g('invDate').value||today()),inv={id:invId,no:seq.no,date:date,cid:cust.id,cn:cust.name,tier:icInvTier(),payMode:c.payMode,rate:c.rate,cur:disp(),rateLL:c.rate,rateCur:rate(disp())||1,lines:[],gross:c.gross,discountType:c.discType,discountValue:c.discValue,discountUSD:c.disc,shipUSD:c.ship,netUSD:c.net,paidUSD:c.paid,remainingUSD:c.remaining,note:g('invNote').value.trim(),createdAt:new Date().toISOString(),returns:[]};
   lines.forEach(function(l){
     const share=c.gross>0?l.gross/c.gross:1/lines.length;
     const rev=l.gross-c.disc*share+c.ship*share;
@@ -6387,7 +6388,8 @@ async function icInvSave(opts){
     db.sales.push(sale);
     inv.lines.push({kind:'product',saleId:sale.id,bid:b.id,lot:b.lot,name:pkt?pkt.name:b.name,packKey:pkt?pkt.packKey:undefined,packName:pkt?pkt.packName:undefined,packUnits:pkt?pkt.packUnits:undefined,basis:b.basis,unit:l.L.unit,qty:l.qty,priceUSD:l.price,baseQty:l.baseQty,lineGross:l.gross,lineRev:rev,costUSD:l.cost,bonus:!!l.L.bonus});
   });
-  db.invoices=db.invoices||[];db.invoices.push(inv);
+  db.invoices=db.invoices||[];
+  if(ed){const ix=db.invoices.findIndex(function(v){return v.id===ed.id});if(ix>=0){const o=db.invoices[ix];inv.revisions=(o.revisions||[]).concat([ed.rev]);inv.createdAt=o.createdAt||inv.createdAt;if(o.repId)inv.repId=o.repId;if(o.fromQuote)inv.fromQuote=o.fromQuote;db.invoices[ix]=inv}else db.invoices.push(inv)}else db.invoices.push(inv);
   try{if(typeof recordAuditV19==='function')recordAuditV19('فاتورة مبيعات',cust.name,seq.no+' — صافي $'+fmt(c.net,2)+' · مدفوع $'+fmt(c.paid,2))}catch(e){dbgWarn('invoice audit',e)}
   saveDB();renderAll();icInvReset();
   message('✔ حُفظت الفاتورة '+seq.no+' — '+icDual(c.net,c.rate)+(c.remaining>0.005?' (متبقي '+icDual(c.remaining,c.rate)+')':''));
@@ -6509,7 +6511,7 @@ function icPrApply(){
 }
 function icRetLog(){
   const tb=document.getElementById('retLog');if(!tb)return;
-  const a=(db.sales||[]).filter(function(s){return s.isReturn}).map(function(s){return {date:s.date,t:'مبيعات',who:s.cn,item:s.name,qty:fmt(-s.qty,3)+' '+s.basis,val:-s.rev,mode:(s.mode==='cash'?'رد نقدي':'قيد على الحساب')+(s.cnNo?' · '+s.cnNo:'')+(s.dest==='waste'?' · تالف/هدر':'')}});
+  const a=(db.sales||[]).filter(function(s){return s.isReturn&&!s.cancelInv}).map(function(s){return {date:s.date,t:'مبيعات',who:s.cn,item:s.name,qty:fmt(-s.qty,3)+' '+s.basis,val:-s.rev,mode:(s.mode==='cash'?'رد نقدي':'قيد على الحساب')+(s.cnNo?' · '+s.cnNo:'')+(s.dest==='waste'?' · تالف/هدر':'')}});
   const p=(db.purchaseReturns||[]).map(function(r){return {date:r.date,t:'مشتريات',who:r.sn,item:r.mn,qty:fmt(r.qty,3)+' '+unitLabel(r.unit),val:r.amountUSD,mode:'دائن لدى المورد'}});
   const all=a.concat(p).sort(function(x,y){return String(y.date).localeCompare(String(x.date))});
   tb.innerHTML=all.length?all.map(function(r){return '<tr><td>'+escapeHtml(r.date)+'</td><td>'+r.t+'</td><td>'+escapeHtml(r.who)+'</td><td>'+escapeHtml(r.item)+'</td><td>'+r.qty+'</td><td>'+icDual(r.val)+'</td><td>'+r.mode+'</td></tr>'}).join(''):'<tr><td colspan="7" class="empty">لا مرتجعات بعد.</td></tr>';
@@ -6635,7 +6637,7 @@ function icStatement(type,id,from,to){
   if(type==='customer'){
     icEnsurePaid0(id);
     (db.sales||[]).filter(function(s){return s.cid===id}).forEach(function(s){
-      if(s.isReturn){ev.push({date:s.date,ord:2,seq:seq++,desc:'مرتجع مبيعات '+(s.invoiceNo||s.lot)+' — '+s.name+(s.cnNo?' ['+s.cnNo+']':''),debit:0,credit:-num(s.rev),rate:num(s.rateLL)||undefined});const rf=-(s.paid0!==undefined?num(s.paid0):num(s.paid));if(rf>1e-9)ev.push({date:s.date,ord:3,seq:seq++,desc:'رد نقدي للزبون',debit:rf,credit:0})}
+      if(s.isReturn){ev.push({date:s.date,ord:2,seq:seq++,desc:(s.cancelInv?(s.editInv?'تعديل فاتورة '+(s.invoiceNo||'')+' (عكس السطر القديم)':'إلغاء فاتورة '+(s.invoiceNo||''))+' — '+s.name:'مرتجع مبيعات '+(s.invoiceNo||s.lot)+' — '+s.name+(s.cnNo?' ['+s.cnNo+']':'')),debit:0,credit:-num(s.rev),rate:num(s.rateLL)||undefined});const rf=-(s.paid0!==undefined?num(s.paid0):num(s.paid));if(rf>1e-9)ev.push({date:s.date,ord:3,seq:seq++,desc:s.cancelInv?'رد المدفوع للزبون (عكس فاتورة)':'رد نقدي للزبون',debit:rf,credit:0})}
       else{ev.push({date:s.date,ord:1,seq:seq++,desc:(s.invoiceNo?'فاتورة '+s.invoiceNo:'بيع '+s.lot)+' — '+s.name,debit:num(s.rev),credit:0,rate:num(s.rateLL)||undefined});const p0=s.paid0!==undefined?num(s.paid0):(s.paid!==undefined?num(s.paid):num(s.rev));if(p0>1e-9)ev.push({date:s.date,ord:2,seq:seq++,desc:'دفعة عند البيع',debit:0,credit:p0,rate:num(s.rateLL)||undefined})}
     });
     (db.customerReceipts||[]).filter(function(r){return r.cid===id}).forEach(function(r){if(num(r.amountUSD)>0)ev.push({date:r.date,ord:4,seq:seq++,desc:'سند قبض '+(r.voucherNo||'')+(r.note&&r.note!=='سند قبض'?' — '+r.note:''),debit:0,credit:num(r.amountUSD),rate:num(r.rate)||undefined})});
@@ -6832,7 +6834,7 @@ const LS_OPEN='ic_nav_open_v21';
 const CHEV='M6 9l6 6 6-6';
 let building=false,lastActiveGroup=null;
 function readOpen(){try{const o=JSON.parse(localStorage.getItem(LS_OPEN)||'{}');return (o&&typeof o==='object')?o:{}}catch(e){return {}}}
-function writeOpen(o){try{localStorage.setItem(LS_OPEN,JSON.stringify(o))}catch(e){}}
+function writeOpen(o){try{localStorage.setItem(LS_OPEN,JSON.stringify(o))}catch(e){dbgWarn('ignored',e)}}
 function groupIdOf(tab){for(const g of GROUPS)if(g.tabs.indexOf(tab)>-1)return g.id;return 'other'}
 function ensureGroup(g){
   let w=nav.querySelector('.ic-grp[data-grp="'+g.id+'"]');
@@ -6892,7 +6894,7 @@ nav.addEventListener('click',function(e){
   open[id]=!eff;writeOpen(open);sync();
 });
 /* late-injected tabs (appended straight into nav.nav by other modules) are grouped too */
-try{new MutationObserver(function(){if(!building)buildNav()}).observe(nav,{childList:true})}catch(e){}
+try{new MutationObserver(function(){if(!building)buildNav()}).observe(nav,{childList:true})}catch(e){dbgWarn('ignored',e)}
 
 /* ---------- 2. mobile drawer ---------- */
 const brand=document.querySelector('header .brand');
@@ -7040,7 +7042,7 @@ function palOpen(){
 }
 function palClose(skipRestore){
   if(!pal||pal.ov.hidden)return;pal.ov.hidden=true;
-  if(!skipRestore&&palPrev&&palPrev.focus)try{palPrev.focus()}catch(e){}
+  if(!skipRestore&&palPrev&&palPrev.focus)try{palPrev.focus()}catch(e){dbgWarn('ignored',e)}
 }
 window.icOpenPalette=palOpen;
 document.addEventListener('keydown',function(e){
@@ -7065,14 +7067,14 @@ document.addEventListener('keydown',function(e){
   const pa=window.renderAlerts;
   if(typeof pa==='function')window.renderAlerts=function(){const r=pa.apply(this,arguments);try{renderKpis()}catch(e){if(typeof dbgWarn==='function')dbgWarn('kpis',e)}return r};
   const pl=window.toggleLang;
-  if(typeof pl==='function')window.toggleLang=function(){const r=pl.apply(this,arguments);try{titles();labelToggle();renderKpis();if(pal)pal.input.placeholder=T('ابحث عن قسم أو مادة أو تركيبة أو أمر…','Search sections, materials, formulas or commands…')}catch(e){}return r};
+  if(typeof pl==='function')window.toggleLang=function(){const r=pl.apply(this,arguments);try{titles();labelToggle();renderKpis();if(pal)pal.input.placeholder=T('ابحث عن قسم أو مادة أو تركيبة أو أمر…','Search sections, materials, formulas or commands…')}catch(e){dbgWarn('ignored',e)}return r};
 })();
 /* the sticky header wraps onto two rows on many screens: keep the fixed sidebar below its real height */
 (function(){
   const hdr=document.querySelector('body>header');if(!hdr)return;
   const set=function(){document.documentElement.style.setProperty('--ic-header-h',hdr.offsetHeight+'px')};
   set();window.addEventListener('resize',set);
-  try{new ResizeObserver(set).observe(hdr)}catch(e){}
+  try{new ResizeObserver(set).observe(hdr)}catch(e){dbgWarn('ignored',e)}
 })();
 buildNav();labelToggle();renderKpis();
 })();
@@ -7100,7 +7102,7 @@ buildNav();labelToggle();renderKpis();
  }
  function toggle(on){
   document.body.classList.toggle('ic-side-off',on);
-  try{localStorage.setItem('ic_side_off',on?'1':'0')}catch(e){}
+  try{localStorage.setItem('ic_side_off',on?'1':'0')}catch(e){dbgWarn('ignored',e)}
   const b=document.getElementById('icSideToggle');if(b){b.setAttribute('aria-pressed',on?'true':'false');b.setAttribute('aria-expanded',on?'false':'true')}
  }
  function init(){
@@ -7110,7 +7112,7 @@ buildNav();labelToggle();renderKpis();
   b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>';
   b.addEventListener('click',function(){toggle(!document.body.classList.contains('ic-side-off'))});
   const first=h.querySelector('.brand');h.insertBefore(b,first||h.firstChild);
-  let off=false;try{off=localStorage.getItem('ic_side_off')==='1'}catch(e){}toggle(off);
+  let off=false;try{off=localStorage.getItem('ic_side_off')==='1'}catch(e){dbgWarn('ignored',e)}toggle(off);
   const lb=document.getElementById('langBtn');if(lb&&!lb.getAttribute('aria-label'))lb.setAttribute('aria-label','Language / اللغة');
   document.addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&e.key==='\\'){e.preventDefault();b.click()}});
  }
@@ -7162,7 +7164,7 @@ body.dark-mode #icSyncBadge[data-s="offline"],body.dark-mode #icSyncBadge[data-s
 </style>
 <script id="ic_v110_build">
 /* generated by scripts/stamp-version.js from package.json + CHANGELOG.md — do not edit by hand */
-window.IC_BUILD=Object.freeze({"version":"1.2.1","date":"2026-12-18","changelog":[{"v":"1.2.1","date":"2026-12-18","items":["تاريخ البناء ورقم الـ commit يُحقنان تلقائياً وقت البناء ويظهران في «حول البرنامج والإصدار» (مثال: v1.2.1 · commit abc1234).","استلام جزئي لأوامر الشراء (مفتوح ← مستلم جزئياً ← مكتمل) مع الكمية المطلوبة والمستلمة والمتبقية.","التكلفة الكاملة للدفعة وللوحدة (سائل + عبوة + حصة الكرتون) في سجل الدفعات وسجل التشغيلة.","المخزون الجاهز والفواتير حسب شكل العبوة (غالون مبروم / مربع / فلت): بيع بالعبوة يخصم من رصيد شكلها ويحسب تكلفتها الكاملة في الربح.","تعميم القوائم القابلة للبحث على الفواتير وأوامر الشراء واختيار التركيبة."]},{"v":"1.2.0","date":"2026-12-10","items":["تنظيف الشريط العلوي: اسم البرنامج مع رقم الإصدار الحقيقي فقط، وبطاقة «حول البرنامج والإصدار» في الإعدادات.","اليورو (اختياري): سعره في الشريط العلوي، ويُستخدم في الفواتير وسندات القبض والدفع ومسحوبات المالك مع تحويل تلقائي.","مسحوبات المالك (للمالك فقط): تُخصم من النقدية وتبقى منفصلة عن مصاريف المصنع وصافي الربح.","عروض الأسعار: عدة أصناف بدون خصم من المخزون أو أثر على المبيعات والأرباح، مع الطباعة والواتساب وتحويل إلى فاتورة (الأقدم أولاً).","زر «إرسال عبر واتساب» بجانب كل فاتورة وعرض سعر، مع طباعة / حفظ PDF.","مواد التغليف في قاعدة المواد الخام (نوع التغليف، سعة العبوة بالمل، عبوات الكرتون) تظهر تلقائياً في «تنفيذ دفعة إنتاج»، و«خطوط التعبئة» لتقسيم الدفعة على عدة عبوات مع خيار الكرتون وحساب تكلفة كل خط، وقوائم بحث فوري بالكتابة (تجاهل الهمزات والتاء المربوطة)، وإصلاح تنسيق خيار «مادة متوفرة دائماً».","أوامر الشراء: «تعديل» و«حذف» (بتأكيد) للأوامر غير المستلمة، و«إلغاء / تصحيح» للأوامر المستلمة (يعكس المخزون وحساب المورد ويعيد سعر المادة ويُسجَّل بسبب في سجل التدقيق)، وتنبيه عند سعر يختلف عن المسجل أكثر من 3 أضعاف أو أقل من الثلث.","التوزيع والموزعون: بطاقة تحميل صباحية (عهدة لا تُحسب مبيعات)، وتصفية مسائية تحسب المباع والمطلوب والذمة، ونموذجان (مندوب بعمولة وموزع مستقل)، وكشف عمولات وصرفها كمصروف، وربط الفاتورة بمندوب، وعرض المخزون الجاهز حسب الحجم مع العهدة."]},{"v":"1.1.1","date":"2026-12-09","items":["تنبيه المخزون السالب بعد المزامنة، ونسخ احتياطية قبل الانضمام لمساحة العمل (تنزيل واستعادة).","إدارة أعضاء مساحة العمل: تغيير الدور وإلغاء الصلاحية، والجهاز الملغى يمسح بيانات المساحة.","تشغيل كل الاختبارات تلقائياً على GitHub قبل بناء النسخ، واسم ملف أندرويد بالإصدار."]},{"v":"1.1.0","date":"2026-12-08","items":["المزامنة السحابية الاختيارية (Supabase) بنمط الأوفلاين أولاً مع قائمة انتظار وعزل كامل لكل مساحة عمل.","المستخدمون والصلاحيات: مالك وموظف برمز PIN، وإخفاء التكاليف والتركيبات عن الموظف، وتسجيل الدور في سجل التدقيق.","رسالة تأكيد عند إغلاق نسخة ويندوز."]}]});
+window.IC_BUILD=Object.freeze({"version":"1.3.0","date":"2026-12-21","changelog":[{"v":"1.3.0","date":"2026-12-21","items":["ثبات البيانات: كتل catch الصامتة صارت تسجّل الخطأ، وتواريخ الاستعلامات بالتوقيت المحلي، مع اختبارات لـ IndexedDB والتشغيلات والصلاحية والتهريب (XSS).","تعديل وإلغاء الفاتورة للمالك: إعادة الكميات لنفس التشغيلة وشكل العبوة، وعكس الصندوق وذمة الزبون، مع بقاء الفاتورة ظاهرة وسجل التعديلات.","عهدة الموزعين بأشكال العبوات، وتسعيرة خاصة لكل موزع (سعر أو نسبة ربح أو خصم).","مستويات الأسعار لأشكال العبوات، صور المنتجات والعبوات، شريط الفئات وزبون نقدي عابر، وواجهة البيع السريع بالبطاقات."]},{"v":"1.2.1","date":"2026-12-18","items":["تاريخ البناء ورقم الـ commit يُحقنان تلقائياً وقت البناء ويظهران في «حول البرنامج والإصدار» (مثال: v1.2.1 · commit abc1234).","استلام جزئي لأوامر الشراء (مفتوح ← مستلم جزئياً ← مكتمل) مع الكمية المطلوبة والمستلمة والمتبقية.","التكلفة الكاملة للدفعة وللوحدة (سائل + عبوة + حصة الكرتون) في سجل الدفعات وسجل التشغيلة.","المخزون الجاهز والفواتير حسب شكل العبوة (غالون مبروم / مربع / فلت): بيع بالعبوة يخصم من رصيد شكلها ويحسب تكلفتها الكاملة في الربح.","تعميم القوائم القابلة للبحث على الفواتير وأوامر الشراء واختيار التركيبة."]},{"v":"1.2.0","date":"2026-12-10","items":["تنظيف الشريط العلوي: اسم البرنامج مع رقم الإصدار الحقيقي فقط، وبطاقة «حول البرنامج والإصدار» في الإعدادات.","اليورو (اختياري): سعره في الشريط العلوي، ويُستخدم في الفواتير وسندات القبض والدفع ومسحوبات المالك مع تحويل تلقائي.","مسحوبات المالك (للمالك فقط): تُخصم من النقدية وتبقى منفصلة عن مصاريف المصنع وصافي الربح.","عروض الأسعار: عدة أصناف بدون خصم من المخزون أو أثر على المبيعات والأرباح، مع الطباعة والواتساب وتحويل إلى فاتورة (الأقدم أولاً).","زر «إرسال عبر واتساب» بجانب كل فاتورة وعرض سعر، مع طباعة / حفظ PDF.","مواد التغليف في قاعدة المواد الخام (نوع التغليف، سعة العبوة بالمل، عبوات الكرتون) تظهر تلقائياً في «تنفيذ دفعة إنتاج»، و«خطوط التعبئة» لتقسيم الدفعة على عدة عبوات مع خيار الكرتون وحساب تكلفة كل خط، وقوائم بحث فوري بالكتابة (تجاهل الهمزات والتاء المربوطة)، وإصلاح تنسيق خيار «مادة متوفرة دائماً».","أوامر الشراء: «تعديل» و«حذف» (بتأكيد) للأوامر غير المستلمة، و«إلغاء / تصحيح» للأوامر المستلمة (يعكس المخزون وحساب المورد ويعيد سعر المادة ويُسجَّل بسبب في سجل التدقيق)، وتنبيه عند سعر يختلف عن المسجل أكثر من 3 أضعاف أو أقل من الثلث.","التوزيع والموزعون: بطاقة تحميل صباحية (عهدة لا تُحسب مبيعات)، وتصفية مسائية تحسب المباع والمطلوب والذمة، ونموذجان (مندوب بعمولة وموزع مستقل)، وكشف عمولات وصرفها كمصروف، وربط الفاتورة بمندوب، وعرض المخزون الجاهز حسب الحجم مع العهدة."]},{"v":"1.1.1","date":"2026-12-09","items":["تنبيه المخزون السالب بعد المزامنة، ونسخ احتياطية قبل الانضمام لمساحة العمل (تنزيل واستعادة).","إدارة أعضاء مساحة العمل: تغيير الدور وإلغاء الصلاحية، والجهاز الملغى يمسح بيانات المساحة.","تشغيل كل الاختبارات تلقائياً على GitHub قبل بناء النسخ، واسم ملف أندرويد بالإصدار."]}]});
 </script>
 <script id="icV110js">
 /* =====================================================================
@@ -7172,17 +7174,17 @@ window.IC_BUILD=Object.freeze({"version":"1.2.1","date":"2026-12-18","changelog"
 (function(){
 'use strict';
 const V110=(window.IC_BUILD&&window.IC_BUILD.version)||'';
-function warn(w,e){try{dbgWarn('v110 '+w,e)}catch(x){}}
+function warn(w,e){try{dbgWarn('v110 '+w,e)}catch(x){dbgWarn('ignored',x)}}
 const LS={
   get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){warn('ls '+k,e);return false}},
-  del(k){try{localStorage.removeItem(k)}catch(e){}}
+  del(k){try{localStorage.removeItem(k)}catch(e){dbgWarn('ignored',e)}}
 };
 const nowIso=()=>new Date().toISOString();
 const r9=x=>Math.round(x*1e9)/1e9;
 const numv=v=>{const n=Number(v);return Number.isFinite(n)?n:0};
 function h(tag,props,kids){const e=document.createElement(tag);if(props)for(const k in props){if(k==='text')e.textContent=props[k];else if(k==='on')for(const ev in props.on)e.addEventListener(ev,props.on[ev]);else if(k==='class')e.className=props[k];else e.setAttribute(k,props[k])}(kids||[]).forEach(c=>{if(c!=null)e.appendChild(typeof c==='string'?document.createTextNode(c):c)});return e}
-function msg(s,ok){try{message(s,ok!==false)}catch(e){}}
+function msg(s,ok){try{message(s,ok!==false)}catch(e){dbgWarn('ignored',e)}}
 function audit(action,entity,details){try{if(typeof window.recordAuditV19==='function')window.recordAuditV19(action,entity,details)}catch(e){warn('audit',e)}}
 
 /* =====================================================================
@@ -7321,7 +7323,7 @@ function showLock(){
   const submit=function(){
     const u=(rolesCfg()||{users:[]}).users.find(x=>x.id===lockSel);
     if(!u){err.textContent='اختر المستخدم أولاً.';return}
-    if(!checkPin(u,pin.value)){err.textContent='رمز PIN غير صحيح.';pin.value='';pin.focus();audit('دخول فاشل',u.name,'');try{saveDB()}catch(e){}return}
+    if(!checkPin(u,pin.value)){err.textContent='رمز PIN غير صحيح.';pin.value='';pin.focus();audit('دخول فاشل',u.name,'');try{saveDB()}catch(e){dbgWarn('ignored',e)}return}
     login(u);
   };
   go.addEventListener('click',submit);
@@ -7347,7 +7349,7 @@ function lockNow(){
   if(!rolesCfg())return;
   if(session)audit('قفل / تبديل مستخدم',session.name,'');
   session=null;db.currentUser={username:'—',role:'locked'};
-  try{saveDB()}catch(e){}
+  try{saveDB()}catch(e){dbgWarn('ignored',e)}
   showLock();renderRoleBtn();
 }
 window.icLockNow=lockNow;
@@ -7718,7 +7720,7 @@ function renderNeg(){
   if(fresh.length){
     msg('⚠️ صار مخزون '+fresh.length+' عنصر بالسالب (غالباً بيع من جهازين دون إنترنت) — راجع التنبيه في الرئيسية.',false);
     fresh.forEach(x=>audit('مخزون بالسالب',x.kind+': '+x.name,'الكمية '+fmt(x.qty,3)+' '+x.unit));
-    setTimeout(function(){try{saveDB()}catch(e){}},0);
+    setTimeout(function(){try{saveDB()}catch(e){dbgWarn('ignored',e)}},0);
   }
   if(!dash)return list;
   if(!list.length){if(card)card.remove();return list}
@@ -7743,7 +7745,7 @@ async function bkAll(){const d=await bkOpen();return new Promise(function(res){c
 async function bkTx(fn){const d=await bkOpen();return new Promise(function(res){try{const tx=d.transaction('b','readwrite');fn(tx.objectStore('b'));tx.oncomplete=()=>res(true);tx.onerror=()=>res(false)}catch(e){res(false)}})}
 async function bkList(){
   const all=await bkAll();
-  return all.map(function(x){let o=null;try{o=JSON.parse(x.val)}catch(e){}const d=o&&o.data||{};return {key:x.key,label:(o&&o.label)||String(x.key).replace(/_\d+$/,''),savedAt:(o&&o.savedAt)||null,inv:(d.invoices||[]).length,cust:(d.customers||[]).length,obj:o}})
+  return all.map(function(x){let o=null;try{o=JSON.parse(x.val)}catch(e){dbgWarn('ignored',e)}const d=o&&o.data||{};return {key:x.key,label:(o&&o.label)||String(x.key).replace(/_\d+$/,''),savedAt:(o&&o.savedAt)||null,inv:(d.invoices||[]).length,cust:(d.customers||[]).length,obj:o}})
     .filter(x=>x.obj&&x.obj.data).sort((a,b)=>tms(b.savedAt)-tms(a.savedAt));
 }
 async function backupLocal(label){
@@ -7777,8 +7779,8 @@ async function bkRestore(key){
   cand.settings.roles=roles||{enabled:false,users:[]};
   db=cand;
   try{migrate()}catch(e){warn('restore migrate',e)}
-  saveDB();try{renderAll()}catch(e){}
-  if(typeof window.checkCommercialLicenseGate==='function')try{window.checkCommercialLicenseGate()}catch(e){}
+  saveDB();try{renderAll()}catch(e){dbgWarn('ignored',e)}
+  if(typeof window.checkCommercialLicenseGate==='function')try{window.checkCommercialLicenseGate()}catch(e){dbgWarn('ignored',e)}
   audit('استعادة نسخة محلية محفوظة',BK_LABEL[x.label]||x.label,x.savedAt||'');saveDB();
   applyRoleUi();renderSettingsPanels();msg('✔ استُعيدت النسخة المحفوظة.');
   return true;
@@ -7902,9 +7904,9 @@ async function revoked(){
   applying=true;try{saveDB()}finally{applying=false}
   audit('إلغاء صلاحية هذا الجهاز','مساحة العمل '+name,'مُسحت بيانات مساحة العمل من الجهاز');
   applying=true;try{saveDB()}finally{applying=false}
-  try{renderAll()}catch(e){}
+  try{renderAll()}catch(e){dbgWarn('ignored',e)}
   applyRoleUi();renderBadge();renderSettingsPanels();scheduleNeg();
-  setTimeout(function(){try{uiAlert('⚠️ ألغى المالك صلاحية هذا الجهاز في مساحة العمل «'+name+'». مُسحت بيانات مساحة العمل من هذا الجهاز وتوقفت المزامنة.')}catch(e){}},0);
+  setTimeout(function(){try{uiAlert('⚠️ ألغى المالك صلاحية هذا الجهاز في مساحة العمل «'+name+'». مُسحت بيانات مساحة العمل من هذا الجهاز وتوقفت المزامنة.')}catch(e){dbgWarn('ignored',e)}},0);
 }
 async function roleChanged(r){
   try{await push()}catch(e){warn('push before role change',e)}
@@ -7975,7 +7977,7 @@ async function connectTo(ws,wsName,r,prefix,replace){
   if(!replace)track();
   audit('ربط الجهاز بمساحة عمل',wsName||ws,'دور السحابة: '+(r==='employee'?'موظف':'مالك'));
   await syncNow();
-  try{renderAll()}catch(e){}
+  try{renderAll()}catch(e){dbgWarn('ignored',e)}
   applyRoleUi();renderSettingsPanels();
 }
 async function syJoin(){
@@ -8319,14 +8321,14 @@ window.icAddOwnerDraw=function(r){
   if(!icPayCurrencies().some(o=>o[0]===cur)){message('هذه العملة غير مفعّلة.',false);return null}
   const rec={id:uid(),date:r.date||today(),amountOrig:num(r.amount),cur:cur,amountUSD:usd,fx:cur==='USD'?1:cur==='LBP'?icRateLL():rate(cur),note:String(r.note||'').trim().slice(0,200),void:false};
   db.ownerDraws=db.ownerDraws||[];db.ownerDraws.push(rec);
-  try{recordAuditV19('مسحوب مالك',rec.note||'—',fmt(rec.amountOrig,2)+' '+cur+' ≈ $'+fmt(usd,2))}catch(e){}
+  try{recordAuditV19('مسحوب مالك',rec.note||'—',fmt(rec.amountOrig,2)+' '+cur+' ≈ $'+fmt(usd,2))}catch(e){dbgWarn('ignored',e)}
   saveDB();draw();message('✔ سُجّل مسحوب المالك: '+icDual(usd));return rec;
 };
 window.icVoidOwnerDraw=async function(id){
   const d=(db.ownerDraws||[]).find(x=>x.id===id);if(!d||d.void)return false;
   if(!(await uiConfirm('إلغاء هذا المسحوب؟ يبقى ظاهراً مشطوباً في السجل ولا يُحذف.',{danger:true,okText:'إلغاء المسحوب'})))return false;
   d.void=true;d.voidAt=today();
-  try{recordAuditV19('إلغاء مسحوب مالك',d.note||'—',fmt(d.amountOrig,2)+' '+d.cur)}catch(e){}
+  try{recordAuditV19('إلغاء مسحوب مالك',d.note||'—',fmt(d.amountOrig,2)+' '+d.cur)}catch(e){dbgWarn('ignored',e)}
   saveDB();draw();return true;
 };
 const st=window.showTab;
@@ -8371,7 +8373,7 @@ function products(){
 }
 function unitsOf(f){
   const u=[['base',icBaseLabel(f)]];
-  try{if(icUnitsCfg(f).pscQty>0)u.push(['psc','قطعة']);if(icUnitFactor(f,'box')>0)u.push(['box','صندوق'])}catch(e){}
+  try{if(icUnitsCfg(f).pscQty>0)u.push(['psc','قطعة']);if(icUnitFactor(f,'box')>0)u.push(['box','صندوق'])}catch(e){dbgWarn('ignored',e)}
   return u;
 }
 const unitLabel=(l)=>{const f=formulaOf(l);const u=f?unitsOf(f).find(x=>x[0]===(l.unit||'base')):null;return u?u[1]:(l.unit==='psc'?'قطعة':l.unit==='box'?'صندوق':'وحدة')};
@@ -8397,7 +8399,7 @@ function nextNo(){
   let n=0;(db.quotes||[]).forEach(q=>{if(q&&typeof q.no==='string'&&q.no.indexOf(pre)===0){const x=parseInt(q.no.slice(pre.length),10);if(Number.isFinite(x)&&x>n)n=x}});
   return pre+String(n+1).padStart(3,'0');
 }
-function validDate(days){const d=new Date();d.setDate(d.getDate()+Math.max(1,Math.round(days)||7));return d.toISOString().slice(0,10)}
+function validDate(days){const d=new Date();d.setDate(d.getDate()+Math.max(1,Math.round(days)||7));return localISO(d)}
 function status(q){if(q.status==='converted')return {t:'حُوّل إلى فاتورة '+(q.invNo||''),c:'ok'};if(q.status==='void')return {t:'ملغى',c:'out'};if(q.valid&&q.valid<today())return {t:'منتهي الصلاحية',c:'low'};return {t:'مفتوح',c:'ok'}}
 /* ---------- UI ---------- */
 function shell(){
@@ -8462,7 +8464,7 @@ function save(){
     discType:t.dt,disc:t.dv,ship:t.ship,gross:R2(t.gross),discUSD:R2(t.disc),netUSD:R2(t.net),note:g('qtNote').value.trim().slice(0,300),rate:icRateLL()};
   if(q){if(q.status==='converted'||q.status==='void'){message('لا يمكن تعديل عرض محوَّل أو ملغى.',false);return null}Object.assign(q,body)}
   else{q=Object.assign({id:uid(),no:nextNo(),date:today(),status:'open',invId:'',invNo:''},body);db.quotes.push(q)}
-  try{recordAuditV19(editId?'تعديل عرض سعر':'عرض سعر',q.no,name+' — $'+fmt(q.netUSD,2))}catch(e){}
+  try{recordAuditV19(editId?'تعديل عرض سعر':'عرض سعر',q.no,name+' — $'+fmt(q.netUSD,2))}catch(e){dbgWarn('ignored',e)}
   saveDB();const was=editId;reset();paintList();
   message('✔ '+(was?'حُدّث':'حُفظ')+' عرض السعر '+q.no+' — '+icDual(q.netUSD,q.rate));return q;
 }
@@ -8508,11 +8510,11 @@ function waText(q){
 }
 window.icQuoteWaText=waText;
 window.icQuoteWa=function(id){const q=(db.quotes||[]).find(x=>x.id===id);if(!q){message('العرض غير موجود.',false);return null}
-  const c=(db.customers||[]).find(x=>x.id===q.cid);try{recordAuditV19('إرسال عرض سعر واتساب',q.no,q.cn)}catch(e){}
+  const c=(db.customers||[]).find(x=>x.id===q.cid);try{recordAuditV19('إرسال عرض سعر واتساب',q.no,q.cn)}catch(e){dbgWarn('ignored',e)}
   return icWaShow(waText(q),q.phone||(c&&c.phone),{title:'إرسال عرض السعر '+q.no+' عبر واتساب',print:()=>window.icQuotePrint(id)})};
 window.icQuoteVoid=async function(id){const q=(db.quotes||[]).find(x=>x.id===id);if(!q||q.status==='converted'||q.status==='void')return false;
   if(!(await uiConfirm('إلغاء عرض السعر '+q.no+'؟',{danger:true,okText:'إلغاء العرض'})))return false;
-  q.status='void';try{recordAuditV19('إلغاء عرض سعر',q.no,q.cn)}catch(e){}saveDB();paintList();return true};
+  q.status='void';try{recordAuditV19('إلغاء عرض سعر',q.no,q.cn)}catch(e){dbgWarn('ignored',e)}saveDB();paintList();return true};
 /* ---------- convert to invoice ---------- */
 function banner(){
   let b=g('icQuoteBanner');const inv=g('invoice');
@@ -8541,7 +8543,7 @@ if(typeof save0==='function')window.icInvSave=async function(){
   try{inv=await save0.apply(this,arguments)}finally{saving=false}
   if(inv&&mine){const q=(db.quotes||[]).find(x=>x.id===mine.id);
     if(q&&q.status==='open'){q.status='converted';q.invId=inv.id;q.invNo=inv.no;inv.fromQuote=q.no;
-      try{recordAuditV19('تحويل عرض سعر إلى فاتورة',q.no,inv.no)}catch(e){}saveDB();paintList()}
+      try{recordAuditV19('تحويل عرض سعر إلى فاتورة',q.no,inv.no)}catch(e){dbgWarn('ignored',e)}saveDB();paintList()}
     if(link&&link.id===mine.id){link=null;banner()}}
   return inv;
 };
@@ -8552,7 +8554,7 @@ const st=window.showTab;
 if(typeof st==='function')window.showTab=function(id){const r=st.apply(this,arguments);if(id==='quotes')init();return r};
 const ra=window.renderAll;
 if(typeof ra==='function')window.renderAll=function(){const r=ra.apply(this,arguments);if(g('qtForm')){fillSelects();paintList()}return r};
-['icQuotePrint','icQuoteWa','icQuoteToInvoice','icQuoteVoid'].forEach(n=>{try{IC_ACTS.add(n)}catch(e){}});
+['icQuotePrint','icQuoteWa','icQuoteToInvoice','icQuoteVoid'].forEach(n=>{try{IC_ACTS.add(n)}catch(e){dbgWarn('ignored',e)}});
 window.icQuotesUI={save:save,add:add,reset:reset,render:init,state:()=>({editId:editId,lines:lines.slice(),link:link})};
 })();
 </script>
@@ -8581,7 +8583,7 @@ window.icWaShow=function(text,phone,opts){
   const close=mk('icWaClose','إغلاق','soft');
   box.appendChild(act);ov.appendChild(box);document.body.appendChild(ov);
   open_.addEventListener('click',()=>{window.open('https://wa.me/'+ph+'?text='+encodeURIComponent(ta.value),'_blank');if(typeof opts.onSent==='function')opts.onSent()});
-  copy.addEventListener('click',()=>{try{if(navigator.clipboard)navigator.clipboard.writeText(ta.value)}catch(e){}message('تم نسخ النص.')});
+  copy.addEventListener('click',()=>{try{if(navigator.clipboard)navigator.clipboard.writeText(ta.value)}catch(e){dbgWarn('ignored',e)}message('تم نسخ النص.')});
   close.addEventListener('click',()=>ov.remove());
   return ov;
 };
@@ -8600,7 +8602,7 @@ window.icInvoiceWaText=function(inv){
 window.icInvWa=function(id){
   const inv=(db.invoices||[]).find(v=>v.id===id);if(!inv){message('الفاتورة غير موجودة.',false);return null}
   const c=(db.customers||[]).find(x=>x.id===inv.cid);
-  try{recordAuditV19('إرسال فاتورة واتساب',inv.no,inv.cn)}catch(e){}
+  try{recordAuditV19('إرسال فاتورة واتساب',inv.no,inv.cn)}catch(e){dbgWarn('ignored',e)}
   return icWaShow(icInvoiceWaText(inv),c&&c.phone,{title:'إرسال الفاتورة '+inv.no+' عبر واتساب',print:()=>icInvPrint(id,'a4')});
 };
 IC_ACTS.add('icInvWa');
@@ -8648,10 +8650,10 @@ window.icRepSave=function(x){
   // each rep has a customer account (type «موزع») so settlements, debts, receipts and statements use the normal customer machinery
   db.customers=db.customers||[];let c=db.customers.find(k=>k.id===r.cid);
   if(!c){c={id:uid(),name:name,type:'موزع',phone:body.phone};db.customers.push(c);r.cid=c.id}else{c.name=name;c.phone=body.phone}
-  try{recordAuditV19(x.id?'تعديل موزع':'إضافة موزع',name,modelLabel(r))}catch(e){}
+  try{recordAuditV19(x.id?'تعديل موزع':'إضافة موزع',name,modelLabel(r))}catch(e){dbgWarn('ignored',e)}
   saveDB();renderAll();return r;
 };
-window.icRepSetActive=function(id,on){const r=repById(id);if(!r)return false;r.inactive=!on;try{recordAuditV19(on?'تفعيل موزع':'إيقاف موزع',r.name,'')}catch(e){}saveDB();paint();return true};
+window.icRepSetActive=function(id,on){const r=repById(id);if(!r)return false;r.inactive=!on;try{recordAuditV19(on?'تفعيل موزع':'إيقاف موزع',r.name,'')}catch(e){dbgWarn('ignored',e)}saveDB();paint();return true};
 function priceFor(rep,f,unit){
   let v=null;
   if(rep.model==='B'){
@@ -8666,7 +8668,7 @@ function stockProducts(){
   return (db.formulas||[]).filter(f=>ids.has(f.id)).sort((a,b)=>String(a.name).localeCompare(String(b.name),'ar'));
 }
 const prodByName=n=>stockProducts().find(f=>f.name===String(n||'').trim());
-function unitsOf(f){const u=[['base',icBaseLabel(f)]];try{if(icUnitsCfg(f).pscQty>0)u.push(['psc','قطعة']);if(icUnitFactor(f,'box')>0)u.push(['box','صندوق'])}catch(e){}return u}
+function unitsOf(f){const u=[['base',icBaseLabel(f)]];try{if(icUnitsCfg(f).pscQty>0)u.push(['psc','قطعة']);if(icUnitFactor(f,'box')>0)u.push(['box','صندوق'])}catch(e){dbgWarn('ignored',e)}return u}
 const factorOf=(f,u)=>u==='base'?1:icUnitFactor(f,u);
 const unitName=(f,u)=>{const x=f?unitsOf(f).find(k=>k[0]===u):null;return x?x[1]:(u==='psc'?'قطعة':u==='box'?'صندوق':'وحدة')};
 function nextNo(){
@@ -8703,7 +8705,7 @@ window.icVanSaveLoad=function(){
     lines:draft.lines.map(l=>Object.assign({},l)),loadedUSD:R2(loadValue(draft.lines)),note:(g('vlNote')&&g('vlNote').value||'').trim().slice(0,200)};
   for(const id in need){const b=db.batches.find(k=>k.id===id);b.custody=R6((num(b.custody)||0)+need[id])}
   (db.vanLoads=db.vanLoads||[]).push(v);
-  try{recordAuditV19('بطاقة تحميل (عهدة)',v.no,rep.name+' — '+v.lines.length+' سطر — '+icDual(v.loadedUSD))}catch(e){}
+  try{recordAuditV19('بطاقة تحميل (عهدة)',v.no,rep.name+' — '+v.lines.length+' سطر — '+icDual(v.loadedUSD))}catch(e){dbgWarn('ignored',e)}
   saveDB();draft={repId:rep.id,lines:[]};renderAll();
   message('✔ حُمّلت العهدة '+v.no+' على '+rep.name+' (لا تُحسب مبيعات ولا أرباحاً بعد)');return v;
 };
@@ -8712,7 +8714,7 @@ window.icVanCancel=async function(id){
   if(!(await uiConfirm('إلغاء بطاقة التحميل '+v.no+' وإرجاع كل الكميات للمستودع؟',{danger:true,okText:'إلغاء البطاقة'})))return false;
   v.lines.forEach(l=>{const b=db.batches.find(k=>k.id===l.batchId);if(b)b.custody=Math.max(0,R6((num(b.custody)||0)-l.baseQty))});
   v.status='void';v.voidAt=today();
-  try{recordAuditV19('إلغاء بطاقة تحميل',v.no,v.repName)}catch(e){}
+  try{recordAuditV19('إلغاء بطاقة تحميل',v.no,v.repName)}catch(e){dbgWarn('ignored',e)}
   saveDB();renderAll();return true;
 };
 /* ---------- settlement ---------- */
@@ -8725,7 +8727,7 @@ function calc(v,ret,cashUSD,carExp){
     const pct=rep.model==='A'?pctAt(rep,v.date):0;
     out.commission=rep.model==='A'?R2(pct*(rep.commissionBasis==='collected'?cash:soldUSD)/100):0;
     let cost=0,known=true;
-    lines.forEach(x=>{if(!(x.sold>0))return;const f=(db.formulas||[]).find(k=>k.id===x.l.ref),b=(db.batches||[]).find(k=>k.id===x.l.batchId);let u=null;try{u=icSaleUnitCost(f,b,x.l.unit)}catch(e){}if(u===null||u===undefined||!Number.isFinite(u))known=false;else cost+=u*x.sold});
+    lines.forEach(x=>{if(!(x.sold>0))return;const f=(db.formulas||[]).find(k=>k.id===x.l.ref),b=(db.batches||[]).find(k=>k.id===x.l.batchId);let u=null;try{u=icSaleUnitCost(f,b,x.l.unit)}catch(e){dbgWarn('ignored',e)}if(u===null||u===undefined||!Number.isFinite(u))known=false;else cost+=u*x.sold});
     out.cost=known?R2(cost):null;out.carExp=rep.model==='A'?Math.max(0,num(carExp)||0):0;
     out.plantProfit=known?R2(soldUSD-cost-out.commission-out.carExp):null;
     if(rep.model==='B'){let m=0,ok=true;lines.forEach(x=>{if(!(x.sold>0))return;const f=(db.formulas||[]).find(k=>k.id===x.l.ref);const rt=f?icPricingCell(f,x.l.unit,'retail'):null;if(rt===null)ok=false;else m+=(rt-num(x.l.price))*x.sold});out.distProfit=ok?R2(m):null}
@@ -8761,7 +8763,7 @@ window.icVanSettle=async function(id,o){
     v.carExpUSD=R2(c.carExp);
     (db.expensesList=db.expensesList||[]).push({id:uid(),date:today(),title:'مصروف سيارة التوزيع — '+rep.name+' ('+v.no+')',cat:'نقل وتوزيع',amt:R2(c.carExp),ref:'van:'+v.id});
   }
-  try{recordAuditV19('تصفية موزع',v.no,rep.name+' — مباع '+icDual(v.soldUSD)+' · مرتجع '+icDual(v.retUSD)+' · نقداً '+icDual(v.cashUSD))}catch(e){}
+  try{recordAuditV19('تصفية موزع',v.no,rep.name+' — مباع '+icDual(v.soldUSD)+' · مرتجع '+icDual(v.retUSD)+' · نقداً '+icDual(v.cashUSD))}catch(e){dbgWarn('ignored',e)}
   saveDB();sel={id:null,ret:{}};renderAll();
   message('✔ صُفّيت '+v.no+' — المطلوب '+icDual(v.soldUSD)+(v.remainingUSD>0.005?' · المتبقي ذمة '+icDual(v.remainingUSD):' · مسدّد بالكامل'));
   return v;
@@ -8793,7 +8795,7 @@ async function sellToRep(v,rep,c,cur,cashOrig){
   }finally{
     icInvLines=keep.lines;for(const i in keep.vals)if(f0(i))f0(i).value=keep.vals[i];
     if(bonus&&bonusWas!==null)bonus.checked=bonusWas;
-    try{icInvRenderLines();icInvRecalc();if(typeof icInvPickRender==='function')icInvPickRender()}catch(e){}
+    try{icInvRenderLines();icInvRecalc();if(typeof icInvPickRender==='function')icInvPickRender()}catch(e){dbgWarn('ignored',e)}
   }
 }
 /* ---------- print ---------- */
@@ -8943,7 +8945,7 @@ if(typeof st==='function')window.showTab=function(id){const r=st.apply(this,argu
 const ra=window.renderAll;
 if(typeof ra==='function')window.renderAll=function(){const r=ra.apply(this,arguments);if(g('dsLoad'))paint();return r};
 window.icGuardOwnerFns(['icRepSave','icRepSetActive']);
-['icVanPrint','icVanCancel'].forEach(n=>{try{IC_ACTS.add(n)}catch(e){}});
+['icVanPrint','icVanCancel'].forEach(n=>{try{IC_ACTS.add(n)}catch(e){dbgWarn('ignored',e)}});
 legacy();
 window.icDist={reps:reps,repById:repById,priceFor:priceFor,state:()=>({draft:draft,sel:sel}),setDraftRep:id=>{draft.repId=id;if(g('vlRep'))g('vlRep').value=id},render:init,paint:paint,sheet:sheet};
 })();
@@ -8965,7 +8967,7 @@ function statement(rep){
   if(rep.model==='A'){
     (db.vanLoads||[]).filter(v=>v.repId===rep.id&&v.status==='settled').forEach(v=>items.push({date:v.settledAt||v.date,desc:(collected?'تحصيل تصفية ':'تصفية (مباع) ')+v.no,base:num(collected?v.cashUSD:v.soldUSD)}));
     if(collected)(db.customerReceipts||[]).filter(r=>r.cid&&r.cid===rep.cid).forEach(r=>items.push({date:r.date,desc:'سند قبض '+(r.voucherNo||''),base:num(r.amountUSD)}));
-    (db.invoices||[]).filter(i=>i.repId===rep.id&&!i.vanLoadId).forEach(i=>{
+    (db.invoices||[]).filter(i=>i.repId===rep.id&&!i.vanLoadId&&!i.cancelled).forEach(i=>{
       let base;
       if(collected){const ids=new Set((i.lines||[]).map(l=>l.saleId));base=(db.sales||[]).filter(s=>ids.has(s.id)).reduce((a,s)=>a+(s.paid!==undefined?num(s.paid):num(s.rev)),0)}
       else base=Math.max(0,num(i.netUSD)-(i.returns||[]).reduce((a,r)=>a+num(r.amountUSD),0));
@@ -8988,14 +8990,14 @@ window.icRepPayout=function(repId,o){
   const rec={id:uid(),date:o.date||today(),repId:rep.id,repName:rep.name,amountOrig:num(o.amount),cur:cur,amountUSD:R2(usd),note:String(o.note||'').trim().slice(0,200),void:false,expId:uid()};
   (db.repPayouts=db.repPayouts||[]).push(rec);
   (db.expensesList=db.expensesList||[]).push({id:rec.expId,date:rec.date,title:'عمولة مندوب — '+rep.name+(rec.note?' ('+rec.note+')':''),cat:'عمولات المندوبين',amt:rec.amountUSD,ref:'repPayout:'+rec.id});
-  try{recordAuditV19('صرف عمولة مندوب',rep.name,icDual(rec.amountUSD)+(rec.amountUSD>st.balance+0.005?' (أكبر من المستحق)':''))}catch(e){}
+  try{recordAuditV19('صرف عمولة مندوب',rep.name,icDual(rec.amountUSD)+(rec.amountUSD>st.balance+0.005?' (أكبر من المستحق)':''))}catch(e){dbgWarn('ignored',e)}
   saveDB();renderAll();message('✔ صُرفت عمولة '+rep.name+': '+icDual(rec.amountUSD)+' وسُجّلت كمصروف');return rec;
 };
 window.icRepPayoutVoid=async function(id){
   const p=(db.repPayouts||[]).find(x=>x.id===id);if(!p||p.void)return false;
   if(!(await uiConfirm('إلغاء صرف العمولة هذا؟ يُحذف مصروفه من دفتر المصاريف ويبقى مشطوباً هنا.',{danger:true,okText:'إلغاء الصرف'})))return false;
   p.void=true;db.expensesList=(db.expensesList||[]).filter(x=>x.id!==p.expId);
-  try{recordAuditV19('إلغاء صرف عمولة',p.repName,icDual(p.amountUSD))}catch(e){}
+  try{recordAuditV19('إلغاء صرف عمولة',p.repName,icDual(p.amountUSD))}catch(e){dbgWarn('ignored',e)}
   saveDB();renderAll();return true;
 };
 window.icGuardOwnerFns(['icRepPayout','icRepPayoutVoid']);
@@ -9051,7 +9053,7 @@ const save0=window.icInvSave;
 if(typeof save0==='function')window.icInvSave=async function(){
   const rid=window.__icDistBusy?'':(g('invRep')&&g('invRep').value)||'';
   const inv=await save0.apply(this,arguments);
-  if(inv&&rid&&repById(rid)){inv.repId=rid;try{recordAuditV19('ربط فاتورة بمندوب',inv.no,(repById(rid)||{}).name)}catch(e){}saveDB();if(g('invRep'))g('invRep').value=''}
+  if(inv&&rid&&repById(rid)){inv.repId=rid;try{recordAuditV19('ربط فاتورة بمندوب',inv.no,(repById(rid)||{}).name)}catch(e){dbgWarn('ignored',e)}saveDB();if(g('invRep'))g('invRep').value=''}
   return inv;
 };
 const st=window.showTab;
@@ -9068,7 +9070,7 @@ invField();
 'use strict';
 const g=id=>document.getElementById(id);
 const E=s=>escapeHtml(s);
-function unitsOf(f){const u=[];try{const c=icUnitsCfg(f);if(c.pscQty>0)u.push(['psc','قطعة',c.pscQty]);const bx=icUnitFactor(f,'box');if(bx>0)u.push(['box','صندوق',bx])}catch(e){}return u}
+function unitsOf(f){const u=[];try{const c=icUnitsCfg(f);if(c.pscQty>0)u.push(['psc','قطعة',c.pscQty]);const bx=icUnitFactor(f,'box');if(bx>0)u.push(['box','صندوق',bx])}catch(e){dbgWarn('ignored',e)}return u}
 function eq(f,x){return unitsOf(f).map(u=>'≈ '+fmt(x/u[2],1)+' '+u[1]).join(' · ')}
 function cell(f,x,bad){return '<b'+(bad?' class="ic-bad"':'')+'>'+fmt(x,2)+' '+E(icBaseLabel(f))+'</b>'+(unitsOf(f).length?'<br><small class="hint">'+eq(f,x)+'</small>':'')}
 function paint(){
@@ -9160,7 +9162,7 @@ window.icPoCancel=function(id,opt){
   o.st='cancelled';
   o.cancel={date:today(),reason:reason,qty:q,amountUSD:val,by:(typeof icCurrentRole==='function'?icCurrentRole():''),price:priceNote};
   const bal=icSupBalance(o.sid).balance;
-  try{recordAuditV19('إلغاء أمر شراء مستلم',o.sn,o.mn+' × '+fmt(q,3)+' = $'+fmt(val,2)+' — السبب: '+reason+' — '+priceNote)}catch(e){}
+  try{recordAuditV19('إلغاء أمر شراء مستلم',o.sn,o.mn+' × '+fmt(q,3)+' = $'+fmt(val,2)+' — السبب: '+reason+' — '+priceNote)}catch(e){dbgWarn('ignored',e)}
   saveDB();renderAll();
   message('✔ أُلغي أمر الشراء: خُصمت '+fmt(q,3)+' '+unitLabel(o.unit)+' من '+m.name+' وعُكس $'+fmt(val,2)+' من حساب '+o.sn+' (الرصيد الآن '+icDual(bal)+'). '+priceNote+'.');
   return {po:o,balance:bal,priceNote:priceNote};
@@ -9173,7 +9175,7 @@ function reenter(o){
     sup.value=o.sid;mat.value=o.mid;q.value=String(o.qty);
     const fx=rate(disp())||1;pr.value=String(Math.round(num(o.usd)*fx*1e6)/1e6);
     window.__poEditId=null;paintForm();
-    try{g('poSaveBtn').scrollIntoView({block:'center'})}catch(e){}
+    try{g('poSaveBtn').scrollIntoView({block:'center'})}catch(e){dbgWarn('ignored',e)}
     pr.focus();pr.select&&pr.select();
     message('عُدّل المخزون والحساب. صحّح السعر في النموذج ثم اضغط «إنشاء أمر الشراء».');
   },50);
@@ -9221,7 +9223,7 @@ window.editPO=function(id){
   sup.value=o.sid;mat.value=o.mid;g('poQty').value=String(o.qty);
   const fx=rate(disp())||1;g('poPrice').value=String(Math.round(num(o.usd)*fx*1e6)/1e6);
   paintForm();
-  try{g('poSaveBtn').scrollIntoView({block:'center'})}catch(e){}
+  try{g('poSaveBtn').scrollIntoView({block:'center'})}catch(e){dbgWarn('ignored',e)}
   g('poQty').focus();
 };
 function paintForm(){
@@ -9239,7 +9241,7 @@ window.icPoCloseShort=async function(id){
   const got=icPoRcvQty(o),left=R9(num(o.qty)-got);
   if(!(await uiConfirm('إغلاق الأمر على ما استُلم؟\n'+o.mn+' — '+o.sn+'\nالمطلوب '+fmt(o.qty,3)+' · المستلم '+fmt(got,3)+' · المتبقي الذي لن يصل '+fmt(left,3)+' '+unitLabel(o.unit)+'\nيصبح الأمر «مكتمل» بالكمية المستلمة فقط ولا يتغيّر المخزون ولا حساب المورد.',{okText:'إغلاق على المستلم'})))return;
   o.orderQty=num(o.qty);o.qty=got;o.st='received';o.closedShort={date:today(),left:left};
-  try{recordAuditV19('إغلاق أمر شراء على المستلم',o.sn,o.mn+' — المستلم '+fmt(got,3)+' من '+fmt(o.orderQty,3))}catch(e){}
+  try{recordAuditV19('إغلاق أمر شراء على المستلم',o.sn,o.mn+' — المستلم '+fmt(got,3)+' من '+fmt(o.orderQty,3))}catch(e){dbgWarn('ignored',e)}
   saveDB();renderAll();message('أُغلق الأمر على '+fmt(got,3)+' '+unitLabel(o.unit)+' (لن يصل '+fmt(left,3)+').');
 };
 window.icGuardOwnerFns(['editPO','icPoCancel','icPoCancelOpen','icPoCloseShort']);
@@ -9338,7 +9340,7 @@ function enhance(sel){
   new MutationObserver(sync).observe(sel,{childList:true,subtree:true,attributes:true});
   sel.addEventListener('change',()=>{inp.value=label()});
   const desc=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value');
-  try{Object.defineProperty(sel,'value',{get(){return desc.get.call(this)},set(v){desc.set.call(this,v);sync()},configurable:true})}catch(e){}
+  try{Object.defineProperty(sel,'value',{get(){return desc.get.call(this)},set(v){desc.set.call(this,v);sync()},configurable:true})}catch(e){dbgWarn('ignored',e)}
   sync();
   sel.__iccSync=sync;
 }
@@ -9460,7 +9462,7 @@ window.runBatch=function(){
   nb.fillLines=fl;nb.fillCost=fc;nb.packedUnits=fl.reduce((a,x)=>a+x.units,0);nb.pkgCostUSD=R9(fc.reduce((a,x)=>a+x.pack,0));
   nb.unpackedQty=R9(Math.max(0,nq-baseTotal()));nb.looseCost=rawCost===null?null:R9(rawCost*nb.unpackedQty/nq);
   nb.deductedPackaging=fl.map(x=>x.units+' × '+x.packName+(x.cartons?' + '+x.cartons+' × '+x.cartonName:'')).join('، ');
-  try{recordAuditV19('خصم تغليف بخطوط تعبئة',nb.lot,nb.deductedPackaging)}catch(e){}
+  try{recordAuditV19('خصم تغليف بخطوط تعبئة',nb.lot,nb.deductedPackaging)}catch(e){dbgWarn('ignored',e)}
   saveDB();lines=[];paintRows();renderAll();
   message('📦 خُصم التغليف لخطوط التعبئة: '+nb.deductedPackaging+(nb.unpackedQty>1e-6?' — يبقى '+fmt(nb.unpackedQty,3)+' '+baseWord()+' سائباً':'')+'.');
   return r;
@@ -9470,7 +9472,7 @@ window.icGuardOwnerFns(['runBatch']);
 document.addEventListener('input',e=>{const t=e.target;if(t&&t.id&&/^(pdFormula|pdQty|pdUnit|pdDen)$/.test(t.id)){lines.forEach(calcFromQty);paintRows()}});
 document.addEventListener('change',e=>{const t=e.target;if(t&&t.id&&/^(pdFormula|pdQty|pdUnit|pdDen)$/.test(t.id)){lines.forEach(calcFromQty);paintRows()}});
 const ra=window.renderAll;
-if(typeof ra==='function')window.renderAll=function(){const r=ra.apply(this,arguments);try{matFields();panel();enhanceAll();const b=g('pdFillBody');if(b&&!b.contains(document.activeElement))paintRows()}catch(e){}return r};
+if(typeof ra==='function')window.renderAll=function(){const r=ra.apply(this,arguments);try{matFields();panel();enhanceAll();const b=g('pdFillBody');if(b&&!b.contains(document.activeElement))paintRows()}catch(e){dbgWarn('ignored',e)}return r};
 /* instant filter above the stock-count table (الجرد) */
 function countFilter(){
   const body=g('icCountBody');if(!body)return;
@@ -9480,7 +9482,7 @@ function countFilter(){
 }
 function applyCountFilter(){const f=g('icCountSearch'),body=g('icCountBody');if(!f||!body)return;const q=f.value;[...body.rows].forEach(tr=>{tr.style.display=!q||icSearchMatch(tr.textContent,q)?'':'none'})}
 const st2=window.showTab;
-if(typeof st2==='function')window.showTab=function(id){const r=st2.apply(this,arguments);try{if(id==='invcount')countFilter();if(id==='stock'){panel();paintRows()}}catch(e){}return r};
+if(typeof st2==='function')window.showTab=function(id){const r=st2.apply(this,arguments);try{if(id==='invcount')countFilter();if(id==='stock'){panel();paintRows()}}catch(e){dbgWarn('ignored',e)}return r};
 window.icFill={lines:()=>lines,setLines:a=>{lines=a;paintRows()},plan:plan,render:paintRows};
 matFields();panel();enhanceAll();countFilter();
 })();
@@ -9598,7 +9600,7 @@ const so=window.icSalesUnitOptions;let pkOn=false;
 const withPk=fn=>function(){const was=pkOn;pkOn=true;try{return fn.apply(this,arguments)}finally{pkOn=was}};
 window.icSalesUnitOptions=function(f){
   const o=so.apply(this,arguments);if(!f||!pkOn)return o;
-  try{window.icPackForms(f).forEach(e=>o.push(['pk:'+e.key,'عبوة: '+e.name+' (متوفر '+fmt(e.stock,0)+')']))}catch(x){}
+  try{window.icPackForms(f).forEach(e=>o.push(['pk:'+e.key,'عبوة: '+e.name+' (متوفر '+fmt(e.stock,0)+')']))}catch(x){dbgWarn('ignored',x)}
   return o};
 /* allocation by container, oldest batch first, never more than the stock of that form */
 const reservedPk=new WeakMap();
@@ -9641,7 +9643,7 @@ window.icInvRecalc=function(){
   const c=rc.apply(this,arguments);
   try{const tb=g('invLines');if(tb&&c&&c.lines)c.lines.forEach(l=>{if(!isPk(l.L.unit)||!l.b)return;const tr=tb.querySelector('tr[data-i="'+l.i+'"]');if(!tr)return;const h=tr.querySelector('[data-hint]');if(!h)return;
     const have=window.icPackStock(l.b,keyOf(l.L.unit)),bad=l.qty>have+1e-9||Math.abs(l.qty-Math.round(l.qty))>1e-9;
-    h.insertAdjacentHTML('beforeend','<div class="'+(bad?'ic-bad':'hint')+'">متوفر من هذا الشكل: '+fmt(have,0)+(l.qty>0?' · طلب '+fmt(l.qty,3):'')+' · سعر العبوة الواحدة</div>')})}catch(e){}
+    h.insertAdjacentHTML('beforeend','<div class="'+(bad?'ic-bad':'hint')+'">متوفر من هذا الشكل: '+fmt(have,0)+(l.qty>0?' · طلب '+fmt(l.qty,3):'')+' · سعر العبوة الواحدة</div>')})}catch(e){dbgWarn('ignored',e)}
   return c};
 /* ---- the finished-goods panel: stock per product + pack form ---- */
 window.icPackStockHtml=function(f,bs){
@@ -9660,9 +9662,154 @@ window.icPackStockHtml=function(f,bs){
 const rp=withPk(window.icInvRenderPicker);
 window.icInvRenderPicker=function(){const r=rp.apply(this,arguments);
   try{const ps=g('invPickProd'),inf=g('invPickInfo');if(!ps||!inf)return r;const f=db.formulas.find(x=>x.id===ps.value);
-    if(f){const fm=window.icPackForms(f);if(fm.length)inf.textContent=(inf.textContent?inf.textContent+' · ':'')+'الأشكال المتوفرة: '+fm.map(e=>e.name+' ×'+fmt(e.stock,0)).join(' | ')}}catch(e){}
+    if(f){const fm=window.icPackForms(f);if(fm.length)inf.textContent=(inf.textContent?inf.textContent+' · ':'')+'الأشكال المتوفرة: '+fm.map(e=>e.name+' ×'+fmt(e.stock,0)).join(' | ')}}catch(e){dbgWarn('ignored',e)}
   return r};
 })();
 </script>
 <!-- ===== v1.2.0 end ===== -->
+<!-- ===== v1.3.0 begin ===== -->
+<script id="ic_v130_10_invoice_admin">
+// v1.3.0 — cancel / edit a SAVED invoice (owner only).
+// Nothing is deleted: the invoice stays in the table and the ledger. Cancelling (or editing) appends reversing sale rows (flagged cancelInv)
+// that give back, line by line, the same batch and the same pack form, take the value off the customer's account and refund what he had paid.
+// Editing = reverse the old lines, then save the corrected ones under the SAME invoice id / number / date (revision kept on the invoice).
+(function(){
+'use strict';
+const g=id=>document.getElementById(id);
+const E=s=>escapeHtml(s);
+const R9=x=>Math.round(x*1e9)/1e9;
+const isOwner=()=>typeof icCurrentRole!=='function'||icCurrentRole()==='owner';
+const role=()=>typeof icCurrentRole==='function'?icCurrentRole():'owner';
+const invById=id=>(db.invoices||[]).find(v=>v.id===id);
+const salesOf=inv=>(inv.lines||[]).map(l=>(db.sales||[]).find(s=>s.id===l.saleId)).filter(Boolean);
+let edit=null;   // {id,no,date,base:{batchId:qty},pk:{'batch|key':containers},saving}
+
+/* why this invoice cannot be cancelled / edited ('' = it can) */
+function blockers(inv){
+  if(!inv)return 'الفاتورة غير موجودة.';
+  if(inv.cancelled)return 'الفاتورة ملغاة سابقاً.';
+  if(inv.vanLoadId)return 'هذه فاتورة تصفية الموزع '+(inv.vanNo||'')+' — تُعالَج من التوزيع ولا تُعدَّل من هنا.';
+  const ss=salesOf(inv);
+  if(ss.length!==(inv.lines||[]).length||!ss.length)return 'سجلات بيع هذه الفاتورة غير مكتملة؛ لا يمكن عكسها تلقائياً.';
+  if((inv.returns||[]).length||ss.some(s=>num(s.returnedQty)>1e-9))return 'عليها مرتجعات سابقة — لا يمكن إلغاؤها أو تعديلها حتى لا يختلف حساب الزبون؛ عالج المرتجع أولاً بإشعار دائن.';
+  return '';
+}
+const paidOf=inv=>R9(salesOf(inv).reduce((a,s)=>a+Math.max(0,num(s.paid)),0));
+/* append the reversing rows; returns an undo() that restores stock and sales exactly */
+function reverse(inv,forEdit){
+  const rows=[],undo=[];
+  salesOf(inv).forEach(s=>{
+    const b=(db.batches||[]).find(x=>x.id===s.bid),cash=Math.max(0,num(s.paid));
+    const r={id:uid(),date:today(),cid:s.cid,cn:s.cn,bid:s.bid,lot:s.lot,name:s.name,basis:s.basis,qty:-num(s.qty),rev:-num(s.rev),cost:s.cost===null||s.cost===undefined?null:-num(s.cost),costBasis:s.costBasis,paid:-cash,
+      isReturn:true,dest:'stock',cancelInv:true,editInv:!!forEdit,rateLL:s.rateLL,refSaleId:s.id,invoiceId:inv.id,invoiceNo:inv.no,soldUnit:s.soldUnit,soldQty:s.soldUnit&&s.soldUnit!=='base'?-num(s.soldQty):undefined,
+      costEstimated:!!s.costEstimated,isEstimatedCost:!!s.costEstimated,pkgCost:s.pkgCost?-num(s.pkgCost):undefined,note:forEdit?'تعديل فاتورة':'إلغاء فاتورة',mode:'cash'};
+    if(s.packKey){r.packKey=s.packKey;r.packName=s.packName;r.packUnits=-num(s.packUnits)}
+    undo.push({s:s,rq:s.returnedQty,b:b,sold:b?b.sold:undefined,id:r.id});
+    if(b)b.sold=Math.max(0,R9((num(b.sold)||0)-num(s.qty)));
+    s.returnedQty=num(s.qty);
+    db.sales.push(r);rows.push(r);
+  });
+  return function(){const ids=new Set(undo.map(u=>u.id));db.sales=db.sales.filter(x=>!ids.has(x.id));undo.slice().reverse().forEach(u=>{if(u.rq===undefined)delete u.s.returnedQty;else u.s.returnedQty=u.rq;if(u.b)u.b.sold=u.sold})};
+}
+/* ---------- cancel ---------- */
+window.icInvCancel=function(id,opt){
+  opt=opt||{};const reason=String(opt.reason||'').trim().slice(0,200);
+  const inv=invById(id),why=blockers(inv);if(why){message(why,false);return null}
+  if(!reason){message('اكتب سبب الإلغاء.',false);return null}
+  const refund=paidOf(inv);reverse(inv,false);
+  inv.cancelled={date:today(),by:role(),reason:reason,refundUSD:refund,at:new Date().toISOString()};
+  try{recordAuditV19('إلغاء فاتورة',inv.cn,inv.no+' — $'+fmt(inv.netUSD,2)+(refund>0?' — رُدّ $'+fmt(refund,2):'')+' — السبب: '+reason)}catch(e){dbgWarn('ignored',e)}
+  saveDB();renderAll();
+  message('✔ أُلغيت الفاتورة '+inv.no+': عادت الكميات لنفس التشغيلات وأشكال العبوات، وعُكس $'+fmt(inv.netUSD,2)+' من حساب '+inv.cn+(refund>0?' (رُدّ له $'+fmt(refund,2)+' نقداً)':'')+'.');
+  return inv;
+};
+window.icInvCancelOpen=async function(id){
+  const inv=invById(id),why=blockers(inv);if(why){message(why,false);return}
+  const refund=paidOf(inv);
+  const r=await uiPrompt('إلغاء الفاتورة '+inv.no+' — '+inv.cn+' — $'+fmt(inv.netUSD,2)+'\n• تعود كل الكميات إلى نفس التشغيلة ونفس شكل العبوة.\n• يُعكس المبلغ من حساب الزبون'+(refund>0?'، ويُردّ المدفوع ($'+fmt(refund,2)+') نقداً فيخرج من الصندوق':'')+'.\n• تبقى الفاتورة ظاهرة بحالة «ملغاة».\nاكتب سبب الإلغاء (إجباري):');
+  if(r===null||r===undefined)return;
+  if(!String(r).trim()){message('اكتب سبب الإلغاء.',false);return}
+  if(!(await uiConfirm('تأكيد إلغاء الفاتورة '+inv.no+'؟',{danger:true,okText:'إلغاء الفاتورة'})))return;
+  window.icInvCancel(id,{reason:r});
+};
+/* ---------- edit ---------- */
+function bar(){
+  let b=g('icInvEditBar');
+  if(!edit){if(b)b.remove();return}
+  if(!b){const host=g('invCust')&&g('invCust').closest('.panel');if(!host)return;b=document.createElement('div');b.id='icInvEditBar';b.className='notice';b.style.cssText='margin-bottom:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap';host.insertBefore(b,host.firstChild)}
+  b.innerHTML='<b>✏️ تعديل الفاتورة '+E(edit.no)+'</b> <span class="hint">— الرقم والتاريخ والزبون ثابتة. عدّل الأسطر أو الأسعار أو طريقة الدفع ثم احفظ.</span> <button type="button" class="soft small" id="icInvEditAbort">إلغاء التعديل</button>';
+  g('icInvEditAbort').onclick=()=>window.icInvEditCancel();
+}
+function lock(on){['invCust','invDate'].forEach(i=>{const e=g(i);if(e)e.disabled=!!on})}
+window.icInvEditOpen=function(id){
+  const inv=invById(id),why=blockers(inv);if(why){message(why,false);return false}
+  if(edit)window.icInvEditCancel(true);
+  const base={},pk={};
+  salesOf(inv).forEach(s=>{base[s.bid]=R9((base[s.bid]||0)+num(s.qty));if(s.packKey){const k=s.bid+'|'+s.packKey;pk[k]=R9((pk[k]||0)+num(s.packUnits))}});
+  edit={id:inv.id,no:inv.no,date:inv.date,base:base,pk:pk,saving:false};
+  showTab('invoice');
+  const paid=paidOf(inv),v=(i,x)=>{const e=g(i);if(e)e.value=x};
+  lock(false);v('invCust',inv.cid);v('invDate',inv.date);v('invTier',inv.tier||'retail');
+  v('invDiscType',inv.discountType==='pct'?'pct':'usd');v('invDisc',String(inv.discountValue||0));v('invShip',String(inv.shipUSD||0));v('invNote',inv.note||'');
+  v('invPayMode',paid>=num(inv.netUSD)-0.005?'cash':'credit');v('invPaidCur','USD');v('invPaid',String(R9(paid)));
+  if(g('invRep'))v('invRep',inv.repId||'');
+  const bo=g('invBonusOn');if(bo)bo.checked=(inv.lines||[]).some(l=>l.bonus);
+  icInvLines=(inv.lines||[]).filter(l=>!l.bonus).map(l=>({batchId:l.bid,unit:l.unit||'base',qty:String(l.qty),price:String(l.priceUSD),auto:false}));
+  if(!icInvLines.length)icInvLines.push(icInvNewLine());
+  lock(true);bar();icInvSyncBonus();icInvRenderLines();icInvRecalc();
+  try{g('invCust').closest('.panel').scrollIntoView({block:'start'})}catch(e){dbgWarn('ignored',e)}
+  return true;
+};
+window.icInvEditCancel=function(silent){
+  if(!edit)return;edit=null;window.__icInvReuse=null;lock(false);bar();
+  if(typeof icInvReset==='function')icInvReset();
+  if(!silent)message('أُلغي التعديل ولم يتغير شيء.');
+};
+/* while editing, the old quantities of THIS invoice count as available (they are given back at save time) */
+const rem0=window.icBatchRemaining;
+window.icBatchRemaining=function(b){let r=rem0.apply(this,arguments);if(edit&&!edit.saving&&b&&edit.base[b.id])r+=edit.base[b.id];return r};
+const ps0=window.icPackStock;
+if(typeof ps0==='function')window.icPackStock=function(b,key){let r=ps0.apply(this,arguments);if(edit&&!edit.saving&&b&&edit.pk[b.id+'|'+key])r+=edit.pk[b.id+'|'+key];return r};
+const save0=window.icInvSave;
+window.icInvSave=async function(){
+  if(!edit)return save0.apply(this,arguments);
+  const ed=edit,inv=invById(ed.id),why=blockers(inv);if(why){message(why,false);return null}
+  const before={net:num(inv.netUSD),paid:paidOf(inv),lines:(inv.lines||[]).length};
+  ed.saving=true;const undo=reverse(inv,true);
+  window.__icInvReuse={id:inv.id,no:inv.no,date:inv.date,rev:{at:new Date().toISOString(),by:role(),netUSD:before.net,paidUSD:before.paid,lines:before.lines}};
+  let res=null;
+  try{res=await save0.apply(this,arguments)}finally{window.__icInvReuse=null;ed.saving=false}
+  if(!res){undo();return null}   // validation failed: stock and ledger are exactly as before
+  edit=null;lock(false);bar();
+  try{recordAuditV19('تعديل فاتورة',res.cn,res.no+' — الصافي $'+fmt(before.net,2)+' ← $'+fmt(res.netUSD,2)+' · المدفوع $'+fmt(before.paid,2)+' ← $'+fmt(res.paidUSD,2))}catch(e){dbgWarn('ignored',e)}
+  saveDB();renderAll();
+  message('✔ عُدّلت الفاتورة '+res.no+' (نفس الرقم والتاريخ): الصافي $'+fmt(res.netUSD,2)+' بدل $'+fmt(before.net,2)+'.');
+  return res;
+};
+/* ---------- the saved-invoices table ---------- */
+function paint(){
+  const tb=g('invList');if(!tb)return;
+  tb.querySelectorAll('tr').forEach(tr=>{
+    const pb=tr.querySelector('button[data-act="icInvPrint"]');if(!pb)return;
+    let id;try{id=JSON.parse(pb.getAttribute('data-args'))[0]}catch(e){return}
+    const inv=invById(id);if(!inv)return;const cell=tr.lastElementChild;
+    if(inv.cancelled){tr.style.opacity='.6';const f=tr.cells[0];if(f&&!f.querySelector('.ic-cx'))f.insertAdjacentHTML('beforeend','<br><span class="tag out ic-cx" title="'+E(inv.cancelled.reason||'')+'">ملغاة — '+E(inv.cancelled.date||'')+'</span>');tr.cells[3]&&(tr.cells[3].style.textDecoration='line-through');return}
+    if((inv.revisions||[]).length&&tr.cells[0]&&!tr.cells[0].querySelector('.ic-rv'))tr.cells[0].insertAdjacentHTML('beforeend','<br><span class="tag ic-rv" title="عُدّلت '+inv.revisions.length+' مرة">مُعدّلة</span>');
+    if(isOwner()&&cell&&!cell.querySelector('[data-act="icInvEditOpen"]')){
+      const a=E(JSON.stringify([inv.id]));
+      cell.insertAdjacentHTML('beforeend',' <button class="soft small" data-ev="click" data-act="icInvEditOpen" data-args="'+a+'">تعديل</button> <button class="danger small" data-ev="click" data-act="icInvCancelOpen" data-args="'+a+'">إلغاء</button>');
+    }
+  });
+}
+const il=window.icInvList;
+if(typeof il==='function')window.icInvList=function(){const r=il.apply(this,arguments);try{paint()}catch(e){dbgWarn('invoice admin',e)}return r};
+/* a cancelled invoice says so on paper */
+const ih=window.icInvoiceHtml;
+if(typeof ih==='function')window.icInvoiceHtml=function(inv){const h=ih.apply(this,arguments);return inv&&inv.cancelled?'<div style="border:3px solid #b91c1c;color:#b91c1c;font-weight:900;text-align:center;padding:6px;margin-bottom:6px">فاتورة ملغاة — '+E(inv.cancelled.date||'')+'</div>'+h:h};
+window.icGuardOwnerFns(['icInvCancel','icInvCancelOpen','icInvEditOpen']);
+['icInvEditOpen','icInvCancelOpen','icInvEditCancel'].forEach(n=>{try{IC_ACTS.add(n)}catch(e){dbgWarn('ignored',e)}});
+window.icInvAdmin={blockers:blockers,state:()=>edit};
+})();
+</script>
+<!-- ===== v1.3.0 end ===== -->
 </body></html>

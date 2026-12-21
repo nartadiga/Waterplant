@@ -33,7 +33,7 @@ function products(){
 }
 function unitsOf(f){
   const u=[['base',icBaseLabel(f)]];
-  try{if(icUnitsCfg(f).pscQty>0)u.push(['psc','قطعة']);if(icUnitFactor(f,'box')>0)u.push(['box','صندوق'])}catch(e){}
+  try{if(icUnitsCfg(f).pscQty>0)u.push(['psc','قطعة']);if(icUnitFactor(f,'box')>0)u.push(['box','صندوق'])}catch(e){dbgWarn('ignored',e)}
   return u;
 }
 const unitLabel=(l)=>{const f=formulaOf(l);const u=f?unitsOf(f).find(x=>x[0]===(l.unit||'base')):null;return u?u[1]:(l.unit==='psc'?'قطعة':l.unit==='box'?'صندوق':'وحدة')};
@@ -59,7 +59,7 @@ function nextNo(){
   let n=0;(db.quotes||[]).forEach(q=>{if(q&&typeof q.no==='string'&&q.no.indexOf(pre)===0){const x=parseInt(q.no.slice(pre.length),10);if(Number.isFinite(x)&&x>n)n=x}});
   return pre+String(n+1).padStart(3,'0');
 }
-function validDate(days){const d=new Date();d.setDate(d.getDate()+Math.max(1,Math.round(days)||7));return d.toISOString().slice(0,10)}
+function validDate(days){const d=new Date();d.setDate(d.getDate()+Math.max(1,Math.round(days)||7));return localISO(d)}
 function status(q){if(q.status==='converted')return {t:'حُوّل إلى فاتورة '+(q.invNo||''),c:'ok'};if(q.status==='void')return {t:'ملغى',c:'out'};if(q.valid&&q.valid<today())return {t:'منتهي الصلاحية',c:'low'};return {t:'مفتوح',c:'ok'}}
 /* ---------- UI ---------- */
 function shell(){
@@ -124,7 +124,7 @@ function save(){
     discType:t.dt,disc:t.dv,ship:t.ship,gross:R2(t.gross),discUSD:R2(t.disc),netUSD:R2(t.net),note:g('qtNote').value.trim().slice(0,300),rate:icRateLL()};
   if(q){if(q.status==='converted'||q.status==='void'){message('لا يمكن تعديل عرض محوَّل أو ملغى.',false);return null}Object.assign(q,body)}
   else{q=Object.assign({id:uid(),no:nextNo(),date:today(),status:'open',invId:'',invNo:''},body);db.quotes.push(q)}
-  try{recordAuditV19(editId?'تعديل عرض سعر':'عرض سعر',q.no,name+' — $'+fmt(q.netUSD,2))}catch(e){}
+  try{recordAuditV19(editId?'تعديل عرض سعر':'عرض سعر',q.no,name+' — $'+fmt(q.netUSD,2))}catch(e){dbgWarn('ignored',e)}
   saveDB();const was=editId;reset();paintList();
   message('✔ '+(was?'حُدّث':'حُفظ')+' عرض السعر '+q.no+' — '+icDual(q.netUSD,q.rate));return q;
 }
@@ -170,11 +170,11 @@ function waText(q){
 }
 window.icQuoteWaText=waText;
 window.icQuoteWa=function(id){const q=(db.quotes||[]).find(x=>x.id===id);if(!q){message('العرض غير موجود.',false);return null}
-  const c=(db.customers||[]).find(x=>x.id===q.cid);try{recordAuditV19('إرسال عرض سعر واتساب',q.no,q.cn)}catch(e){}
+  const c=(db.customers||[]).find(x=>x.id===q.cid);try{recordAuditV19('إرسال عرض سعر واتساب',q.no,q.cn)}catch(e){dbgWarn('ignored',e)}
   return icWaShow(waText(q),q.phone||(c&&c.phone),{title:'إرسال عرض السعر '+q.no+' عبر واتساب',print:()=>window.icQuotePrint(id)})};
 window.icQuoteVoid=async function(id){const q=(db.quotes||[]).find(x=>x.id===id);if(!q||q.status==='converted'||q.status==='void')return false;
   if(!(await uiConfirm('إلغاء عرض السعر '+q.no+'؟',{danger:true,okText:'إلغاء العرض'})))return false;
-  q.status='void';try{recordAuditV19('إلغاء عرض سعر',q.no,q.cn)}catch(e){}saveDB();paintList();return true};
+  q.status='void';try{recordAuditV19('إلغاء عرض سعر',q.no,q.cn)}catch(e){dbgWarn('ignored',e)}saveDB();paintList();return true};
 /* ---------- convert to invoice ---------- */
 function banner(){
   let b=g('icQuoteBanner');const inv=g('invoice');
@@ -203,7 +203,7 @@ if(typeof save0==='function')window.icInvSave=async function(){
   try{inv=await save0.apply(this,arguments)}finally{saving=false}
   if(inv&&mine){const q=(db.quotes||[]).find(x=>x.id===mine.id);
     if(q&&q.status==='open'){q.status='converted';q.invId=inv.id;q.invNo=inv.no;inv.fromQuote=q.no;
-      try{recordAuditV19('تحويل عرض سعر إلى فاتورة',q.no,inv.no)}catch(e){}saveDB();paintList()}
+      try{recordAuditV19('تحويل عرض سعر إلى فاتورة',q.no,inv.no)}catch(e){dbgWarn('ignored',e)}saveDB();paintList()}
     if(link&&link.id===mine.id){link=null;banner()}}
   return inv;
 };
@@ -214,6 +214,6 @@ const st=window.showTab;
 if(typeof st==='function')window.showTab=function(id){const r=st.apply(this,arguments);if(id==='quotes')init();return r};
 const ra=window.renderAll;
 if(typeof ra==='function')window.renderAll=function(){const r=ra.apply(this,arguments);if(g('qtForm')){fillSelects();paintList()}return r};
-['icQuotePrint','icQuoteWa','icQuoteToInvoice','icQuoteVoid'].forEach(n=>{try{IC_ACTS.add(n)}catch(e){}});
+['icQuotePrint','icQuoteWa','icQuoteToInvoice','icQuoteVoid'].forEach(n=>{try{IC_ACTS.add(n)}catch(e){dbgWarn('ignored',e)}});
 window.icQuotesUI={save:save,add:add,reset:reset,render:init,state:()=>({editId:editId,lines:lines.slice(),link:link})};
 })();

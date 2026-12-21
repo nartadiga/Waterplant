@@ -4,7 +4,7 @@
 'use strict';
 const g=id=>document.getElementById(id);
 const E=s=>escapeHtml(s);
-function unitsOf(f){const u=[];try{const c=icUnitsCfg(f);if(c.pscQty>0)u.push(['psc','قطعة',c.pscQty]);const bx=icUnitFactor(f,'box');if(bx>0)u.push(['box','صندوق',bx])}catch(e){}return u}
+function unitsOf(f){const u=[];try{const c=icUnitsCfg(f);if(c.pscQty>0)u.push(['psc','قطعة',c.pscQty]);const bx=icUnitFactor(f,'box');if(bx>0)u.push(['box','صندوق',bx])}catch(e){dbgWarn('ignored',e)}return u}
 function eq(f,x){return unitsOf(f).map(u=>'≈ '+fmt(x/u[2],1)+' '+u[1]).join(' · ')}
 function cell(f,x,bad){return '<b'+(bad?' class="ic-bad"':'')+'>'+fmt(x,2)+' '+E(icBaseLabel(f))+'</b>'+(unitsOf(f).length?'<br><small class="hint">'+eq(f,x)+'</small>':'')}
 function paint(){
