@@ -17,13 +17,16 @@ function perOf(b,key){
   const u=fs.reduce((a,x)=>a+num(x.l.units),0),q=fs.reduce((a,x)=>a+num(x.l.qty),0);
   return u>0?q/u:0;   // batches filled before v1.2.1 carry no exact figure
 }
+/* v1.3.0: containers of this form sitting in distributors' custody (open load cards) — not yet sold, no longer in the warehouse */
+function custodyOf(b,key){return (db.vanLoads||[]).reduce((a,v)=>v&&v.status==='loaded'?a+(v.lines||[]).reduce((x,l)=>l.batchId===b.id&&l.packKey===key?x+num(l.qty):x,0):a,0)}
+window.icPackCustody=custodyOf;
 function soldOf(b,key){return (db.sales||[]).reduce((a,s)=>s.bid===b.id&&s.packKey===key?a+num(s.packUnits):a,0)}
 /* containers of this form still in stock on this batch */
 window.icPackStock=function(b,key){
   const per=perOf(b,key);if(!(per>0))return 0;
   const made=fillsOf(b,key).reduce((a,x)=>a+num(x.l.units),0);
   const byBase=Math.floor(Math.max(0,icBatchRemaining(b))/per+1e-9);
-  return Math.max(0,Math.min(Math.round(made-soldOf(b,key)),byBase));
+  return Math.max(0,Math.min(Math.round(made-soldOf(b,key)-custodyOf(b,key)),byBase));
 };
 /* the pack forms of a product with their real stock, over the sellable batches */
 window.icPackForms=function(f){
@@ -68,7 +71,7 @@ const ia=window.icInvAllocate;
 window.icInvAllocate=function(f,unit,qty,bonus,reserved){
   if(!isPk(unit))return ia.apply(this,arguments);
   const key=keyOf(unit),out=[];if(!(qty>0))return {lines:out,short:0};
-  let mine=reservedPk.get(reserved);if(!mine){mine=new Map();icInvLines.forEach(L=>{if(L.bonus&&!bonus)return;if(isPk(L.unit)&&L.batchId){const k=L.batchId+'|'+keyOf(L.unit);mine.set(k,(mine.get(k)||0)+num(L.qty))}});reservedPk.set(reserved,mine)}
+  let mine=window.__icVanMine||reservedPk.get(reserved);if(!mine){mine=new Map();icInvLines.forEach(L=>{if(L.bonus&&!bonus)return;if(isPk(L.unit)&&L.batchId){const k=L.batchId+'|'+keyOf(L.unit);mine.set(k,(mine.get(k)||0)+num(L.qty))}});reservedPk.set(reserved,mine)}
   let need=Math.floor(qty+1e-9);
   icFifoBatches(f.id).forEach(b=>{
     if(need<=0)return;const per=perOf(b,key);if(!(per>0))return;
@@ -109,14 +112,14 @@ window.icInvRecalc=function(){
 window.icPackStockHtml=function(f,bs){
   const forms=new Map();let loose=0;
   bs.forEach(b=>{let packBase=0;
-    (Array.isArray(b.fillLines)?b.fillLines:[]).forEach(l=>{if(!l.packKey)return;const e=forms.get(l.packKey)||{name:l.packName||'عبوة',made:0,sold:0,left:0};
-      if(!e.__b)e.__b=new Set();if(!e.__b.has(b.id)){e.__b.add(b.id);e.made+=fillsOf(b,l.packKey).reduce((a,x)=>a+num(x.l.units),0);e.sold+=soldOf(b,l.packKey);const st=window.icPackStock(b,l.packKey);e.left+=st;packBase+=st*perOf(b,l.packKey)}
+    (Array.isArray(b.fillLines)?b.fillLines:[]).forEach(l=>{if(!l.packKey)return;const e=forms.get(l.packKey)||{name:l.packName||'عبوة',made:0,sold:0,left:0,cust:0};
+      if(!e.__b)e.__b=new Set();if(!e.__b.has(b.id)){e.__b.add(b.id);e.made+=fillsOf(b,l.packKey).reduce((a,x)=>a+num(x.l.units),0);e.sold+=soldOf(b,l.packKey);e.cust+=custodyOf(b,l.packKey);const st=window.icPackStock(b,l.packKey);e.left+=st;packBase+=st*perOf(b,l.packKey)}
       forms.set(l.packKey,e)});
     loose+=Math.max(0,icBatchRemaining(b)-packBase)});
   if(!forms.size)return '';
-  const rows=[...forms.values()].map(e=>'<tr><td>'+E(e.name)+'</td><td>'+fmt(e.made,0)+'</td><td>'+fmt(e.sold,0)+'</td><td><b>'+fmt(e.left,0)+'</b></td></tr>');
-  rows.push('<tr><td>إعادة تعبئة / فلت ('+E(icBaseLabel(f))+')</td><td colspan="2">—</td><td><b>'+fmt(loose,2)+'</b></td></tr>');
-  return '<table class="ic-packs"><thead><tr><th>شكل العبوة</th><th>المُنتَج</th><th>المباع</th><th>المتبقي (عبوة)</th></tr></thead><tbody>'+rows.join('')+'</tbody></table>';
+  const rows=[...forms.values()].map(e=>'<tr><td>'+E(e.name)+'</td><td>'+fmt(e.made,0)+'</td><td>'+fmt(e.sold,0)+'</td><td>'+fmt(e.cust,0)+'</td><td><b>'+fmt(e.left,0)+'</b></td></tr>');
+  rows.push('<tr><td>إعادة تعبئة / فلت ('+E(icBaseLabel(f))+')</td><td colspan="3">—</td><td><b>'+fmt(loose,2)+'</b></td></tr>');
+  return '<table class="ic-packs"><thead><tr><th>شكل العبوة</th><th>المُنتَج</th><th>المباع</th><th>في عهدة الموزعين</th><th>المتبقي (عبوة)</th></tr></thead><tbody>'+rows.join('')+'</tbody></table>';
 };
 /* the product picker shows the pack stock too */
 const rp=withPk(window.icInvRenderPicker);

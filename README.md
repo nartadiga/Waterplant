@@ -97,6 +97,15 @@ node tests/sql.js              # supabase/schema.sql on a local PostgreSQL (skip
 - **Pack forms:** finished stock per product + container, derived from `fillLines` minus sales `packUnits` (no new counter, sync-safe). Invoice unit `pk:<packKey>` sells containers at the full unit cost.
 - **Searchable lists** on invoice / PO / production / cost / transfer / quote screens.
 
+## v1.3.0 — invoice admin, pack-form custody, price tiers, pictures, quick POS
+- **Stability:** `openIdbSafe` guarantees the `app_state` store (an existing database without it is reopened one version up), persistent storage is requested, dates use the local clock, lot numbers come from a persistent counter (`db.settings.lotSeq`), `cancelBatch` returns materials to their original lots with expiry dates, a second tab raises a reload banner, and no `catch` block is silent any more (`dbgWarn`).
+- **Owner invoice edit / cancel** (`src/v130/10-invoice-admin.js`): reversal rows (`isReturn`, `cancelInv`/`editInv`) are APPENDED, never deleted; the invoice keeps its number and date and gets `cancelled` or `revisions[]`. Blocked when the invoice has returns or comes from a van settlement. Stock per batch and per pack form, cash and customer account are restored exactly; failure rolls everything back.
+- **Custody by pack form** (`60-distribution.js`, `90-packsales.js`): load lines can use `pk:<packKey>`; the containers in open loads are subtracted from the form's stock (derived from `vanLoads`, no new counter). Old litre custody is unchanged.
+- **Special price per rep** (`20-rep-prices.js`): `rep.sp[formulaId][unit]` (price, profit % over the full cost, or discount % off retail); owner only.
+- **Tiers, pictures, POS** (`30-pos-tiers-images.js`): `formula.packPricing[packKey][tier]`, `formula.img` / `formula.packImg[packKey]` (JPEG ≤160 px made by canvas, data URLs only), tier bar, walk-in customer (`walkin:true`), quick POS cards (released stock only), rep catalog.
+- **Cloud sync:** no change to `supabase/schema.sql` — every new field is plain JSON on existing collections (invoices, reps, formulas, customers) and is detected by the record hash.
+- Tests added: `invoice-admin`, `distpacks`, `quickpos`, `stability`, and a v1.3.0 section in `sync`.
+
 ## Tests
 
 Needs Node and Playwright (`npm i playwright`, or the preinstalled one).

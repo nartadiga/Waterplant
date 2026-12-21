@@ -185,6 +185,28 @@ async function sell(p,bid,qty,price){
  await sync(A.p);await sync(B.p);
  const pm=await B.p.evaluate(a=>db.materials.find(x=>x.id===a).stock,S.mid);
  ok(Math.abs(mock.rec('materials',S.mid).data.stock-po.s0)<1e-9&&Math.abs(pm-po.s0)<1e-9,'after sync the server and the employee device show the same stock (the cancel did not double-apply)');
+ // ================= v1.3.0: invoice edit / cancel, special rep prices, pictures and pack prices travel between devices =================
+ const sold0=mock.rec('batches','b1').data.sold;
+ const e1=await A.p.evaluate(async()=>{showTab('invoice');icInvInit();document.getElementById('invCust').value='c1';icInvLines.length=0;icInvLines.push({batchId:'b1',unit:'base',qty:'5',price:'10',auto:false});icInvRenderLines();icInvRecalc();
+  const inv=await icInvSave();return inv&&{id:inv.id,no:inv.no}});
+ await sync(A.p);await sync(B.p);
+ const e2=await A.p.evaluate(async id=>{icInvEditOpen(id);icInvLines[0].qty='8';icInvRenderLines();icInvRecalc();const r=await icInvSave();showTab('dashboard');const v=db.invoices.find(x=>x.id===id);return {ok:!!r,net:v.netUSD,no:v.no,rev:(v.revisions||[]).length,sold:db.batches.find(x=>x.id==='b1').sold}},e1.id);
+ await sync(A.p);await sync(B.p);
+ const e3=await B.p.evaluate(id=>{const v=db.invoices.find(x=>x.id===id);return v&&{net:v.netUSD,no:v.no,rev:(v.revisions||[]).length,cancelled:!!v.cancelled}},e1.id);
+ ok(e2.ok&&e2.net===80&&e2.no===e1.no&&e2.rev===1&&e3&&e3.net===80&&e3.no===e1.no&&e3.rev===1,'owner edits a saved invoice (5 L → 8 L): the other device receives the SAME invoice number with the new total and its revision');
+ ok(mock.rec('batches','b1').data.sold-sold0===8,'the batch counter on the server moved by +8 only (the edit reversed 5 and re-sold 8: no double count)');
+ const e4=await A.p.evaluate(async id=>{await icInvCancel(id,{reason:'مزامنة'});const v=db.invoices.find(x=>x.id===id);return {c:!!v.cancelled,sold:db.batches.find(x=>x.id==='b1').sold}},e1.id);
+ await sync(A.p);await sync(B.p);
+ const e5=await B.p.evaluate(id=>{const v=db.invoices.find(x=>x.id===id);return {c:v&&v.cancelled&&v.cancelled.reason,sold:db.batches.find(x=>x.id==='b1').sold,rem:icBatchRemaining(db.batches.find(x=>x.id==='b1'))}},e1.id);
+ ok(e4.c&&e5.c==='مزامنة','the cancelled invoice (with its reason) reaches the other device and stays listed');
+ ok(mock.rec('batches','b1').data.sold===sold0&&Math.abs(e5.sold-sold0)<1e-9,'after the cancel the batch stock is exactly where it started on the server and on the other device');
+ ok(await B.p.evaluate(()=>{const r=db.settings.roles;db.settings.roles=null;try{icInvList();return icCurrentRole()==='employee'&&![...document.querySelectorAll('#invList button')].some(x=>/^(تعديل|إلغاء)$/.test(x.textContent.trim()))&&document.querySelectorAll('#invList tr').length>0}finally{db.settings.roles=r;icInvList()}}),'a device running under the employee account shows no «تعديل» / «إلغاء» buttons');
+ const sp=await A.p.evaluate(a=>{const f=db.formulas.find(x=>x.id===a.fid);f.img='data:image/jpeg;base64,/9j/AAAA';f.packPricing={'mat:r':{retail:11,wholesale:10,distribution:9}};f.updatedAt=new Date().toISOString();
+  const r=db.reps[0];icRepSetSpecial(r.id,a.fid,{base:'7.5'});return {rid:r.id}},S);
+ await sync(A.p);await sync(B.p);
+ const sp2=await B.p.evaluate(a=>{const f=db.formulas.find(x=>x.id===a.fid),r=db.reps.find(x=>x.id===a.rid);return {img:f.img,pk:f.packPricing&&f.packPricing['mat:r'].wholesale,sp:r&&r.sp&&r.sp[a.fid]&&r.sp[a.fid].base,price:icDist.priceFor(r,f,'base')}},{fid:S.fid,rid:sp.rid});
+ ok(sp2.img==='data:image/jpeg;base64,/9j/AAAA'&&sp2.pk===10,'product picture and container-form prices reach the employee device');
+ ok(sp2.sp===7.5&&sp2.price===7.5,'the rep\'s special price reaches the employee device and is used there for the load-card suggestion');
  // 2. owner: member list, e-mails, invites
  await A.p.evaluate(()=>showTab('settings'));
  await A.p.evaluate(()=>[...document.querySelectorAll('#icSyncPanel button')].find(x=>x.textContent==='رمز دعوة لموظف').click());await A.p.waitForTimeout(300);

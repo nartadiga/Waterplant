@@ -45,6 +45,8 @@ window.icRepSave=function(x){
 window.icRepSetActive=function(id,on){const r=repById(id);if(!r)return false;r.inactive=!on;try{recordAuditV19(on?'تفعيل موزع':'إيقاف موزع',r.name,'')}catch(e){dbgWarn('ignored',e)}saveDB();paint();return true};
 function priceFor(rep,f,unit){
   let v=null;
+  const sp=rep&&rep.sp&&f&&rep.sp[f.id]?rep.sp[f.id][unit]:undefined;   // v1.3.0: a price fixed for THIS distributor on this product + unit wins
+  if(sp!==undefined&&sp!==null&&sp!==''&&Number.isFinite(Number(sp))&&Number(sp)>=0)return Number(sp);
   if(rep.model==='B'){
     if(rep.priceMode==='discount'){const rt=icPricingCell(f,unit,'retail');v=rt===null?null:R6(rt*(1-num(rep.discountPct)/100))}
     else v=icPricingCell(f,unit,'distribution');
@@ -57,9 +59,11 @@ function stockProducts(){
   return (db.formulas||[]).filter(f=>ids.has(f.id)).sort((a,b)=>String(a.name).localeCompare(String(b.name),'ar'));
 }
 const prodByName=n=>stockProducts().find(f=>f.name===String(n||'').trim());
-function unitsOf(f){const u=[['base',icBaseLabel(f)]];try{if(icUnitsCfg(f).pscQty>0)u.push(['psc','قطعة']);if(icUnitFactor(f,'box')>0)u.push(['box','صندوق'])}catch(e){dbgWarn('ignored',e)}return u}
+function unitsOf(f){const u=[['base',icBaseLabel(f)]];try{if(icUnitsCfg(f).pscQty>0)u.push(['psc','قطعة']);if(icUnitFactor(f,'box')>0)u.push(['box','صندوق'])}catch(e){dbgWarn('ignored',e)}
+  try{if(typeof icPackForms==='function')icPackForms(f).forEach(e=>u.push(['pk:'+e.key,'عبوة: '+e.name]))}catch(e){dbgWarn('ignored',e)}return u}
+const isPk=u=>typeof u==='string'&&u.indexOf('pk:')===0;
 const factorOf=(f,u)=>u==='base'?1:icUnitFactor(f,u);
-const unitName=(f,u)=>{const x=f?unitsOf(f).find(k=>k[0]===u):null;return x?x[1]:(u==='psc'?'قطعة':u==='box'?'صندوق':'وحدة')};
+const unitName=(f,u,l)=>{if(isPk(u)&&l&&l.packName)return 'عبوة '+l.packName;const x=f?unitsOf(f).find(k=>k[0]===u):null;return x?x[1].replace(/^عبوة: /,'عبوة '):(u==='psc'?'قطعة':u==='box'?'صندوق':isPk(u)?'عبوة':'وحدة')};
 function nextNo(){
   const st=typeof icSyncState==='function'?icSyncState():{};const P=st.active&&st.prefix?String(st.prefix):'';
   const pre='VL-'+(P?P+'-':'')+today().replace(/-/g,'')+'-';let n=0;
@@ -67,6 +71,8 @@ function nextNo(){
   return pre+String(n+1).padStart(3,'0');
 }
 const reservedBase=()=>{const m={};draft.lines.forEach(l=>{m[l.batchId]=(m[l.batchId]||0)+l.baseQty});return m};
+/* containers of each form already on the draft card (so the same container is not offered twice) */
+const reservedPkMap=()=>{const m=new Map();draft.lines.forEach(l=>{if(isPk(l.unit)){const k=l.batchId+'|'+l.unit.slice(3);m.set(k,(m.get(k)||0)+num(l.qty))}});return m};
 
 /* ---------- load card (custody) ---------- */
 window.icVanAddLine=function(x){
@@ -76,10 +82,13 @@ window.icVanAddLine=function(x){
   if(!(qty>0)){message('أدخل كمية صحيحة.',false);return null}
   let price=x.price===''||x.price===undefined||x.price===null?priceFor(rep,f,unit):num(x.price);
   if(price===null||!Number.isFinite(price)||price<0){message('لا يوجد سعر لهذا الموزع على «'+f.name+'» — أدخل السعر يدوياً.',false);return null}
-  const r=icInvAllocate(f,unit,qty,false,reservedBase());
+  if(isPk(unit)&&Math.abs(qty-Math.round(qty))>1e-9){message('عدد العبوات يجب أن يكون رقماً صحيحاً.',false);return null}
+  let r;window.__icVanMine=reservedPkMap();try{r=icInvAllocate(f,unit,qty,false,reservedBase())}finally{window.__icVanMine=null}
   if(!r.lines.length){message('لا يوجد مخزون جاهز متاح من «'+f.name+'».',false);return null}
   const fac=factorOf(f,unit);
-  r.lines.forEach(L=>{const b=db.batches.find(k=>k.id===L.batchId);draft.lines.push({kind:'product',ref:f.id,name:f.name,unit:unit,qty:num(L.qty),factor:fac,baseQty:R6(num(L.qty)*fac),batchId:b.id,lot:b.lot,basis:b.basis||f.basis||'kg',price:price})});
+  r.lines.forEach(L=>{const b=db.batches.find(k=>k.id===L.batchId);const ln={kind:'product',ref:f.id,name:f.name,unit:unit,qty:num(L.qty),factor:fac,baseQty:R6(num(L.qty)*fac),batchId:b.id,lot:b.lot,basis:b.basis||f.basis||'kg',price:price};
+    if(isPk(unit)){ln.packKey=unit.slice(3);const fm=icPackForms(f).find(e=>e.key===ln.packKey);ln.packName=fm?fm.name:'عبوة'}   // legacy litre-based lines carry no packKey
+    draft.lines.push(ln)});
   if(r.short>0)message('⚠ المتوفر أقل من المطلوب بمقدار '+fmt(r.short,2)+' '+unitName(f,unit)+'؛ أُضيف المتاح فقط.',false);
   paintLoad();return r;
 };
@@ -90,6 +99,8 @@ window.icVanSaveLoad=function(){
   // re-check stock (another device may have sold meanwhile)
   const need={};draft.lines.forEach(l=>{need[l.batchId]=(need[l.batchId]||0)+l.baseQty});
   for(const id in need){const b=db.batches.find(k=>k.id===id);if(!b||!icSellable(b)||need[id]>icBatchRemaining(b)+1e-9){message('المخزون تغيّر: لا تكفي التشغيلة '+(b?b.lot:'')+'. أعد بناء البطاقة.',false);return null}}
+  if(typeof icPackStock==='function'){const pn=new Map();draft.lines.forEach(l=>{if(isPk(l.unit)){const k=l.batchId+'|'+l.unit.slice(3);pn.set(k,(pn.get(k)||0)+num(l.qty))}});
+    for(const [k,q] of pn){const [bid,key]=k.split('|'),b=db.batches.find(x=>x.id===bid),have=b?icPackStock(b,key):0;if(q>have+1e-9){message('المخزون تغيّر: لا تكفي العبوات من هذا الشكل في التشغيلة '+(b?b.lot:'')+' (المتوفر '+fmt(have,0)+').',false);return null}}}
   const v={id:uid(),no:nextNo(),date:g('vlDate')&&g('vlDate').value||today(),repId:rep.id,repName:rep.name,model:rep.model,cid:rep.cid,status:'loaded',
     lines:draft.lines.map(l=>Object.assign({},l)),loadedUSD:R2(loadValue(draft.lines)),note:(g('vlNote')&&g('vlNote').value||'').trim().slice(0,200)};
   for(const id in need){const b=db.batches.find(k=>k.id===id);b.custody=R6((num(b.custody)||0)+need[id])}
@@ -130,7 +141,8 @@ window.icVanSettle=async function(id,o){
   if(!v||v.status!=='loaded'){message('بطاقة التحميل غير موجودة أو مُصفّاة.',false);return null}
   const rep=repById(v.repId);if(!rep){message('الموزع غير موجود.',false);return null}
   const ret=o.ret||{};
-  for(let i=0;i<v.lines.length;i++){const r=num(ret[i])||0;if(r<0||r>v.lines[i].qty+1e-9){message('مرتجع غير صحيح في السطر '+(i+1)+' (أكبر من المحمّل).',false);return null}}
+  for(let i=0;i<v.lines.length;i++){const r=num(ret[i])||0;if(r<0||r>v.lines[i].qty+1e-9){message('مرتجع غير صحيح في السطر '+(i+1)+' (أكبر من المحمّل).',false);return null}
+    if(isPk(v.lines[i].unit)&&Math.abs(r-Math.round(r))>1e-9){message('مرتجع العبوات في السطر '+(i+1)+' يجب أن يكون رقماً صحيحاً.',false);return null}}
   const cur=o.cur||'USD',cashOrig=num(o.cash)||0;
   const cashUSD=cashOrig>0?icToUSD(cashOrig,cur):0;
   if(cashOrig>0&&cashUSD===null){message('عملة الدفع غير مفعّلة أو بلا سعر صرف.',false);return null}
@@ -190,7 +202,7 @@ async function sellToRep(v,rep,c,cur,cashOrig){
 /* ---------- print ---------- */
 function sheet(v,settled){
   const th='style="border:1px solid #000;padding:5px;background:#e8e8e8;font-weight:900"',td='style="border:1px solid #000;padding:5px"';
-  const rows=v.lines.map((l,i)=>{const f=(db.formulas||[]).find(k=>k.id===l.ref);return '<tr><td '+td+'>'+(i+1)+'</td><td '+td+'>'+E(l.name)+'</td><td '+td+' dir="ltr">'+E(l.lot||'—')+'</td><td '+td+'>'+fmt(l.qty,2)+' '+E(unitName(f,l.unit))+'</td>'
+  const rows=v.lines.map((l,i)=>{const f=(db.formulas||[]).find(k=>k.id===l.ref);return '<tr><td '+td+'>'+(i+1)+'</td><td '+td+'>'+E(l.name)+'</td><td '+td+' dir="ltr">'+E(l.lot||'—')+'</td><td '+td+'>'+fmt(l.qty,2)+' '+E(unitName(f,l.unit,l))+'</td>'
     +(settled?'<td '+td+'>'+fmt(l.retQty||0,2)+'</td><td '+td+'>'+fmt(l.soldQty!==undefined?l.soldQty:l.qty,2)+'</td>':'')+'<td '+td+' dir="ltr">$'+fmt(l.price,2)+'</td><td '+td+' dir="ltr">$'+fmt(num(settled&&l.soldQty!==undefined?l.soldQty:l.qty)*num(l.price),2)+'</td></tr>'}).join('');
   const head='<th '+th+'>#</th><th '+th+'>الصنف</th><th '+th+'>التشغيلة</th><th '+th+'>'+(settled?'المحمّل':'الكمية')+'</th>'+(settled?'<th '+th+'>المرتجع</th><th '+th+'>المباع</th>':'')+'<th '+th+'>السعر</th><th '+th+'>القيمة</th>';
   const tot=settled?'<p style="margin-top:10px">المباع: <b>'+icDual(v.soldUSD)+'</b> · المرتجع: <b>'+icDual(v.retUSD)+'</b> · المدفوع نقداً: <b>'+icDual(v.cashUSD)+'</b> · المتبقي ذمة: <b>'+icDual(v.remainingUSD)+'</b></p>':'<p style="margin-top:10px">إجمالي قيمة العهدة: <b>'+icDual(v.loadedUSD)+'</b></p>';
@@ -233,7 +245,7 @@ function shell(){
 }
 function suggest(){
   const rep=repById(g('vlRep').value),f=prodByName(g('vlProd').value);if(!f){g('vlAvail').textContent='';return}
-  const us=g('vlUnit'),keep=us.value;us.innerHTML=unitsOf(f).map(u=>'<option value="'+u[0]+'">'+E(u[1])+'</option>').join('');if([...us.options].some(o=>o.value===keep))us.value=keep;
+  const us=g('vlUnit'),keep=us.value;const fms=(()=>{try{return icPackForms(f)}catch(e){return []}})();us.innerHTML=unitsOf(f).map(u=>{const fm=isPk(u[0])?fms.find(e=>'pk:'+e.key===u[0]):null;return '<option value="'+u[0]+'">'+E(u[1]+(fm?' (متوفر '+fmt(fm.stock,0)+')':''))+'</option>'}).join('');if([...us.options].some(o=>o.value===keep))us.value=keep;
   const p=rep?priceFor(rep,f,us.value):null;g('vlPrice').value=p===null?'':String(p);
   const av=db.batches.filter(b=>b.fid===f.id&&icSellable(b)).reduce((a,b)=>a+icBatchRemaining(b),0)-Object.keys(reservedBase()).reduce((a,id)=>{const b=db.batches.find(k=>k.id===id);return a+(b&&b.fid===f.id?reservedBase()[id]:0)},0);
   const fac=factorOf(f,us.value)||1;g('vlAvail').textContent='المتاح في المستودع: '+fmt(av,2)+' '+icBaseLabel(f)+(fac!==1?' ≈ '+fmt(Math.floor(av/fac+1e-9),0)+' '+unitName(f,us.value):'');
@@ -246,10 +258,10 @@ function fillSelects(){
 }
 function paintLoad(){
   const tb=g('vlLines');if(!tb)return;
-  tb.innerHTML=draft.lines.length?draft.lines.map((l,i)=>{const f=(db.formulas||[]).find(k=>k.id===l.ref);return '<tr><td><b>'+E(l.name)+'</b></td><td dir="ltr">'+E(l.lot)+'</td><td>'+fmt(l.qty,2)+' '+E(unitName(f,l.unit))+'</td><td>$'+fmt(l.price,2)+'</td><td>'+D(R2(l.qty*l.price))+'</td><td><button class="soft small" data-rm="'+i+'" type="button">✕</button></td></tr>'}).join(''):'<tr><td colspan="6" class="empty">أضف أصنافاً من المخزون الجاهز.</td></tr>';
+  tb.innerHTML=draft.lines.length?draft.lines.map((l,i)=>{const f=(db.formulas||[]).find(k=>k.id===l.ref);return '<tr><td><b>'+E(l.name)+'</b></td><td dir="ltr">'+E(l.lot)+'</td><td>'+fmt(l.qty,2)+' '+E(unitName(f,l.unit,l))+'</td><td>$'+fmt(l.price,2)+'</td><td>'+D(R2(l.qty*l.price))+'</td><td><button class="soft small" data-rm="'+i+'" type="button">✕</button></td></tr>'}).join(''):'<tr><td colspan="6" class="empty">أضف أصنافاً من المخزون الجاهز.</td></tr>';
   g('vlTotal').innerHTML='قيمة العهدة (بسعر الموزع): <b>'+D(R2(loadValue(draft.lines)))+'</b> <small class="hint">— تُسجَّل عهدة وليست مبيعات</small>';
 }
-const summary=v=>v.lines.map(l=>E(l.name)+' × '+fmt(l.qty,2)+' '+E(unitName((db.formulas||[]).find(k=>k.id===l.ref),l.unit))).join('، ');
+const summary=v=>v.lines.map(l=>E(l.name)+' × '+fmt(l.qty,2)+' '+E(unitName((db.formulas||[]).find(k=>k.id===l.ref),l.unit,l))).join('، ');
 function paintOpen(){
   const open=(db.vanLoads||[]).filter(v=>v.status==='loaded').slice().reverse();
   g('dsOpenBody').innerHTML=open.length?open.map(v=>'<tr><td><b>'+E(v.no)+'</b></td><td>'+E(v.date)+'</td><td>'+E(v.repName)+'</td><td>'+summary(v)+'</td><td>'+D(v.loadedUSD)+'</td><td>'
@@ -270,7 +282,7 @@ function paintSettle(){
   const box=g('stBox');if(!box)return;const v=(db.vanLoads||[]).find(k=>k.id===sel.id&&k.status==='loaded');
   if(!v){box.innerHTML='<p class="hint">اختر بطاقة تحميل مفتوحة لتصفيتها.</p>';return}
   const rep=repById(v.repId)||{};
-  const rows=v.lines.map((l,i)=>{const f=(db.formulas||[]).find(k=>k.id===l.ref);return '<tr><td><b>'+E(l.name)+'</b></td><td dir="ltr">'+E(l.lot)+'</td><td>'+fmt(l.qty,2)+' '+E(unitName(f,l.unit))+'</td><td><input type="number" min="0" max="'+l.qty+'" step="any" value="'+E(sel.ret[i]===undefined?'':sel.ret[i])+'" data-ret="'+i+'" placeholder="0" style="width:90px"></td><td id="stSold'+i+'"></td><td>$'+fmt(l.price,2)+'</td></tr>'}).join('');
+  const rows=v.lines.map((l,i)=>{const f=(db.formulas||[]).find(k=>k.id===l.ref);return '<tr><td><b>'+E(l.name)+'</b></td><td dir="ltr">'+E(l.lot)+'</td><td>'+fmt(l.qty,2)+' '+E(unitName(f,l.unit,l))+'</td><td><input type="number" min="0" max="'+l.qty+'" step="any" value="'+E(sel.ret[i]===undefined?'':sel.ret[i])+'" data-ret="'+i+'" placeholder="0" style="width:90px"></td><td id="stSold'+i+'"></td><td>$'+fmt(l.price,2)+'</td></tr>'}).join('');
   box.innerHTML='<div class="table-wrap"><table><thead><tr><th>الصنف</th><th>التشغيلة</th><th>المحمّل</th><th>المرتجع (أدخله فقط)</th><th>المباع (تلقائي)</th><th>السعر</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
    +'<div class="grid" style="margin-top:10px"><div class="field"><label for="stCash">المدفوع نقداً الآن</label><div class="row"><input id="stCash" type="number" min="0" step="any" value="0"><select id="stCur" style="width:120px">'+icPayCurrencies().map(o=>'<option value="'+o[0]+'">'+E(o[1])+'</option>').join('')+'</select></div></div>'
    +(rep.model==='A'?'<div class="field" data-v110-hide><label for="stCar">مصروف السيارة اليوم $ (اختياري — بنزين / صيانة)</label><input id="stCar" type="number" min="0" step="any" value="0"></div>':'')+'</div>'
