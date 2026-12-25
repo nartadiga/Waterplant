@@ -1,0 +1,8 @@
+/* v1.4.0 */
+.ic-recent{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:6px 8px;margin-bottom:6px;border-bottom:1px solid var(--line,#e5e7eb)}
+.ic-recent .hint{width:100%;opacity:.7}
+.ic-recent .ic-rt{padding:3px 8px;border-radius:12px;font-size:12px;line-height:1.3;background:var(--soft,#eef3f8);color:inherit;border:1px solid var(--line,#d6dde6);cursor:pointer;width:auto}
+.ic-recent .ic-rt:hover{background:var(--green,#16a34a);color:#fff}
+body.dark-mode .ic-recent .ic-rt{background:#243041;border-color:#34445a;color:#e5e7eb}
+.tag.ic-est{background:#fff4e5;color:#92400e;border:1px solid #f59e0b}
+body.dark-mode .tag.ic-est{background:#3a2a10;color:#fbbf24;border-color:#b45309}

@@ -106,6 +106,16 @@ node tests/sql.js              # supabase/schema.sql on a local PostgreSQL (skip
 - **Cloud sync:** no change to `supabase/schema.sql` — every new field is plain JSON on existing collections (invoices, reps, formulas, customers) and is detected by the record hash.
 - Tests added: `invoice-admin`, `distpacks`, `quickpos`, `stability`, and a v1.3.0 section in `sync`.
 
+## v1.4.0 — estimate protection, dual-currency payment, reorder, supplier tools, substitution, command bar, menu order
+- **Protection** (`src/v140/10-estimates.js` + `migrate()` / `seedAllMasterFormulas` wrappers): formulas and confirmed / supplier-verified prices are snapshotted before an update and restored if it changed them; «تقديرية» badges; the P&L separates confirmed from estimated profit.
+- **Two-currency payment** (`20-dualpay.js`): invoice `payParts`, `change`, `cashByCur`, `fx`; the change defaults to the last currency paid (LBP if any part is LBP) and can be switched; the drawer is reported per currency.
+- **Quotes** (`src/v120/40-quotes.js`): `free` and `section` line kinds, owner-only editable margin.
+- **Insights / reorder / RFQ / duplicate invoice** (`30-insights.js`, `40-reorder.js`, `45-rfq.js`, `50-dupinv.js`): everything is derived from existing data; the only new collection is `rfqs` (owner only — see `supabase/schema.sql`, run it once more).
+- **Substitution** (`60-substitute.js`): per batch only, recorded on the batch (`subs`, `subReason`); the formula is never changed.
+- **Command bar** (`70-palette.js` + `buildIndex` hook `icPalExtra`): customers, invoices, products, quotes; employee gets a safe version.
+- **Menu** (`GROUPS` order, `80-nav.js`): ordered like the working day, recent-tab chips, fold button; no tab removed.
+- Tests added: `protect`, `dualpay`, `quotes2`, `insights`, `reorder`, `purchase-tools`, `substitute`, `palette`, `nav`.
+
 ## Tests
 
 Needs Node and Playwright (`npm i playwright`, or the preinstalled one).
