@@ -8395,7 +8395,28 @@ window.icLineKinds.product={
     return {ok:true,short:r.short||0,name:l.name};
   }
 };
+/* v1.4.0 — a free line (a service such as transport, no registered product) and a section heading that groups the lines under it.
+   Neither touches stock. On conversion a free line becomes part of the invoice shipping/charges (its amount is added to «الشحن» and named in the note). */
+window.icLineKinds.free={label:'سطر حرّ (خدمة / نقل)',toInvoice(l){return {ok:true,short:0,name:l.name,freeUSD:R2(num(l.qty)*num(l.price))}}};
+window.icLineKinds.section={label:'قسم',toInvoice(l){return {ok:true,short:0,name:l.name,skip:true}}};
 /* ---------- helpers ---------- */
+const isOwner=()=>typeof icCurrentRole!=='function'||icCurrentRole()==='owner';
+/* approximate cost of one quoted unit (owner only): the latest released batch of the product, else the formula cost */
+function unitCost(l){
+  if((l.kind||'product')!=='product')return null;const f=formulaOf(l);if(!f)return null;
+  let factor=1;try{factor=icUnitFactor(f,l.unit||'base')}catch(e){dbgWarn('ignored',e)}if(!(factor>0))return null;
+  const bs=(db.batches||[]).filter(b=>b.fid===f.id&&b.st==='released'&&num(b.qty)>0&&b.cost!==null&&b.cost!==undefined).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+  let per=null;if(bs.length)per=(num(bs[0].cost)+(num(bs[0].pkgCostUSD)||0))/num(bs[0].qty);
+  if(per===null){try{const pc=icProductCosts(f);if(pc&&pc.baseCost!==null&&pc.baseCost!==undefined)per=pc.baseCost}catch(e){dbgWarn('ignored',e)}}
+  return per===null?null:per*factor;
+}
+/* lines + a subtotal after each section */
+function grouped(arr){
+  const out=[];let sec=null,sub=0,n=0;
+  const close=()=>{if(sec!==null&&n>0)out.push({t:'sub',name:sec,sub:R2(sub)});sub=0;n=0};
+  arr.forEach((l,i)=>{if(l.kind==='section'){close();sec=l.name;out.push({t:'sec',l:l,i:i});return}out.push({t:'line',l:l,i:i});sub+=num(l.qty)*num(l.price);n++});
+  close();return out;
+}
 const hasPrice=f=>!!(f&&f.pricing&&Object.keys(f.pricing).some(u=>f.pricing[u]&&Object.keys(f.pricing[u]).some(t=>f.pricing[u][t]!==null&&f.pricing[u][t]!==''&&f.pricing[u][t]!==undefined)));
 function products(){
   const all=(db.formulas||[]).filter(f=>!f.referenceOnly);
@@ -8408,7 +8429,7 @@ function unitsOf(f){
   try{if(icUnitsCfg(f).pscQty>0)u.push(['psc','قطعة']);if(icUnitFactor(f,'box')>0)u.push(['box','صندوق'])}catch(e){dbgWarn('ignored',e)}
   return u;
 }
-const unitLabel=(l)=>{const f=formulaOf(l);const u=f?unitsOf(f).find(x=>x[0]===(l.unit||'base')):null;return u?u[1]:(l.unit==='psc'?'قطعة':l.unit==='box'?'صندوق':'وحدة')};
+const unitLabel=(l)=>{if(l&&l.kind==='free')return l.unit||'';const f=formulaOf(l);const u=f?unitsOf(f).find(x=>x[0]===(l.unit||'base')):null;return u?u[1]:(l.unit==='psc'?'قطعة':l.unit==='box'?'صندوق':'وحدة')};
 function curTier(){const c=(db.customers||[]).find(x=>x.id===g('qtCust').value);return c?icTierForCustomer(c):'retail'}
 function suggest(){
   const f=byName(g('qtProd').value);if(!f)return;
@@ -8447,6 +8468,11 @@ function shell(){
   +'<div class="field"><label for="qtQty">الكمية</label><input id="qtQty" type="number" min="0" step="any" value="1" style="width:90px"></div>'
   +'<div class="field"><label for="qtPrice">السعر $</label><input id="qtPrice" type="number" min="0" step="any" style="width:100px"></div>'
   +'<button class="primary" id="qtAdd" type="button">+ إضافة سطر</button></div>'
+  +'<div class="row" style="margin-top:8px;align-items:end;gap:8px;flex-wrap:wrap"><div class="field" style="flex:2;min-width:200px"><label for="qtFreeName">سطر حرّ بلا منتج مسجّل (نقل، خدمة…)</label><input id="qtFreeName" placeholder="مثلاً: أجور نقل"></div>'
+  +'<div class="field"><label for="qtFreeQty">الكمية</label><input id="qtFreeQty" type="number" min="0" step="any" value="1" style="width:80px"></div>'
+  +'<div class="field"><label for="qtFreePrice">السعر $</label><input id="qtFreePrice" type="number" min="0" step="any" style="width:100px"></div>'
+  +'<button class="soft" id="qtAddFree" type="button">+ سطر حرّ</button>'
+  +'<div class="field" style="min-width:170px"><label for="qtSecName">قسم يجمع الأسطر التالية</label><input id="qtSecName" placeholder="مثلاً: منظفات الأرضيات"></div><button class="soft" id="qtAddSec" type="button">+ قسم</button></div>'
   +'<div class="table-wrap" style="margin-top:10px"><table><thead><tr><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th><th></th></tr></thead><tbody id="qtLines"></tbody></table></div>'
   +'<div class="grid" style="margin-top:10px"><div class="field"><label for="qtDisc">الخصم</label><div class="row"><input id="qtDisc" type="number" min="0" step="any" value="0"><select id="qtDiscType" style="width:70px"><option value="usd">$</option><option value="pct">%</option></select></div></div>'
   +'<div class="field"><label for="qtShip">الشحن $</label><input id="qtShip" type="number" min="0" step="any" value="0"></div>'
@@ -8458,7 +8484,15 @@ function shell(){
   g('qtProd').addEventListener('input',suggest);g('qtProd').addEventListener('change',suggest);g('qtUnit').addEventListener('change',suggest);
   g('qtAdd').addEventListener('click',add);g('qtSave').addEventListener('click',save);g('qtReset').addEventListener('click',()=>reset());
   ['qtDisc','qtDiscType','qtShip'].forEach(i=>g(i).addEventListener('input',paint));
-  g('qtList').addEventListener('click',onList);g('qtLines').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(b){lines.splice(Number(b.dataset.rm),1);paint()}});
+  g('qtAddFree').addEventListener('click',addFree);g('qtAddSec').addEventListener('click',addSec);
+  g('qtList').addEventListener('click',onList);
+  g('qtLines').addEventListener('click',e=>{
+    const b=e.target.closest('[data-rm]');if(b){lines.splice(Number(b.dataset.rm),1);paint();return}
+    const u=e.target.closest('[data-mv]');if(u){const i=Number(u.dataset.i),j=i+Number(u.dataset.mv);if(j>=0&&j<lines.length){const t=lines[i];lines[i]=lines[j];lines[j]=t;paint()}}});
+  /* margin % is edited directly (owner): price = cost ÷ (1 − margin) */
+  g('qtLines').addEventListener('change',e=>{const m=e.target.closest('[data-mg]');if(!m||!isOwner())return;const i=Number(m.dataset.mg),l=lines[i],c=l&&unitCost(l),v=num(m.value);
+    if(!l||c===null||!(v<100)||!Number.isFinite(v)){message('هامش غير صالح (أقل من 100%).',false);paint();return}
+    l.price=R2(c/(1-v/100));paint()});
 }
 function fillSelects(){
   const sel=g('qtCust');if(!sel)return;const keep=sel.value;
@@ -8474,25 +8508,44 @@ function add(){
   lines.push({kind:'product',ref:f.id,name:f.name,unit:g('qtUnit').value||'base',qty:qty,price:price});
   g('qtProd').value='';g('qtQty').value='1';g('qtPrice').value='';paint();g('qtProd').focus();
 }
+function addFree(){
+  const n=g('qtFreeName').value.trim(),q=num(g('qtFreeQty').value),p=num(g('qtFreePrice').value);
+  if(!n){message('اكتب وصف السطر الحرّ.',false);return}
+  if(!(q>0)){message('أدخل كمية صحيحة.',false);return}
+  if(g('qtFreePrice').value===''||!(p>=0)||!Number.isFinite(p)){message('أدخل سعراً صحيحاً.',false);return}
+  lines.push({kind:'free',ref:'',name:n.slice(0,120),unit:'',qty:q,price:p});g('qtFreeName').value='';g('qtFreeQty').value='1';g('qtFreePrice').value='';paint();
+}
+function addSec(){const n=g('qtSecName').value.trim();if(!n){message('اكتب اسم القسم.',false);return}lines.push({kind:'section',ref:'',name:n.slice(0,80),unit:'',qty:0,price:0});g('qtSecName').value='';paint()}
 function paint(){
   const tb=g('qtLines');if(!tb)return;
-  tb.innerHTML=lines.length?lines.map((l,i)=>'<tr><td><b>'+E(l.name)+'</b></td><td>'+fmt(l.qty,2)+' '+E(unitLabel(l))+'</td><td>$'+fmt(l.price,2)+'</td><td>'+D(R2(num(l.qty)*num(l.price)))+'</td><td><button class="soft small" data-rm="'+i+'" type="button">✕</button></td></tr>').join(''):'<tr><td colspan="5" class="empty">أضف صنفاً واحداً على الأقل.</td></tr>';
+  const own=isOwner(),n=own?6:5,table=tb.closest('table');
+  if(table&&table.tHead)table.tHead.innerHTML='<tr><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th>'+(own?'<th>هامش % <small class="hint">(للمالك)</small></th>':'')+'<th></th></tr>';
+  const btn=(i)=>'<button class="soft small" data-mv="-1" data-i="'+i+'" type="button" title="أعلى">▲</button><button class="soft small" data-mv="1" data-i="'+i+'" type="button" title="أسفل">▼</button><button class="soft small" data-rm="'+i+'" type="button">✕</button>';
+  tb.innerHTML=lines.length?grouped(lines).map(x=>{
+    if(x.t==='sec')return '<tr class="ic-qt-sec" style="background:var(--soft,#eef3f8)"><td colspan="'+(n-1)+'"><b>▸ '+E(x.l.name)+'</b> <small class="hint">قسم</small></td><td>'+btn(x.i)+'</td></tr>';
+    if(x.t==='sub')return '<tr class="ic-qt-sub"><td colspan="'+(n-2)+'" style="text-align:end"><small>مجموع قسم «'+E(x.name)+'»</small></td><td colspan="2"><b>'+D(x.sub)+'</b></td></tr>';
+    const l=x.l,c=own?unitCost(l):null,mg=(c!==null&&num(l.price)>0)?Math.round((num(l.price)-c)/num(l.price)*1000)/10:null;
+    return '<tr><td><b>'+E(l.name)+'</b>'+(l.kind==='free'?' <span class="tag low">سطر حرّ</span>':'')+'</td><td>'+fmt(l.qty,2)+' '+E(unitLabel(l))+'</td><td>$'+fmt(l.price,2)+'</td><td>'+D(R2(num(l.qty)*num(l.price)))+'</td>'
+      +(own?'<td>'+(c===null?'—':'<input type="number" step="0.1" data-mg="'+x.i+'" value="'+mg+'" style="width:72px" title="التكلفة التقريبية للوحدة $'+fmt(c,2)+'">')+'</td>':'')+'<td>'+btn(x.i)+'</td></tr>'}).join(''):'<tr><td colspan="'+n+'" class="empty">أضف صنفاً واحداً على الأقل.</td></tr>';
   const t=totals();
-  g('qtTotals').innerHTML='الإجمالي: <b>'+D(t.gross)+'</b>'+(t.disc>0?' · الخصم: −'+D(t.disc):'')+(t.ship>0?' · الشحن: '+D(t.ship):'')+' · <b>الصافي: '+D(t.net)+'</b>';
+  let pf='';
+  if(isOwner()){let cost=0,miss=0;lines.forEach(l=>{if((l.kind||'product')!=='product')return;const c=unitCost(l);if(c===null)miss++;else cost+=c*num(l.qty)});
+    if(t.net>0&&lines.some(l=>(l.kind||'product')==='product')){const pr=t.net-cost;pf='<br><small>ربح العرض المتوقع (للمالك فقط، تقريبي): <b class="'+(pr<0?'ic-bad':'ic-ok')+'">'+D(R2(pr))+'</b> · '+fmt(pr/t.net*100,1)+'%'+(miss?' — '+miss+' صنف بلا تكلفة معروفة':'')+'</small>'}}
+  g('qtTotals').innerHTML='الإجمالي: <b>'+D(t.gross)+'</b>'+(t.disc>0?' · الخصم: −'+D(t.disc):'')+(t.ship>0?' · الشحن: '+D(t.ship):'')+' · <b>الصافي: '+D(t.net)+'</b>'+pf;
 }
 function reset(){
   editId=null;lines=[];['qtName','qtPhone','qtNote','qtProd','qtPrice'].forEach(i=>g(i).value='');g('qtCust').value='';g('qtDisc').value='0';g('qtShip').value='0';g('qtDays').value='7';g('qtQty').value='1';
   g('qtEditing').hidden=true;g('qtSave').textContent='حفظ عرض السعر';paint();
 }
 function save(){
-  if(!lines.length){message('أضف صنفاً واحداً على الأقل.',false);return null}
+  if(!lines.some(l=>l.kind!=='section')){message('أضف صنفاً واحداً على الأقل.',false);return null}
   const c=(db.customers||[]).find(x=>x.id===g('qtCust').value);
   const name=(c?c.name:g('qtName').value).trim();
   if(!name){message('اختر الزبون أو اكتب اسمه.',false);return null}
   const t=totals();db.quotes=db.quotes||[];
   let q=editId?db.quotes.find(x=>x.id===editId):null;
   const body={cid:c?c.id:'',cn:name,phone:(g('qtPhone').value||(c&&c.phone)||'').trim(),valid:validDate(num(g('qtDays').value)||7),
-    lines:lines.map(l=>({kind:l.kind||'product',ref:l.ref,name:l.name,unit:l.unit,qty:num(l.qty),price:num(l.price)})),
+    lines:lines.map(l=>({kind:l.kind||'product',ref:l.ref||'',name:l.name,unit:l.unit||'',qty:num(l.qty),price:num(l.price)})),
     discType:t.dt,disc:t.dv,ship:t.ship,gross:R2(t.gross),discUSD:R2(t.disc),netUSD:R2(t.net),note:g('qtNote').value.trim().slice(0,300),rate:icRateLL()};
   if(q){if(q.status==='converted'||q.status==='void'){message('لا يمكن تعديل عرض محوَّل أو ملغى.',false);return null}Object.assign(q,body)}
   else{q=Object.assign({id:uid(),no:nextNo(),date:today(),status:'open',invId:'',invNo:''},body);db.quotes.push(q)}
@@ -8523,7 +8576,10 @@ function edit(id){
 /* ---------- print / WhatsApp ---------- */
 function quoteHtml(q){
   const r=q.rate>0?q.rate:icRateLL();const th='style="border:1px solid #000;padding:5px;background:#e8e8e8;font-weight:900"',td='style="border:1px solid #000;padding:5px;vertical-align:top"';
-  const rows=q.lines.map((l,i)=>'<tr><td '+td+'>'+(i+1)+'</td><td '+td+'>'+E(l.name)+'</td><td '+td+'>'+fmt(l.qty,2)+' '+E(unitLabel(l))+'</td><td '+td+' dir="ltr">$'+fmt(l.price,2)+'</td><td '+td+' dir="ltr">$'+fmt(num(l.qty)*num(l.price),2)+'</td></tr>').join('');
+  let k=0;const rows=grouped(q.lines).map(x=>{
+    if(x.t==='sec')return '<tr><td '+td+' colspan="5" style="border:1px solid #000;padding:5px;background:#f0f0f0"><b>'+E(x.l.name)+'</b></td></tr>';
+    if(x.t==='sub')return '<tr><td '+td+' colspan="4" style="border:1px solid #000;padding:5px;text-align:left"><i>مجموع '+E(x.name)+'</i></td><td '+td+' dir="ltr"><b>$'+fmt(x.sub,2)+'</b></td></tr>';
+    const l=x.l;k++;return '<tr><td '+td+'>'+k+'</td><td '+td+'>'+E(l.name)+'</td><td '+td+'>'+fmt(l.qty,2)+' '+E(unitLabel(l))+'</td><td '+td+' dir="ltr">$'+fmt(l.price,2)+'</td><td '+td+' dir="ltr">$'+fmt(num(l.qty)*num(l.price),2)+'</td></tr>'}).join('');
   const row=(k,v,b)=>'<tr><td style="padding:3px 6px;border:1px solid #000">'+(b?'<b>'+k+'</b>':k)+'</td><td style="padding:3px 6px;border:1px solid #000;text-align:left" dir="ltr">'+(b?'<b>'+v+'</b>':v)+'</td></tr>';
   const tot='<table style="width:55%;border-collapse:collapse;margin-top:8px;margin-inline-start:auto;font-size:12.5px">'+row('الإجمالي',icDual(q.gross,r))+(q.discUSD>0?row('الخصم'+(q.discType==='pct'?' ('+fmt(q.disc,1)+'%)':''),'− '+icDual(q.discUSD,r)):'')+(q.ship>0?row('الشحن',icDual(q.ship,r)):'')+row('الصافي',icDual(q.netUSD,r),true)+'</table>';
   return '<div dir="rtl" style="font-family:Tahoma,Arial;color:#000;font-size:12.5px">'+icBrandHead(false)+'<h2 style="text-align:center;margin:6px 0">عرض سعر</h2>'
@@ -8534,7 +8590,7 @@ function quoteHtml(q){
 window.icQuotePrint=function(id){const q=(db.quotes||[]).find(x=>x.id===id);if(!q){message('العرض غير موجود.',false);return}icApplyPrintPage('a4');g('printArea').innerHTML=quoteHtml(q);window.print()};
 function waText(q){
   const r=q.rate>0?q.rate:icRateLL();
-  const L=q.lines.map((l,i)=>(i+1)+') '+l.name+' — '+fmt(l.qty,2)+' '+unitLabel(l)+' × $'+fmt(l.price,2)+' = $'+fmt(num(l.qty)*num(l.price),2)).join('\n');
+  let k=0;const L=grouped(q.lines).map(x=>{if(x.t==='sec')return '*'+x.l.name+'*';if(x.t==='sub')return '   مجموع '+x.name+': $'+fmt(x.sub,2);const l=x.l;k++;return k+') '+l.name+' — '+fmt(l.qty,2)+' '+unitLabel(l)+' × $'+fmt(l.price,2)+' = $'+fmt(num(l.qty)*num(l.price),2)}).join('\n');
   const out=['*عرض سعر'+icBrandSfx()+'*','رقم: '+q.no+' · التاريخ: '+q.date,'صالح حتى: '+(q.valid||'—'),'السيد/ة: '+q.cn+' المحترم/ة','---------------------------',L,'---------------------------'];
   if(q.discUSD>0)out.push('الخصم: −'+icDual(q.discUSD,r));if(q.ship>0)out.push('الشحن: '+icDual(q.ship,r));
   out.push('*الصافي: '+icDual(q.netUSD,r)+'*');if(q.note)out.push('ملاحظات: '+q.note);out.push('---------------------------','بانتظار موافقتكم الكريمة 🌿');
@@ -8560,9 +8616,11 @@ window.icQuoteToInvoice=function(id){
   showTab('invoice');icInvInit();icInvReset();
   const c=(db.customers||[]).find(x=>x.id===q.cid);
   if(c)g('invCust').value=c.id;
-  const sh=[],bad=[];
-  q.lines.forEach(l=>{const k=window.icLineKinds[l.kind||'product'];if(!k){bad.push(l.name);return}const r=k.toInvoice(l);if(!r.ok)bad.push(r.why);else if(r.short>0)sh.push(l.name+' (ينقص '+fmt(r.short,2)+')')});
-  g('invDisc').value=String(q.disc||0);g('invDiscType').value=q.discType||'usd';g('invShip').value=String(q.ship||0);
+  const sh=[],bad=[],freeL=[];let freeAmt=0;
+  q.lines.forEach(l=>{const k=window.icLineKinds[l.kind||'product'];if(!k){bad.push(l.name);return}const r=k.toInvoice(l);if(!r.ok)bad.push(r.why);else if(r.freeUSD>0){freeAmt+=r.freeUSD;freeL.push(l.name+' $'+fmt(r.freeUSD,2))}else if(r.short>0)sh.push(l.name+' (ينقص '+fmt(r.short,2)+')')});
+  /* a free line has no stock: its amount joins the invoice charges («الشحن») and is named in the note; a % discount becomes the same $ amount */
+  g('invDisc').value=String(freeAmt>0?R2(num(q.discUSD)):(q.disc||0));g('invDiscType').value=freeAmt>0?'usd':(q.discType||'usd');g('invShip').value=String(R2(num(q.ship)+freeAmt));
+  if(freeL.length&&g('invNote'))g('invNote').value=('يشمل: '+freeL.join('، ')).slice(0,200);
   icInvRenderLines();icInvRecalc();
   link={id:q.id,no:q.no};banner();
   const notes=[];if(!c)notes.push('اختر الزبون «'+q.cn+'» أو أضفه');if(sh.length)notes.push('المخزون لا يكفي: '+sh.join('، '));if(bad.length)notes.push('تعذر: '+bad.join('، '));
