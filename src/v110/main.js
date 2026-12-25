@@ -246,7 +246,7 @@ function rolesSetIdle(v){if(role()!=='owner')return;const c=rolesCfg();if(!c)ret
    2. CLOUD SYNC (Supabase, offline-first)
    ===================================================================== */
 const SY_CFG='ic_sync_cfg',SY_OUT='ic_sync_outbox',SY_SHADOW='ic_sync_shadow';
-const OWNER_ONLY=new Set(['pos','supplierReceipts','supplierPayments','purchaseReturns','suppliers','expensesList','factoryExpenses','employees','users','packProfiles','ownerDraws','repPayouts']);
+const OWNER_ONLY=new Set(['pos','supplierReceipts','supplierPayments','purchaseReturns','suppliers','expensesList','factoryExpenses','employees','users','packProfiles','ownerDraws','repPayouts','rfqs']);
 const SKIP=new Set(['auditLog']);
 // employees never upload these (owner-managed); formulas still reach them without composition/costs
 const OWNER_WRITE=new Set(Array.from(OWNER_ONLY).concat(['formulas','reps']));

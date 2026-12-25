@@ -40,6 +40,7 @@ async function sell(p,bid,qty,price){
   db.batches.push({id:'b1',lot:'SY-1',date:'2026-01-01',fid:f.id,name:f.name,qty:100,basis:f.basis||'kg',cost:250,used:[{id:'m-x',n:5}],rows:[],st:'released',steps:[],qc:null,rel:null,sold:0,exp:'2099-01-01',recalled:false});
   const m=db.materials.find(x=>!/ماء|water/i.test(x.name)&&!x.alwaysAvail);m.price=3.25;m.stock=40;
   db.suppliers.push({id:'sp1',name:'مورد سري',phone:'1'});
+  db.rfqs=[{id:'rq1',date:today(),mid:'m-x',mn:'مادة',unit:'kg',qty:10,offers:[{sid:'sp1',sn:'مورد سري',usd:2.1},{sid:'sp2',sn:'مورد آخر',usd:2.4}],status:'open',choice:'',void:false}];
   db.ownerDraws=[{id:'od1',date:today(),amountOrig:100,cur:'EUR',amountUSD:108,fx:0.9259,note:'سحب شخصي سري',void:false}];
   saveDB();return {fid:f.id,mid:m.id,items:f.items.length}});
  ok(await A.p.evaluate(()=>icSyncPendingCount()===0&&!document.getElementById('icSyncBadge')),'sync is off until configured: nothing queued, no badge (local-only mode unchanged)');
@@ -59,6 +60,7 @@ async function sell(p,bid,qty,price){
  ok(fr&&fr.data.items===undefined&&fr.data.steps===undefined&&fr.data.pricing&&fs&&fs.data.items.length===S.items,'formula composition only in secrets; shared copy has name + prices for invoicing');
  ok(!mock.rec('suppliers','sp1')&&!!mock.sec('suppliers','sp1'),'owner-only collections (suppliers) are stored only as secrets');
  ok(!mock.rec('ownerDraws','od1')&&!!mock.sec('ownerDraws','od1'),'owner draws are stored only as secrets (v1.2.0)');
+ ok(!mock.rec('rfqs','rq1')&&!!mock.sec('rfqs','rq1'),'supplier price comparisons are stored only as secrets (v1.4.0)');
  // ---------- invite + employee device B
  await A.p.evaluate(()=>[...document.querySelectorAll('#icSyncPanel button')].find(x=>x.textContent==='رمز دعوة لموظف').click());
  await A.p.waitForFunction(()=>/inv-/.test((document.getElementById('icSyInviteOut')||{}).textContent||''),null,{timeout:5000});

@@ -69,7 +69,8 @@ insert into public.owner_write_collections(collection) values
   ('pos'),('suppliers'),('supplierReceipts'),('supplierPayments'),('purchaseReturns'),('packProfiles'),
   ('ownerDraws'),   -- v1.2.0: owner's personal draws (never visible to employees)
   ('reps'),         -- v1.2.0: distributors / sales reps (employees may read, never write)
-  ('repPayouts')    -- v1.2.0: commission payouts
+  ('repPayouts'),   -- v1.2.0: commission payouts
+  ('rfqs')          -- v1.4.0: supplier price comparisons (owner only)
 on conflict do nothing;
 
 -- Collections whose rows may be soft-deleted only by the owner (invoices & money never vanish)
@@ -77,7 +78,8 @@ create table if not exists public.protected_collections (collection text primary
 insert into public.protected_collections(collection) values
   ('invoices'),('sales'),('customerReceipts'),('customerPayouts'),('creditNotes'),('deposits'),
   ('supplierReceipts'),('supplierPayments'),('purchaseReturns'),('pos'),('batches'),
-  ('ownerDraws'),('quotes'),('vanLoads'),('repPayouts')   -- v1.2.0
+  ('ownerDraws'),('quotes'),('vanLoads'),('repPayouts'),   -- v1.2.0
+  ('rfqs')   -- v1.4.0
 on conflict do nothing;
 
 -- Numeric fields that are NEVER overwritten by last-write-wins; they change only through ledger deltas

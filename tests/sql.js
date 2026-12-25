@@ -64,6 +64,7 @@ ${as(B)}
 do $$ begin update records set deleted=true, updated_at='2026-12-05' where id='i1'; raise notice 'RES|emp_delete|allowed'; exception when others then raise notice 'RES|emp_delete|refused'; end $$;
 do $$ begin insert into records(workspace_id,collection,id,data,updated_at) values (current_setting('t.ws')::uuid,'formulas','f1','{}',now()); raise notice 'RES|emp_formula|allowed'; exception when others then raise notice 'RES|emp_formula|refused'; end $$;
 do $$ begin insert into records(workspace_id,collection,id,data,updated_at) values (current_setting('t.ws')::uuid,'ownerDraws','od1','{}',now()); raise notice 'RES|emp_draw|allowed'; exception when others then raise notice 'RES|emp_draw|refused'; end $$;
+do $$ begin insert into records(workspace_id,collection,id,data,updated_at) values (current_setting('t.ws')::uuid,'rfqs','rq1','{}',now()); raise notice 'RES|emp_rfq|allowed'; exception when others then raise notice 'RES|emp_rfq|refused'; end $$;
 do $$ begin insert into record_secrets(workspace_id,collection,id,data,updated_at) values (current_setting('t.ws')::uuid,'materials','m2','{}',now()); raise notice 'RES|emp_secret|allowed'; exception when others then raise notice 'RES|emp_secret|refused'; end $$;
 insert into audit_log(workspace_id,id,at,role,action) values (${W},'a1',now(),'owner','sale');
 delete from records where id='i1';
@@ -130,6 +131,7 @@ try{
   ok(out.emp_delete==='refused','employee cannot delete (tombstone) an invoice');
   ok(out.emp_formula==='refused','employee cannot write owner-managed collections (formulas)');
   ok(out.emp_draw==='refused','employee cannot write owner draws (v1.2.0)');
+  ok(out.emp_rfq==='refused','employee cannot write supplier price comparisons (v1.4.0)');
   ok(Number(out.custody)===30,'custody is a ledger counter: +40 (retried once) −10 from another device → 30 (v1.2.0)');
   ok(out.emp_vanload==='allowed','employee can create load cards (van loads)');
   ok(out.emp_rep==='refused'&&out.emp_payout==='refused','employee cannot write reps (commission rates) or commission payouts');
