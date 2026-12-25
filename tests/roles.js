@@ -94,9 +94,14 @@ const vis=(p,sel)=>p.evaluate(s=>{const e=document.querySelector(s);if(!e)return
  ok(!(await vis(p,'#invProfitBtn')),'«show invoice profit» button hidden for the employee');
  await p.evaluate(()=>showTab('dashboard'));await p.waitForTimeout(300);
  ok(await p.evaluate(()=>[...document.querySelectorAll('#icKpiPanel .ic-kpi')].filter(k=>/هامش|ربح|margin/i.test(k.textContent)).every(k=>getComputedStyle(k).display==='none')),'margin KPI hidden on the dashboard');
- ok(await p.evaluate(()=>[...document.querySelectorAll('main [data-go],main [data-fn],main [onclick*="exportData"],#icDirtyBar')].filter(e=>e.getClientRects().length&&getComputedStyle(e).display!=='none').every(e=>{const g=e.getAttribute('data-go');return (!g||__icV110.EMP_TABS.has(g))&&!/exportData|icOpenPalette|icSafeExit/.test((e.getAttribute('data-fn')||'')+(e.getAttribute('onclick')||''))})),'dashboard shortcuts to hidden sections / backup / palette are not shown to the employee');
+ ok(await p.evaluate(()=>[...document.querySelectorAll('main [data-go],main [data-fn],main [onclick*="exportData"],#icDirtyBar')].filter(e=>e.getClientRects().length&&getComputedStyle(e).display!=='none').every(e=>{const g=e.getAttribute('data-go');return (!g||__icV110.EMP_TABS.has(g))&&!/exportData|icSafeExit/.test((e.getAttribute('data-fn')||'')+(e.getAttribute('onclick')||''))})),'dashboard shortcuts to hidden sections / backup / palette are not shown to the employee');
  await p.keyboard.press('Control+k');await p.waitForTimeout(200);
- ok(!(await vis(p,'#icPalette')),'command palette (lists formulas) is not available to the employee');
+ ok(await vis(p,'#icPalette'),'v1.4.0: the command bar opens for the employee (customers, invoices, products, quotes)');
+ {const items=await p.evaluate(()=>{const i=document.getElementById('icPaletteInput');i.value='';i.dispatchEvent(new Event('input'));return [...document.querySelectorAll('#icPaletteList .ic-pal-cat,#icPaletteList .ic-pal-opt')].map(e=>e.textContent)});
+  ok(!items.some(x=>/نسخة احتياطية|قفل \/ فتح الأسرار|خروج آمن|أمر شراء جديد/.test(x)),'employee command bar: no backup / PIN lock / safe exit / purchase-order actions');
+  const q=await p.evaluate(()=>{const i=document.getElementById('icPaletteInput');i.value='ALUMAX';i.dispatchEvent(new Event('input'));return [...document.querySelectorAll('#icPaletteList .ic-pal-cat')].map(e=>e.textContent)});
+  ok(!q.includes('المواد الخام')&&!q.includes('التركيبات'),'employee command bar: formulas and raw materials are never listed');}
+ await p.keyboard.press('Escape');
  // audit carries role
  const a=await p.evaluate(()=>{recordAuditV19('اختبار','x','');const l=db.auditLog;return {last:l[l.length-1],login:l.filter(e=>e.action==='تسجيل دخول').pop(),denied:l.some(e=>e.action==='محاولة مرفوضة'&&e.role==='employee')}});
  ok(a.last.role==='employee'&&a.last.user==='سامي','audit log entries carry the employee name and role');

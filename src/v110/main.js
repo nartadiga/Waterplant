@@ -26,7 +26,7 @@ const EMP_TABS=new Set(['dashboard','invoice','sales','returns','stock','labels'
 const OWNER_FNS=['exportData','icDownloadBackup','importData','quickWhatsAppBackup','icSafeExit','seedAllMasterFormulas','restoreDeletedMasterFormulas',
   'deleteMaterial','deleteFormula','deleteQC','delCust','delSup','delPO','delRate','delExpenseItem','cancelBatch','icBomDelete',
   'togglePinLock','icInvToggleProfit','printFormula','editFormula','editMaterial','quickEditAnyMaterialPrice','updateMaterialPriceInline',
-  'icPrApply','icSupVoucher','addPO','addSup','rcvPO','saveQuoteSettings','resetQuoteSettings','icOpenPalette','runBatch','clearData','icAddOwnerDraw','icVoidOwnerDraw','icRepSave','icRepSetActive','icRepPayout'];
+  'icPrApply','icSupVoucher','addPO','addSup','rcvPO','saveQuoteSettings','resetQuoteSettings','runBatch','clearData','icAddOwnerDraw','icVoidOwnerDraw','icRepSave','icRepSetActive','icRepPayout'];
 const OWNER_FN_RX=new RegExp('\\b('+OWNER_FNS.join('|')+')\\b');
 const SECRET_TEXT_RX=/تكلف|كلفة|ربح|أرباح|هامش|سعر الشراء|سعر شراء|\bcost|margin|profit/i;
 const SECRET_ID_RX=/cost|margin|profit/i;
@@ -131,8 +131,7 @@ function maskNow(){
 let maskPending=false;
 function scheduleMask(){if(maskPending||role()!=='employee')return;maskPending=true;(window.requestAnimationFrame||setTimeout)(function(){maskPending=false;try{maskNow()}catch(e){warn('mask',e)}})}
 new MutationObserver(function(){if(role()==='employee')scheduleMask()}).observe(document.body,{childList:true,subtree:true});
-// command palette shortcut is owner-only (it lists formulas)
-document.addEventListener('keydown',function(e){if(role()!=='owner'&&(e.ctrlKey||e.metaKey)&&String(e.key).toLowerCase()==='k'){e.preventDefault();e.stopImmediatePropagation()}},true);
+// v1.4.0: the command palette is open to the employee in a safe form (no formulas / materials / owner actions — see buildIndex)
 
 // 1d. lock screen
 let lockSel=null;

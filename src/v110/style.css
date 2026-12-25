@@ -16,7 +16,7 @@
 #icSyncBadge[data-s="offline"],#icSyncBadge[data-s="error"]{border-color:#d97706;color:#d97706}
 body.ic-role-employee .ic-sec-hide{display:none!important}
 body.ic-role-employee [data-v110-hide]{display:none!important}
-body.ic-role-employee #invProfitBtn,body.ic-role-employee #icPaletteBtn{display:none!important}
+body.ic-role-employee #invProfitBtn{display:none!important}
 .ic-v110 .row{align-items:flex-end}
 .ic-v110 table{min-width:0}
 .ic-v110 .ic-v110-st{display:inline-block;padding:2px 8px;border-radius:999px;background:#f1f5f9;font-size:12px}

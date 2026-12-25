@@ -7012,13 +7012,14 @@ let pal=null,palItems=[],palIdx=0,palPrev=null;
 function tabLabel(b){return b.textContent.replace(/\s+/g,' ').trim()}
 function buildIndex(q){
   const nq=norm(q),out=[];
+  const emp=(typeof icCurrentRole==='function'&&icCurrentRole()==='employee');   // v1.4.0: the employee gets a safe version (no formulas, materials or owner actions)
   const match=(label)=>{if(!nq)return 1;const n=norm(label);if(n.startsWith(nq))return 3;if(n.split(/[\s\-_/()]+/).some(w=>w.startsWith(nq)))return 2;return n.indexOf(nq)>-1?1:0};
   const push=(cat,arr,cap)=>{arr.sort((a,b)=>b.score-a.score);arr.slice(0,cap).forEach(x=>out.push(Object.assign({cat:cat},x)))};
-  const tabs=[];nav.querySelectorAll('button[data-tab]').forEach(b=>{const l=tabLabel(b),s=match(l);if(s)tabs.push({label:l,score:s,run:()=>showTab(b.dataset.tab),hint:T('قسم','Section')})});
+  const tabs=[];nav.querySelectorAll('button[data-tab]').forEach(b=>{if(emp&&!(window.__icV110&&window.__icV110.EMP_TABS&&window.__icV110.EMP_TABS.has(b.dataset.tab)))return;const l=tabLabel(b),s=match(l);if(s)tabs.push({label:l,score:s,run:()=>showTab(b.dataset.tab),hint:T('قسم','Section')})});
   push(T('الأقسام','Sections'),tabs,nq?8:34);
-  const acts=[];ACTIONS.forEach(a=>{if(typeof window[a.fn]!=='function')return;const l=T(a.ar,a.en),s=match(l);if(s)acts.push({label:l,score:s,run:()=>window[a.fn](),hint:T('إجراء','Action')})});
+  const acts=[];ACTIONS.forEach(a=>{if(typeof window[a.fn]!=='function')return;if(emp&&(a.fn==='exportData'||a.fn==='togglePinLock'||a.fn==='icSafeExit'))return;const l=T(a.ar,a.en),s=match(l);if(s)acts.push({label:l,score:s,run:()=>window[a.fn](),hint:T('إجراء','Action')})});
   push(T('الإجراءات','Actions'),acts,5);
-  if(nq){
+  if(nq&&!emp){
     const mats=[];(db.materials||[]).forEach(m=>{const s=match(m.name+' '+(m.category||''));if(s)mats.push({label:m.name,score:s,run:()=>{showTab('materials');if(typeof editMaterial==='function')editMaterial(m.id)},hint:m.category||T('مادة خام','Material')})});
     push(T('المواد الخام','Materials'),mats,8);
     const locked=(typeof pinLocked!=='undefined'&&pinLocked&&!window.__icPinPass);
@@ -7027,6 +7028,7 @@ function buildIndex(q){
       push(T('التركيبات','Formulas'),fs,8);
     }
   }
+  if(typeof window.icPalExtra==='function'){try{window.icPalExtra(nq,match,push,norm)}catch(e){dbgWarn('palette extra',e)}}   // v1.4.0: customers, invoices, products, quotes, quick actions
   return out;
 }
 function palBuild(){
@@ -7069,7 +7071,7 @@ function palRun(i){const it=palItems[i];if(!it)return;palClose(true);try{it.run(
 function palOpen(){
   if(!pal)palBuild();
   palPrev=document.activeElement;
-  pal.input.placeholder=T('ابحث عن قسم أو مادة أو تركيبة أو أمر…','Search sections, materials, formulas or commands…');
+  pal.input.placeholder=T('ابحث عن قسم أو زبون أو فاتورة أو منتج أو أمر…','Search sections, customers, invoices, products or commands…');
   pal.box.setAttribute('aria-label',T('البحث والأوامر','Search and commands'));
   pal.foot.textContent=T('↑↓ للتنقل · Enter للفتح · Esc للإغلاق','↑↓ move · Enter open · Esc close');
   pal.input.value='';pal.ov.hidden=false;palRender();pal.input.focus();
@@ -7175,7 +7177,7 @@ buildNav();labelToggle();renderKpis();
 #icSyncBadge[data-s="offline"],#icSyncBadge[data-s="error"]{border-color:#d97706;color:#d97706}
 body.ic-role-employee .ic-sec-hide{display:none!important}
 body.ic-role-employee [data-v110-hide]{display:none!important}
-body.ic-role-employee #invProfitBtn,body.ic-role-employee #icPaletteBtn{display:none!important}
+body.ic-role-employee #invProfitBtn{display:none!important}
 .ic-v110 .row{align-items:flex-end}
 .ic-v110 table{min-width:0}
 .ic-v110 .ic-v110-st{display:inline-block;padding:2px 8px;border-radius:999px;background:#f1f5f9;font-size:12px}
@@ -7229,7 +7231,7 @@ const EMP_TABS=new Set(['dashboard','invoice','sales','returns','stock','labels'
 const OWNER_FNS=['exportData','icDownloadBackup','importData','quickWhatsAppBackup','icSafeExit','seedAllMasterFormulas','restoreDeletedMasterFormulas',
   'deleteMaterial','deleteFormula','deleteQC','delCust','delSup','delPO','delRate','delExpenseItem','cancelBatch','icBomDelete',
   'togglePinLock','icInvToggleProfit','printFormula','editFormula','editMaterial','quickEditAnyMaterialPrice','updateMaterialPriceInline',
-  'icPrApply','icSupVoucher','addPO','addSup','rcvPO','saveQuoteSettings','resetQuoteSettings','icOpenPalette','runBatch','clearData','icAddOwnerDraw','icVoidOwnerDraw','icRepSave','icRepSetActive','icRepPayout'];
+  'icPrApply','icSupVoucher','addPO','addSup','rcvPO','saveQuoteSettings','resetQuoteSettings','runBatch','clearData','icAddOwnerDraw','icVoidOwnerDraw','icRepSave','icRepSetActive','icRepPayout'];
 const OWNER_FN_RX=new RegExp('\\b('+OWNER_FNS.join('|')+')\\b');
 const SECRET_TEXT_RX=/تكلف|كلفة|ربح|أرباح|هامش|سعر الشراء|سعر شراء|\bcost|margin|profit/i;
 const SECRET_ID_RX=/cost|margin|profit/i;
@@ -7334,8 +7336,7 @@ function maskNow(){
 let maskPending=false;
 function scheduleMask(){if(maskPending||role()!=='employee')return;maskPending=true;(window.requestAnimationFrame||setTimeout)(function(){maskPending=false;try{maskNow()}catch(e){warn('mask',e)}})}
 new MutationObserver(function(){if(role()==='employee')scheduleMask()}).observe(document.body,{childList:true,subtree:true});
-// command palette shortcut is owner-only (it lists formulas)
-document.addEventListener('keydown',function(e){if(role()!=='owner'&&(e.ctrlKey||e.metaKey)&&String(e.key).toLowerCase()==='k'){e.preventDefault();e.stopImmediatePropagation()}},true);
+// v1.4.0: the command palette is open to the employee in a safe form (no formulas / materials / owner actions — see buildIndex)
 
 // 1d. lock screen
 let lockSel=null;
@@ -10773,6 +10774,168 @@ if(typeof eo==='function')window.editPO=function(id){const r=eo.apply(this,argum
 const rb=window.renderBuy;
 if(typeof rb==='function')window.renderBuy=function(){const r=rb.apply(this,arguments);try{build();paint()}catch(e){dbgWarn('dupinv',e)}return r};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);else build();
+})();
+</script>
+<script id="ic_v140_60_substitute">
+// v1.4.0 phase 8 — component substitution while running a batch (owner only): when a material of the formula is out of stock (or its
+// lots are expired) you may replace it, FOR THIS BATCH ONLY, with another material at the same percentage. The formula itself is never
+// changed; the batch records what was really used, the substitution and its reason, and starts in quarantine as always.
+(function(){
+'use strict';
+const g=id=>document.getElementById(id);
+const E=s=>escapeHtml(s);
+const isOwner=()=>typeof icCurrentRole!=='function'||icCurrentRole()==='owner';
+const mat=id=>(db.materials||[]).find(m=>m.id===id);
+let subs={};            // {fromMaterialId: toMaterialId} for the formula currently selected
+let subFid='';
+const curF=()=>db.formulas.find(f=>f.id===(g('pdFormula')||{}).value)||null;
+function baseQty(f){const q=num(g('pdQty')&&g('pdQty').value);if(!f||!(q>0))return null;const b=toBasis(q,(g('pdUnit')||{}).value||'kg',f.basis,num(g('pdDen')&&g('pdDen').value));return Number.isFinite(b)&&b>0?b:null}
+/* quantity of `m` (in its own unit) for the percentage `pct` of a batch of base size b */
+const qtyOf=(b,f,pct,m)=>ingredientQty(b*num(pct)/100,f.basis,m);
+const ok=(m,n)=>!!m&&Number.isFinite(n)&&n>0&&!!planLotConsumption(m,n);
+/* ingredients that cannot be covered: [{item, m, need, left}] */
+window.icSubShortages=function(f,b){
+  const out=[];if(!f||!(b>0))return out;
+  (f.items||[]).forEach(it=>{const m=mat(it.materialId);if(!m)return;const n=qtyOf(b,f,it.pct,m);if(!Number.isFinite(n)||n<=0)return;
+    if(!ok(m,n))out.push({it:it,m:m,need:n,left:num(m.stock)||0})});
+  return out;
+};
+/* materials that could replace `from` (not already in the formula, enough usable stock for this batch) */
+window.icSubCandidates=function(f,b,fromId){
+  const it=(f.items||[]).find(i=>i.materialId===fromId);if(!it)return [];
+  const used=new Set((f.items||[]).map(i=>i.materialId));
+  return (db.materials||[]).filter(m=>!used.has(m.id)&&m.id!==fromId&&!m.alwaysAvail).filter(m=>{const n=qtyOf(b,f,it.pct,m);return ok(m,n)});
+};
+window.icSubSet=function(fromId,toId){
+  if(!isOwner()){message('استبدال المكوّنات للمالك فقط.',false);return null}
+  const f=curF();if(!f){message('اختر التركيبة أولاً.',false);return null}
+  if(subFid!==f.id){subs={};subFid=f.id}
+  if(!toId){delete subs[fromId];paint();return true}
+  const b=baseQty(f);if(!b){message('أدخل حجم الدفعة أولاً.',false);return null}
+  if(!window.icSubCandidates(f,b,fromId).some(m=>m.id===toId)){message('هذه المادة لا تصلح كبديل (موجودة في التركيبة أو رصيدها لا يكفي).',false);return null}
+  subs[fromId]=toId;paint();return true;
+};
+window.icSubState=()=>({fid:subFid,subs:Object.assign({},subs),reason:(g('icSubReason')||{}).value||''});
+window.icSubClear=function(){subs={};subFid='';if(g('icSubReason'))g('icSubReason').value='';paint()};
+function shell(){
+  if(g('icSubBox'))return;const run=g('pdInstant')||g('pdFillBox');if(!run)return;
+  const box=document.createElement('div');box.id='icSubBox';box.className='panel';box.style.cssText='margin:8px 0;border:1px dashed #d97706';
+  const anchor=g('pdFillBox')||run;anchor.parentNode.insertBefore(box,anchor);
+  box.addEventListener('change',e=>{const s=e.target.closest('[data-subfrom]');if(s){if(!window.icSubSet(s.dataset.subfrom,s.value))paint()}});
+  ['pdFormula','pdQty','pdUnit','pdDen'].forEach(i=>{const e=g(i);if(e){e.addEventListener('input',paint);e.addEventListener('change',paint)}});
+}
+function paint(){
+  shell();const box=g('icSubBox');if(!box)return;
+  const f=curF();
+  if(!isOwner()||!f){box.classList.add('hidden');box.innerHTML='';return}
+  if(subFid!==f.id){subs={};subFid=f.id}
+  const b=baseQty(f),sh=b?window.icSubShortages(f,b):[];
+  // keep only substitutions that are still meaningful
+  Object.keys(subs).forEach(k=>{if(!sh.some(x=>x.m.id===k))delete subs[k]});
+  if(!sh.length){box.classList.add('hidden');box.innerHTML='';return}
+  box.classList.remove('hidden');const keep=(g('icSubReason')||{}).value||'';
+  box.innerHTML='<h3 style="margin:0 0 6px">⚠ مواد ناقصة — استبدال لهذه الدفعة فقط</h3>'
+   +'<p class="hint">التركيبة نفسها لا تتغير. يُستعمل البديل بنفس النسبة المئوية، ويُسجَّل في سجل الدفعة. تأكد من تكافؤ البديل كيميائياً قبل الإنتاج؛ تبقى التشغيلة في الحجر حتى فحص الجودة.</p>'
+   +'<div class="table-wrap"><table><thead><tr><th>المادة الناقصة</th><th>المطلوب</th><th>المتاح</th><th>البديل</th></tr></thead><tbody>'
+   +sh.map(x=>{const c=window.icSubCandidates(f,b,x.m.id);return '<tr><td><b>'+E(x.m.name)+'</b> <small class="hint">'+fmt(x.it.pct,3)+'%</small></td><td>'+fmt(x.need,3)+' '+E(unitLabel(x.m.unit))+'</td><td>'+fmt(x.left,3)+'</td><td>'
+     +(c.length?'<select data-subfrom="'+E(x.m.id)+'"><option value="">— بلا استبدال —</option>'+c.map(m=>'<option value="'+E(m.id)+'"'+(subs[x.m.id]===m.id?' selected':'')+'>'+E(m.name)+' (متاح '+fmt(num(m.stock)||0,2)+')</option>').join('')+'</select>':'<small class="hint">لا يوجد بديل كافٍ في المخزون</small>')+'</td></tr>'}).join('')+'</tbody></table></div>'
+   +'<div class="field"><label for="icSubReason">سبب الاستبدال (إجباري عند اختيار بديل)</label><input id="icSubReason" maxlength="200" autocomplete="off" value="'+E(keep)+'"></div>';
+}
+window.icSubRender=paint;
+/* ---- run: outermost wrapper ---- */
+const prev=window.runBatch;
+window.runBatch=function(){
+  const f=curF(),keys=Object.keys(subs);
+  if(!f||subFid!==f.id||!keys.length||!isOwner())return prev.apply(this,arguments);
+  const reason=((g('icSubReason')||{}).value||'').trim();
+  if(!reason){message('اكتب سبب الاستبدال قبل التنفيذ.',false);return}
+  const b=baseQty(f);if(!b){return prev.apply(this,arguments)}
+  const plan=[];
+  for(const from of keys){const it=(f.items||[]).find(i=>i.materialId===from),mf=mat(from),mt=mat(subs[from]);
+    if(!it||!mf||!mt){message('تعذر الاستبدال: مادة غير موجودة.',false);return}
+    const n=qtyOf(b,f,it.pct,mt);if(!ok(mt,n)){message('رصيد البديل «'+mt.name+'» لا يكفي لهذه الدفعة.',false);paint();return}
+    plan.push({from:mf,to:mt,pct:num(it.pct),qty:n})}
+  const orig=f.items,before=db.batches.length;let r;
+  f.items=orig.map(i=>subs[i.materialId]?Object.assign({},i,{materialId:subs[i.materialId]}):i);
+  try{r=prev.apply(this,arguments)}finally{f.items=orig}
+  if(db.batches.length>before){
+    const nb=db.batches[db.batches.length-1];
+    nb.subs=plan.map(p=>({fromId:p.from.id,from:p.from.name,toId:p.to.id,to:p.to.name,pct:p.pct,qty:Math.round(p.qty*1e9)/1e9}));nb.subReason=reason.slice(0,200);
+    try{recordAuditV19('استبدال مكوّن في الإنتاج',nb.lot,plan.map(p=>p.from.name+' ← '+p.to.name).join('، ')+' — '+reason)}catch(e){dbgWarn('ignored',e)}
+    saveDB();window.icSubClear();renderAll();
+  }
+  return r;
+};
+/* what the batch shows */
+const rm=window.renderMbr;
+if(typeof rm==='function')window.renderMbr=function(){
+  const r=rm.apply(this,arguments);
+  try{const p=g('mbrPanel'),b=(db.batches||[]).find(x=>x.id===window.curB||x.id===(typeof curB!=='undefined'?curB:null));
+    const old=p&&p.querySelector('#icSubInfo');if(old)old.remove();
+    if(p&&b&&Array.isArray(b.subs)&&b.subs.length&&!p.classList.contains('hidden'))
+      p.insertAdjacentHTML('beforeend','<div id="icSubInfo" class="notice"><b>⚠ استبدال مكوّن في هذه التشغيلة:</b><ul style="margin:4px 0">'+b.subs.map(s=>'<li>'+E(s.from)+' ← <b>'+E(s.to)+'</b> ('+fmt(s.pct,3)+'% — '+fmt(s.qty,3)+')</li>').join('')+'</ul><small>السبب: '+E(b.subReason||'')+'</small></div>')}catch(e){dbgWarn('sub mbr',e)}
+  return r};
+const rs=window.renderStock;
+window.renderStock=function(){const r=rs.apply(this,arguments);
+  try{const tb=g('batchBody'),bs=(db.batches||[]).slice().reverse();
+    if(tb&&isOwner())tb.querySelectorAll('tr').forEach((tr,i)=>{const b=bs[i];if(b&&b.subs&&b.subs.length&&tr.cells.length>=6&&!tr.querySelector('.ic-sub'))tr.cells[0].insertAdjacentHTML('beforeend',' <span class="tag low ic-sub" title="'+E(b.subs.map(s=>s.from+' ← '+s.to).join('، '))+'">بديل</span>')})}catch(e){dbgWarn('sub log',e)}
+  return r};
+const ra=window.renderAll;
+if(typeof ra==='function')window.renderAll=function(){const r=ra.apply(this,arguments);try{paint()}catch(e){dbgWarn('sub paint',e)}return r};
+})();
+</script>
+<script id="ic_v140_70_palette">
+// v1.4.0 phase 9 — the quick command bar (Ctrl+K, or the «بحث وأوامر» button) now also finds customers, invoice numbers, products, quotes
+// and (owner) suppliers / purchase orders, and offers one-key actions: new invoice, new quotation, new purchase order. 100% offline.
+(function(){
+'use strict';
+const g=id=>document.getElementById(id);
+const isOwner=()=>typeof icCurrentRole!=='function'||icCurrentRole()==='owner';
+const digits=s=>String(s||'').replace(/\D/g,'');
+function flash(row){if(!row)return;try{row.scrollIntoView({block:'center'})}catch(e){dbgWarn('ignored',e)}row.style.outline='3px solid #2563eb';setTimeout(()=>{row.style.outline=''},2500)}
+/* find the table row whose action button carries this record id */
+function rowFor(tbodyId,id){const tb=g(tbodyId);if(!tb)return null;let hit=null;
+  tb.querySelectorAll('tr').forEach(tr=>{if(hit)return;tr.querySelectorAll('[data-args]').forEach(b=>{if(hit)return;try{if(JSON.parse(b.dataset.args)[0]===id)hit=tr}catch(e){dbgWarn('ignored',e)}});if(!hit&&tr.querySelector('[data-q="'+id+'"]'))hit=tr});
+  return hit}
+window.icPalExtra=function(nq,match,push,norm){
+  const own=isOwner();
+  /* quick actions: shown for an empty query and whenever they match */
+  const acts=[
+    {label:'فاتورة جديدة',run:()=>{showTab('invoice');if(typeof icInvReset==='function')icInvReset();const c=g('invCust');if(c)c.focus()}},
+    {label:'عرض سعر جديد',run:()=>{showTab('quotes');if(window.icQuotesUI)window.icQuotesUI.reset()}},
+    {label:'البيع السريع (بطاقات)',run:()=>{showTab('invoice');const p=g('icPos'),t=g('icPosToggle');if(t&&p&&p.hidden)t.click()}}
+  ];
+  if(own)acts.push({label:'أمر شراء جديد',run:()=>{showTab('buy');const s=g('poSup');if(s)s.focus()}});
+  const aa=[];acts.forEach(a=>{const s=match(a.label);if(s)aa.push({label:a.label,score:s+1,run:a.run,hint:'إجراء سريع'})});
+  push('إجراءات سريعة',aa,4);
+  if(!nq)return;
+  const nd=digits(nq);
+  /* customers: name or phone */
+  const cs=[];(db.customers||[]).forEach(c=>{let s=match(c.name||'');if(!s&&nd.length>=3&&digits(c.phone).indexOf(nd)>-1)s=1;if(!s)return;
+    let bal='';try{const b=icCustBalance(c.id).balance;bal=b>0.005?'عليه $'+fmt(b,2):''}catch(e){dbgWarn('ignored',e)}
+    cs.push({label:c.name,score:s,hint:'فاتورة لهذا الزبون'+(bal?' · '+bal:''),run:()=>{showTab('invoice');if(typeof icInvReset==='function')icInvReset();const e=g('invCust');if(e){e.value=c.id;e.dispatchEvent(new Event('change',{bubbles:true}));if(typeof icInvRecalc==='function')icInvRecalc()}}})});
+  push('الزبائن',cs,6);
+  /* invoices: number or customer */
+  const is=[];(db.invoices||[]).slice().reverse().forEach(v=>{const s=Math.max(match(v.no||''),match((v.cn||'')+' '+(v.no||'')));if(!s)return;
+    is.push({label:v.no+' — '+(v.cn||''),score:s,hint:v.date+' · $'+fmt(v.netUSD,2)+(v.cancelled?' · ملغاة':''),run:()=>{showTab('invoice');if(typeof icInvList==='function')icInvList();setTimeout(()=>flash(rowFor('invList',v.id)),60)}})});
+  push('الفواتير',is,6);
+  /* products */
+  const ps=[];(db.formulas||[]).forEach(f=>{if(f.referenceOnly)return;const s=match(f.name||'');if(!s)return;
+    const has=(db.batches||[]).some(b=>b.fid===f.id&&b.st==='released'&&icBatchRemaining(b)>1e-9);if(!has)return;
+    ps.push({label:f.name,score:s,hint:'أضف إلى الفاتورة',run:()=>{showTab('invoice');if(typeof icInvInit==='function')icInvInit();if(typeof icInvAddProduct==='function')icInvAddProduct(f.id,'base',1)}})});
+  push('منتجات جاهزة للبيع',ps,6);
+  /* quotes */
+  const qs=[];(db.quotes||[]).slice().reverse().forEach(q=>{if(q.status==='void')return;const s=Math.max(match(q.no||''),match((q.cn||'')+' '+(q.no||'')));if(!s)return;
+    qs.push({label:q.no+' — '+(q.cn||''),score:s,hint:q.date+' · $'+fmt(q.netUSD,2),run:()=>{showTab('quotes');setTimeout(()=>flash(rowFor('qtList',q.id)),60)}})});
+  push('عروض الأسعار',qs,5);
+  if(own){
+    const ss=[];(db.suppliers||[]).forEach(s0=>{const s=match(s0.name||'');if(s)ss.push({label:s0.name,score:s,hint:'مورد',run:()=>{showTab('buy');const e=g('poSup');if(e){e.value=s0.id;e.dispatchEvent(new Event('change',{bubbles:true}))}}})});
+    push('الموردون',ss,5);
+    const os=[];(db.pos||[]).slice().reverse().forEach(o=>{const s=Math.max(match((o.sn||'')+' '+(o.mn||'')),o.supInv?match(o.supInv):0);if(!s)return;
+      os.push({label:(o.mn||'')+' — '+(o.sn||''),score:s,hint:o.date+(o.supInv?' · فاتورة '+o.supInv:'')+' · $'+fmt(num(o.qty)*num(o.usd),2),run:()=>{showTab('buy');setTimeout(()=>flash(rowFor('poBody',o.id)),60)}})});
+    push('أوامر الشراء',os,5);
+  }
+};
 })();
 </script>
 <!-- ===== v1.4.0 end ===== -->
