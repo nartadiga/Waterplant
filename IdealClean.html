@@ -1071,7 +1071,26 @@ function fx(){return rate('LBP')}
 function toUSD(a,c){const r=rate(c);return r?a/r:null}
 function fromUSD(a,c){const r=rate(c);return r?a*r:null}
 function money(n,c){if(!Number.isFinite(n))return '—';if(c===undefined){c=disp();n=n*rate(c)}const o={style:'currency',currency:c,currencyDisplay:'code'};if(Math.abs(n)<100){o.minimumFractionDigits=2;o.maximumFractionDigits=4}try{return new Intl.NumberFormat('en-US',o).format(n)}catch(e){return fmt(n,2)+' '+c}}
-function migrate(){
+/* v1.4.0 — protection of YOUR data against migrate() and the master seed: formulas (name, ingredients, batch size, basis, type) and every price
+   that is «confirmed» or «supplier_verified» are fingerprinted before and checked after; anything changed is put back and logged. */
+function icProtSnap(){
+  const f={},m={};
+  try{(db&&db.formulas||[]).forEach(function(x){if(x&&x.id&&!x.referenceOnly)f[x.id]={k:JSON.stringify([x.name,x.items,x.batch,x.basis,x.type]),full:JSON.stringify(x)}});
+    (db&&db.materials||[]).forEach(function(x){if(x&&x.id&&(x.priceStatus==='confirmed'||x.priceStatus==='supplier_verified'))m[x.id]=JSON.stringify({price:x.price,priceStatus:x.priceStatus,currency:x.currency,packQty:x.packQty})})}catch(e){dbgWarn('protect snap',e)}
+  return {f:f,m:m};
+}
+function icProtVerify(sn,label){
+  let n=0;
+  try{
+    (db.formulas||[]).forEach(function(x,i){const o=x&&sn.f[x.id];if(!o)return;if(JSON.stringify([x.name,x.items,x.batch,x.basis,x.type])!==o.k){db.formulas[i]=JSON.parse(o.full);n++}});
+    (db.materials||[]).forEach(function(x){const o=x&&sn.m[x.id];if(!o)return;const b=JSON.parse(o);if(x.price!==b.price||x.priceStatus!==b.priceStatus||x.currency!==b.currency||x.packQty!==b.packQty){x.price=b.price;x.priceStatus=b.priceStatus;x.currency=b.currency;x.packQty=b.packQty;n++}});
+    Object.keys(sn.f).forEach(function(id){if(!(db.formulas||[]).some(function(x){return x&&x.id===id})&&label!=='seed-del'){db.formulas.push(JSON.parse(sn.f[id].full));n++}});
+  }catch(e){dbgWarn('protect verify',e)}
+  if(n){db.settings=db.settings||{};db.settings.protectRestored=(db.settings.protectRestored||0)+n;dbgWarn('protect: '+n+' protected value(s) restored after '+label,null)}
+  return n;
+}
+function migrate(){const __ps=icProtSnap();try{migrate0()}finally{icProtVerify(__ps,'migrate')}}
+function migrate0(){
  (function(){if(typeof icNormUtilities==='function')icNormUtilities();db.recalls=Array.isArray(db.recalls)?db.recalls:[];(db.batches||[]).forEach(function(b){if(!b)return;if(typeof b.recalled!=='boolean')b.recalled=!!b.recalled;if(b.exp!==undefined&&!/^\d{4}-\d{2}-\d{2}$/.test(String(b.exp)))b.exp='';if(b.actualQty!==undefined&&!(Number(b.actualQty)>=0))delete b.actualQty;if(b.qc&&typeof b.qc==='object'&&!b.qc.verdict&&b.qc.ph!==undefined)b.qc.verdict=(b.qc.auto||b.st==='released')?'accepted':'rejected'});db.deposits=Array.isArray(db.deposits)?db.deposits:[];db.creditNotes=Array.isArray(db.creditNotes)?db.creditNotes:[];(db.customers||[]).forEach(function(c){if(c&&c.creditLimit!==undefined){const v=Number(c.creditLimit);if(Number.isFinite(v)&&v>0)c.creditLimit=v;else delete c.creditLimit}})})();
  db.customerReceipts=db.customerReceipts||[];db.users=db.users||[];db.auditLog=db.auditLog||[];db.ncrs=db.ncrs||[];db.employees=db.employees||[];db.products=db.products||[];db.batches=db.batches||[];db.customers=db.customers||[];db.suppliers=db.suppliers||[];db.pos=db.pos||[];db.sales=db.sales||[];db.roLogs=db.roLogs||[];db.packaging=db.packaging||[];db.stability=db.stability||[];db.vanDispatches=db.vanDispatches||[];db.expensesList=db.expensesList||[];db.cip=db.cip||{pvc_6:{lastProduct:'نظيف (مغسول بماء RO)',polarity:'neutral',washed:true},stainless_digital:{lastProduct:'نظيف (مغسول بماء RO)',polarity:'neutral',washed:true}};
  db.materials.forEach(m=>{if(!m.dataStatus){m.dataStatus='unverified';if(m.active===100)m.active=null}if(m.density===undefined)m.density=null;if(m.dataRef===undefined)m.dataRef=''});
@@ -1851,7 +1870,8 @@ const MATERIAL_DEFAULTS = {
   "لوريث كبريتات الصوديوم 28%": {cat:"مواد فعالة سطحياً", act:28, price:1.35}
 };
 
-function seedAllMasterFormulas(notify=false,restoreDeleted=false){
+function seedAllMasterFormulas(notify=false,restoreDeleted=false){const __ps=icProtSnap();try{return seedAllMasterFormulas0(notify,restoreDeleted)}finally{icProtVerify(__ps,'seed')}}
+function seedAllMasterFormulas0(notify=false,restoreDeleted=false){
   let addedF=0, addedM=0;
   db.settings.seedTombstones=db.settings.seedTombstones&&typeof db.settings.seedTombstones==='object'?db.settings.seedTombstones:{formulas:[]};
   if(!Array.isArray(db.settings.seedTombstones.formulas))db.settings.seedTombstones.formulas=[];
@@ -4570,7 +4590,7 @@ renderAll();
           m.supplierCode = item.code;
           m.tradeName = item.tradeName;
           m.defaultPackQty = item.packQty;
-          if (forceOverwrite || isFirstSync) {
+          if (forceOverwrite || (isFirstSync && m.priceStatus !== 'confirmed')) {   // v1.4.0: a price YOU confirmed from a real purchase is not replaced by the catalog on first sync
             m.price = item.unitPrice;
             m.priceStatus = 'supplier_verified';
             m.packQty = 1; // Standardize unit price per 1 kg/L so all master formulas calculate directly and accurately
@@ -10185,4 +10205,59 @@ document.head.appendChild(css);
 })();
 </script>
 <!-- ===== v1.3.0 end ===== -->
+<!-- ===== v1.4.0 begin ===== -->
+<script id="ic_v140_10_estimates">
+// v1.4.0 phase 1 — «تقديري» badges and the split of profit into CONFIRMED (every cost known and confirmed) and ESTIMATED
+// (cost built on a material priced by default / not confirmed). The owner sees it on formulas, batches, invoices and in the income statement.
+(function(){
+'use strict';
+const E=s=>escapeHtml(s);
+const isOwner=()=>typeof icCurrentRole!=='function'||icCurrentRole()==='owner';
+const TAG='<span class="tag out ic-est" title="يعتمد على سعر مادة أو رصيد تقديري لم يُؤكَّد من فاتورة شراء">تقديرية</span>';
+const matOf=id=>(db.materials||[]).find(m=>m.id===id);
+/* a formula is estimated when any ingredient has an estimated price (or none) */
+window.icFormulaEstimated=function(f){
+  if(!f||!Array.isArray(f.items))return false;
+  return f.items.some(i=>{const m=matOf(i.materialId);return !m||m.priceStatus==='estimated'||!(Number(m.price)>0)&&!m.alwaysAvail});
+};
+function decorate(tbody,pick,flag){
+  if(!tbody||!isOwner())return;
+  tbody.querySelectorAll('tr').forEach(tr=>{if(tr.querySelector('.ic-est'))return;const id=pick(tr);if(id&&flag(id)){const c=tr.cells[0];if(c)c.insertAdjacentHTML('beforeend',' '+TAG)}});
+}
+/* formulas list */
+const rf=window.renderFormulas;
+window.renderFormulas=function(){const r=rf.apply(this,arguments);
+  try{decorate(document.getElementById('formulasBody'),tr=>{const b=tr.querySelector('[data-act="editFormula"]');if(!b)return null;try{return JSON.parse(b.dataset.args)[0]}catch(e){dbgWarn('ignored',e);return null}},
+    id=>window.icFormulaEstimated((db.formulas||[]).find(f=>f.id===id)))}catch(e){dbgWarn('est formulas',e)}
+  return r};
+/* batch log: «تقديرية» next to the cost */
+const rs=window.renderStock;
+window.renderStock=function(){const r=rs.apply(this,arguments);
+  try{if(isOwner()){const tb=document.getElementById('batchBody'),bs=(db.batches||[]).slice().reverse();
+    if(tb)tb.querySelectorAll('tr').forEach((tr,i)=>{const b=bs[i];if(b&&b.costEstimated&&tr.cells.length>=6&&!tr.querySelector('.ic-est'))tr.cells[4].insertAdjacentHTML('beforeend',' '+TAG)})}}catch(e){dbgWarn('est batches',e)}
+  return r};
+/* invoices list */
+const il=window.icInvList;
+if(typeof il==='function')window.icInvList=function(){const r=il.apply(this,arguments);
+  try{if(isOwner()){const tb=document.getElementById('invList');
+    if(tb)tb.querySelectorAll('tr').forEach(tr=>{if(tr.querySelector('.ic-est'))return;const b=tr.querySelector('[data-act="icInvPrint"]');if(!b)return;let id=null;try{id=JSON.parse(b.dataset.args)[0]}catch(e){dbgWarn('ignored',e)}
+      const inv=(db.invoices||[]).find(v=>v.id===id);if(inv&&(db.sales||[]).some(s=>s.invoiceId===inv.id&&s.costEstimated&&!s.isReturn))tr.cells[0].insertAdjacentHTML('beforeend',' '+TAG)})}}catch(e){dbgWarn('est invoices',e)}
+  return r};
+/* profit split */
+const pd=window.icPlData;
+window.icPlData=function(){const d=pd.apply(this,arguments);
+  try{let rc=0,cc=0,re=0,ce=0;(db.sales||[]).forEach(s=>{const rev=Number(s.rev)||0,cost=Number(s.cost)||0;if(s.costEstimated){re+=rev;ce+=cost}else{rc+=rev;cc+=cost}});
+    d.revConfirmed=rc;d.revEstimated=re;d.grossConfirmed=rc-cc;d.grossEstimated=re-ce;d.cogsEstimated=ce}catch(e){dbgWarn('est split',e)}
+  return d};
+const pe=window.icPlExtended;
+window.icPlExtended=function(){const r=pe.apply(this,arguments);
+  try{const box=document.getElementById('plStatementBox');if(!box||!isOwner())return r;const old=box.querySelector('#icPlSplit');if(old)old.remove();
+    const d=window.icPlData(),D=v=>icDual(v);
+    if(d.revEstimated>0.005||d.grossEstimated!==0)box.insertAdjacentHTML('beforeend','<div id="icPlSplit" class="table-wrap" style="margin-top:10px"><table><thead><tr><th>فصل الربح حسب موثوقية التكلفة</th><th>الإيراد</th><th>مجمل الربح</th></tr></thead><tbody>'
+      +'<tr><td><b>✔ مؤكد</b> (كل المواد بسعر مؤكد)</td><td>'+D(d.revConfirmed)+'</td><td><b class="ic-ok">'+D(d.grossConfirmed)+'</b></td></tr>'
+      +'<tr><td><b>⚠ تقديري</b> (تكلفة فيها سعر لم يُؤكَّد)</td><td>'+D(d.revEstimated)+'</td><td><b class="ic-bad">'+D(d.grossEstimated)+'</b></td></tr></tbody></table><p class="hint">أكّد أسعار المواد من فاتورة شراء حقيقية لينتقل ربحها إلى «مؤكد».</p></div>')}catch(e){dbgWarn('est pl',e)}
+  return r};
+})();
+</script>
+<!-- ===== v1.4.0 end ===== -->
 </body></html>
